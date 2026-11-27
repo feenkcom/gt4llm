@@ -89,7 +89,8 @@ GtLToolForLepiterPageContentsExamples >> markdownFormat [
 			self assert: ((json at: 'markdown') includesSubstring: 'Some **bold** text').
 			self assert: ((json at: 'markdown') includesSubstring: '```pharo').
 			self
-				assert: ((json at: 'markdown') includesSubstring: 'https://example.com/picture.png').
+				assert: ((json at: 'markdown')
+						includesSubstring: '![](<https://example.com/picture.png>)').
 			self assert: ((json at: 'markdown') includes: Character cr) not.
 			self
 				assert: (json at: 'markdown')
@@ -98,6 +99,32 @@ GtLToolForLepiterPageContentsExamples >> markdownFormat [
 						page: page;
 						export) withUnixLineEndings.
 			content ]
+]
+
+{ #category : #examples }
+GtLToolForLepiterPageContentsExamples >> markdownWritesAPictureAsAnImage [
+	"A picture snippet is a markdown image: its caption, on one line and with brackets and backslashes escaped, is the label; its URL, with angle brackets percent-encoded, is the destination"
+
+	<gtExample>
+	| page markdown |
+	page := LePage named: 'Pictures'.
+	page
+		addSnippet: (LePictureSnippet new
+				urlString: ' https://example.com/a picture (1).png ';
+				caption: 'A [small]' , String cr , 'picture \ here';
+				yourself).
+	page
+		addSnippet: (LePictureSnippet new
+				urlString: 'https://example.com/<b>.png';
+				yourself).
+	markdown := (GtLLepiterPageMarkdownContent new page: page) markdown.
+	self
+		assert: markdown lines asArray
+		equals: {'![A \[small\] picture \\ here](<https://example.com/a picture (1).png>)'.
+				''.
+				'![](<https://example.com/%3Cb%3E.png>)'.
+				''}.
+	^ markdown
 ]
 
 { #category : #'examples - data views' }

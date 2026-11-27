@@ -14,7 +14,7 @@ GtLToolForSearchForLepiterPagesExamples >> blankQueryIsRefused [
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'query'
-		errorMessage: 'Missing argument called query'.
+		errorMessage: 'The argument query must not be blank'.
 	^ call
 ]
 

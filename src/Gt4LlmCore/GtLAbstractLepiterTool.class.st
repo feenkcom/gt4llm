@@ -63,14 +63,19 @@ GtLAbstractLepiterTool >> missingArgumentAmong: theArgumentNames in: aRequest [
 
 { #category : #private }
 GtLAbstractLepiterTool >> missingArgumentAmong: theArgumentNames in: theArguments valueOf: aValueBlock [
+	"Return a missing argument error for the first of theArgumentNames whose value is nil or blank. The JSON schema already refuses absent required arguments, so a tool call gets the message of a blank argument"
+
 	theArgumentNames
 		do: [ :aName | 
-			| aValue |
+			| aValue aProblem |
 			aValue := aValueBlock value: aName.
 			(aValue isNil or: [ aValue asString trimBoth isEmpty ])
-				ifTrue: [ ^ GtLMissingArgumentDomainObject new
-						arguments: theArguments;
-						missingArgument: aName ] ].
+				ifTrue: [ aProblem := GtLMissingArgumentDomainObject new
+							arguments: theArguments;
+							missingArgument: aName.
+					aValue
+						ifNotNil: [ aProblem errorMessage: 'The argument ' , aName , ' must not be blank' ].
+					^ aProblem ] ].
 	^ nil
 ]
 

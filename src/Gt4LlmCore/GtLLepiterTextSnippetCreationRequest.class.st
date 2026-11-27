@@ -29,9 +29,5 @@ GtLLepiterTextSnippetCreationRequest >> snippetTextDescription [
 
 { #category : #validation }
 GtLLepiterTextSnippetCreationRequest >> validateSnippetArgumentsFor: aTool ifCorrect: aBlock [
-	(snippetText isNil or: [ snippetText asString isEmpty ])
-		ifTrue: [ ^ GtLMissingArgumentDomainObject new
-			arguments: self;
-			missingArgument: 'snippetText' ].
-	^ aBlock value
+	^ (aTool missingArgumentAmong: #('snippetText') in: self) ifNil: aBlock
 ]

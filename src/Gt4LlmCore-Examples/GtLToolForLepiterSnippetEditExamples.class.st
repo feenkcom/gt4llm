@@ -56,7 +56,7 @@ GtLToolForLepiterSnippetEditExamples >> emptyPageUid [
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'pageUid'
-		errorMessage: 'Missing argument called pageUid'.
+		errorMessage: 'The argument pageUid must not be blank'.
 	^ call
 ]
 
@@ -73,7 +73,7 @@ GtLToolForLepiterSnippetEditExamples >> emptySnippetUid [
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'snippetUid'
-		errorMessage: 'Missing argument called snippetUid'.
+		errorMessage: 'The argument snippetUid must not be blank'.
 	^ call
 ]
 
@@ -94,7 +94,7 @@ GtLToolForLepiterSnippetEditExamples >> emptyUpdatedText [
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'updatedText'
-		errorMessage: 'Missing argument called updatedText'.
+		errorMessage: 'The argument updatedText must not be blank'.
 	^ call
 ]
 

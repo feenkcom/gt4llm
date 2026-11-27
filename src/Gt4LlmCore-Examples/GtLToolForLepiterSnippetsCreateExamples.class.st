@@ -8,6 +8,22 @@ Class {
 }
 
 { #category : #examples }
+GtLToolForLepiterSnippetsCreateExamples >> absentArgumentIsReportedAsMissing [
+	"An argument that is not given at all, which only a call that skips the JSON schema can make, is reported as missing rather than blank"
+
+	<gtExample>
+	| aProblem |
+	aProblem := self toolOnLogicalDatabase
+			missingArgumentAmong: #('pageUid' 'snippetText')
+			inArguments: {'pageUid' -> 'somePageUid'} asDictionary.
+	self
+		assertMissingArgument: aProblem
+		withArgumentName: 'snippetText'
+		errorMessage: 'Missing argument called snippetText'.
+	^ aProblem
+]
+
+{ #category : #examples }
 GtLToolForLepiterSnippetsCreateExamples >> allSnippetsWithErrors [
 	<gtExample>
 	"Creates multiple snippets where all fail with different errors"
@@ -131,33 +147,55 @@ GtLToolForLepiterSnippetsCreateExamples >> ambiguousPageIdIsRefused [
 ]
 
 { #category : #examples }
+GtLToolForLepiterSnippetsCreateExamples >> codeOfOnlySpacesIsRefused [
+	"Code that is only white space is refused like empty code, naming the argument of the snippet type"
+
+	<gtExample>
+	| call page |
+	page := self pageInLogicalDatabase.
+	call := self
+			executeTool: self toolOnLogicalDatabase
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'PharoSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'pharoCode' put: '  	';
+												yourself);
+									yourself}} asDictionary.
+	self
+		assertMissingArgument: call result targetObject snippets first
+		withArgumentName: 'pharoCode'
+		errorMessage: 'The argument pharoCode must not be blank'.
+	self assert: page children isEmpty.
+	^ call
+]
+
+{ #category : #examples }
 GtLToolForLepiterSnippetsCreateExamples >> emptyExampleClassName [
 	<gtExample>
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'ExampleSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'exampleClassName' put: '';
-						at: 'exampleMethodName' put: 'someMethod';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'ExampleSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'exampleClassName' put: '';
+												at: 'exampleMethodName' put: 'someMethod';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'exampleClassName'
-		errorMessage: 'Missing argument called exampleClassName'.
-	
+		errorMessage: 'The argument exampleClassName must not be blank'.
+
 	^ call
 ]
 
@@ -167,28 +205,25 @@ GtLToolForLepiterSnippetsCreateExamples >> emptyExampleMethodName [
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'ExampleSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'exampleClassName' put: 'SomeClass';
-						at: 'exampleMethodName' put: '';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'ExampleSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'exampleClassName' put: 'SomeClass';
+												at: 'exampleMethodName' put: '';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'exampleMethodName'
-		errorMessage: 'Missing argument called exampleMethodName'.
-	
+		errorMessage: 'The argument exampleMethodName must not be blank'.
+
 	^ call
 ]
 
@@ -198,27 +233,24 @@ GtLToolForLepiterSnippetsCreateExamples >> emptyPharoCode [
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'PharoSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'pharoCode' put: '';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'PharoSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'pharoCode' put: '';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
-		withArgumentName: 'snippetText'
-		errorMessage: 'Missing argument called snippetText'.
-	
+		withArgumentName: 'pharoCode'
+		errorMessage: 'The argument pharoCode must not be blank'.
+
 	^ call
 ]
 
@@ -228,27 +260,24 @@ GtLToolForLepiterSnippetsCreateExamples >> emptyPythonCode [
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'PythonSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'pythonCode' put: '';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'PythonSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'pythonCode' put: '';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
-		withArgumentName: 'snippetText'
-		errorMessage: 'Missing argument called snippetText'.
-	
+		withArgumentName: 'pythonCode'
+		errorMessage: 'The argument pythonCode must not be blank'.
+
 	^ call
 ]
 
@@ -258,27 +287,24 @@ GtLToolForLepiterSnippetsCreateExamples >> emptyShellCode [
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'ShellSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'shellCode' put: '';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'ShellSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'shellCode' put: '';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
-		withArgumentName: 'snippetText'
-		errorMessage: 'Missing argument called snippetText'.
-	
+		withArgumentName: 'shellCode'
+		errorMessage: 'The argument shellCode must not be blank'.
+
 	^ call
 ]
 
@@ -330,24 +356,21 @@ GtLToolForLepiterSnippetsCreateExamples >> missingPictureUrlString [
 	page := self pageInLogicalDatabase.
 
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'PictureSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'urlString' put: '';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'PictureSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'urlString' put: '';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
 
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'urlString'
-		errorMessage: 'Missing argument called urlString'.
+		errorMessage: 'The argument urlString must not be blank'.
 
 	^ call
 ]
@@ -357,27 +380,24 @@ GtLToolForLepiterSnippetsCreateExamples >> missingSnippetPageUid [
 	<gtExample>
 	| call targetObject tool |
 	tool := self toolOnLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'TextSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: '';
-						at: 'snippetText' put: 'Updated text';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'TextSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: '';
+												at: 'snippetText' put: 'Updated text';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'pageUid'
-		errorMessage: 'Missing argument called pageUid'.
-	
+		errorMessage: 'The argument pageUid must not be blank'.
+
 	^ call
 ]
 
@@ -387,27 +407,24 @@ GtLToolForLepiterSnippetsCreateExamples >> missingSnippetText [
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'TextSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'snippetText' put: '';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'TextSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'snippetText' put: '';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'snippetText'
-		errorMessage: 'Missing argument called snippetText'.
-	
+		errorMessage: 'The argument snippetText must not be blank'.
+
 	^ call
 ]
 
@@ -428,92 +445,90 @@ GtLToolForLepiterSnippetsCreateExamples >> missingSnippets [
 
 { #category : #examples }
 GtLToolForLepiterSnippetsCreateExamples >> mixedSuccessAndErrorSnippets [
-	<gtExample>
 	"Creates multiple snippets where some succeed and some fail due to empty content"
+
+	<gtExample>
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'TextSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'snippetText' put: 'Valid text';
-						yourself);
-					yourself.
-				Dictionary new
-					at: 'PharoSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'pharoCode' put: '';
-						yourself);
-					yourself.
-				Dictionary new
-					at: 'PythonSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'pythonCode' put: 'print(1)';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'TextSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'snippetText' put: 'Valid text';
+												yourself);
+									yourself.
+								Dictionary new
+									at: 'PharoSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'pharoCode' put: '';
+												yourself);
+									yourself.
+								Dictionary new
+									at: 'PythonSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'pythonCode' put: 'print(1)';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self assert: targetObject snippets size equals: 3.
 	self assert: targetObject snippets first status equals: 'created'.
-	self assert: targetObject snippets second missingArgument equals: 'snippetText'.
+	self assert: targetObject snippets second missingArgument equals: 'pharoCode'.
 	self assert: targetObject snippets third status equals: 'created'.
-	
+
 	^ call
 ]
 
 { #category : #examples }
 GtLToolForLepiterSnippetsCreateExamples >> multipleSnippetsWithDifferentErrors [
-	<gtExample>
 	"Creates multiple snippets with different types of errors"
+
+	<gtExample>
 	| call targetObject tool page |
 	tool := self toolOnLogicalDatabase.
 	page := self pageInLogicalDatabase.
-	
+
 	call := self
-		executeTool: tool
-		withArguments: {
-			'snippets' -> {
-				Dictionary new
-					at: 'TextSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: '';
-						at: 'snippetText' put: 'Text with empty pageUid';
-						yourself);
-					yourself.
-				Dictionary new
-					at: 'PharoSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'pharoCode' put: '';
-						yourself);
-					yourself.
-				Dictionary new
-					at: 'ExampleSnippet'
-					put: (Dictionary new
-						at: 'pageUid' put: page uidString;
-						at: 'exampleClassName' put: '';
-						at: 'exampleMethodName' put: 'someMethod';
-						yourself);
-					yourself
-			}
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'snippets'
+						-> {Dictionary new
+									at: 'TextSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: '';
+												at: 'snippetText' put: 'Text with empty pageUid';
+												yourself);
+									yourself.
+								Dictionary new
+									at: 'PharoSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'pharoCode' put: '';
+												yourself);
+									yourself.
+								Dictionary new
+									at: 'ExampleSnippet'
+										put: (Dictionary new
+												at: 'pageUid' put: page uidString;
+												at: 'exampleClassName' put: '';
+												at: 'exampleMethodName' put: 'someMethod';
+												yourself);
+									yourself}} asDictionary.
 	targetObject := call result targetObject.
-	
+
 	self assert: targetObject snippets size equals: 3.
 	self assert: targetObject snippets first missingArgument equals: 'pageUid'.
-	self assert: targetObject snippets second missingArgument equals: 'snippetText'.
-	self assert: targetObject snippets third missingArgument equals: 'exampleClassName'.
-	
+	self assert: targetObject snippets second missingArgument equals: 'pharoCode'.
+	self
+		assert: targetObject snippets third missingArgument
+		equals: 'exampleClassName'.
+
 	^ call
 ]
 

@@ -13,15 +13,13 @@ GtLToolForLepiterPageCreateExamples >> emptyDatabaseId [
 	tool := GtLToolForLepiterPageCreate new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'title' -> 'New Page'.
-			'databaseId' -> ''
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'title' -> 'New Page'.
+					'databaseId' -> ''} asDictionary.
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'databaseId'
-		errorMessage: 'Missing argument called databaseId'.
+		errorMessage: 'The argument databaseId must not be blank'.
 	^ call
 ]
 
@@ -34,15 +32,13 @@ GtLToolForLepiterPageCreateExamples >> emptyTitle [
 	tool := GtLToolForLepiterPageCreate new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'title' -> ''.
-			'databaseId' -> db uuidString
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'title' -> ''.
+					'databaseId' -> db uuidString} asDictionary.
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'title'
-		errorMessage: 'Missing argument called title'.
+		errorMessage: 'The argument title must not be blank'.
 	^ call
 ]
 

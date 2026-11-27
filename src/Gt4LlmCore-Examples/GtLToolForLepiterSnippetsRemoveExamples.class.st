@@ -63,7 +63,7 @@ GtLToolForLepiterSnippetsRemoveExamples >> emptyPageUid [
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'pageUid'
-		errorMessage: 'Missing argument called pageUid'.
+		errorMessage: 'The argument pageUid must not be blank'.
 
 	^ call
 ]
@@ -88,7 +88,7 @@ GtLToolForLepiterSnippetsRemoveExamples >> emptySnippetUid [
 	self
 		assertMissingArgument: targetObject snippets first
 		withArgumentName: 'snippetUid'
-		errorMessage: 'Missing argument called snippetUid'.
+		errorMessage: 'The argument snippetUid must not be blank'.
 
 	^ call
 ]
