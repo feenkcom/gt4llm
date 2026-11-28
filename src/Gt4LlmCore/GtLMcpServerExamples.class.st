@@ -105,21 +105,27 @@ GtLMcpServerExamples >> deleteServerRequest [
 
 { #category : #examples }
 GtLMcpServerExamples >> futureExecutionConfigurationInDebugMode [
-	"The futures that dispatch the requests of an asynchronous server pass errors on in debug mode, so that a debugger opens where they were signalled; otherwise errors become error responses. Each request gets its own configuration"
+	"In debug mode each request gets a copy of the server's future execution configuration that passes errors on, so that a debugger opens where they were signalled; the server's configuration itself is not changed. Otherwise requests use the configuration that is set"
 
 	<gtExample>
-	| server |
+	| server configuration debugConfiguration |
 	server := self simpleServer.
 	self assert: server isAsynchronous.
-	self
-		assert: server futureExecutionConfiguration errorHandler class
-		equals: AsyncNoneErrorHandler.
+	configuration := AsyncFutureExecutionConfiguration new
+			customGroup: 'MCP server examples';
+			maxAmountOfWorkers: 2;
+			yourself.
+	server futureExecutionConfiguration: configuration.
+	self assert: server futureExecutionConfiguration == configuration.
+	self assert: server requestFutureExecutionConfiguration == configuration.
 	server setDebug.
+	debugConfiguration := server requestFutureExecutionConfiguration.
+	self assert: debugConfiguration ~~ configuration.
 	self
-		assert: server futureExecutionConfiguration errorHandler class
+		assert: debugConfiguration errorHandler class
 		equals: AsyncPassExceptionHandler.
-	self
-		assert: server futureExecutionConfiguration ~~ server futureExecutionConfiguration.
+	self assert: debugConfiguration group equals: configuration group.
+	self assert: configuration errorHandler class equals: AsyncNoneErrorHandler.
 	^ server
 ]
 

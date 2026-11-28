@@ -6,8 +6,12 @@ I am an MCP server (Streamable HTTP transport, JSON-RPC over POST) that serves t
 	server addPlugin: GtLMcpServerToolCallTimingPlugin new.
 	server addPlugin: GtLMcpServerToolsListChangedPlugin new.
 	server start.
+Settings, before #start: 8 workers instead of 4, and indented JSON in tool results:
+	server futureExecutionConfiguration: (server futureExecutionConfiguration maxAmountOfWorkers: 8; yourself).
+	server toolResultSerializer: GtLMcpServerPrettyToolResultSerializer new.
 Plugins (GtLMcpServerPlugin) add optional features: GtLMcpServerToolCallTimingPlugin adds the duration of each tool call to its result, GtLMcpServerToolsListChangedPlugin notifies clients when the tools change. A server uses no plugin unless it is added with #addPlugin:, preferably before #start.
-Change my tools with #addTool:, #addTools:, #addToolsUnlessServed:, #removeTool:, #removeToolNamed:, #resetTools and #replaceToolsWith:; they announce GtLMcpServerToolsChangedAnnouncement. To refresh all tools, use #replaceToolsWith: (e.g. replaceToolsWith: GtLTools gt): it announces once and clients never see an empty list. After changing a tool in place, e.g. its description, send #announceToolsChanged. Changing the collection answered by #tools directly does not announce, so clients are not told.
+Requests run in parallel in my own worker group (#futureExecutionConfiguration: 4 workers, named after my port); the Running requests view shows them (#runningRequestsSnapshot) and can cancel them. Notifications and the requests that only describe me, such as tools/list, are answered in the calling process (#dispatchesInWorkerGroup:). Tool results are serialized as compact JSON (#toolResultSerializer, see GtLMcpServerCompactToolResultSerializer).
+Change my tools with #addTool:, #addTools:, #addToolsUnlessServed:, #removeTool:, #removeToolNamed:, #resetTools and #replaceToolsWith:; they announce GtLMcpServerToolsChangedAnnouncement and replace the collection, so that requests running meanwhile see the old or the new tools. To refresh all tools, use #replaceToolsWith: (e.g. replaceToolsWith: GtLTools gt): it announces once and clients never see an empty list. After changing a tool in place, e.g. its description, send #announceToolsChanged. Changing the collection answered by #tools directly does not announce, so clients are not told, and is not safe while requests run.
 "
 Class {
 	#name : #GtLMcpServer,
@@ -26,7 +30,11 @@ Class {
 		'objectStorage',
 		'summarizersRegistry',
 		'announcer',
-		'plugins'
+		'plugins',
+		'runningRequests',
+		'futureExecutionConfiguration',
+		'toolResultSerializer',
+		'toolsLock'
 	],
 	#classVars : [
 		'Current'
@@ -45,6 +53,13 @@ GtLMcpServer class >> current: anMcpServer [
 	<gsCode: '	SessionTemps current at: #GtLMcpServer_current put: anMcpServer'>
 	Current := anMcpServer.
 	^ Current
+]
+
+{ #category : #accessing }
+GtLMcpServer class >> methodsDispatchedInCallingProcess [
+	"The JSON-RPC methods whose handlers only describe the server, and answer at once"
+
+	^ #('initialize' 'ping' 'server/discover' 'tools/list' 'prompts/list' 'resources/list' 'resources/templates/list' 'completion/complete')
 ]
 
 { #category : #accessing }
@@ -78,6 +93,11 @@ GtLMcpServer >> addResource: aResource [
 	resources add: aResource
 ]
 
+{ #category : #private }
+GtLMcpServer >> addRunningRequest: aRunningRequest [
+	self runningRequests lock: [ :aCollection | aCollection add: aRunningRequest ]
+]
+
 { #category : #adding }
 GtLMcpServer >> addSummarizerClass: aClass [
 	self addSummarizerSpecifications: {aClass asSpecification}
@@ -101,7 +121,7 @@ GtLMcpServer >> addSummarizerSpecifications: aSpecification [
 
 { #category : #adding }
 GtLMcpServer >> addTool: aTool [
-	tools add: aTool.
+	self changeToolsBy: [ :newTools | newTools add: aTool ].
 	self announceToolsChanged
 ]
 
@@ -122,7 +142,7 @@ GtLMcpServer >> addTools: aToolList [
 	"Add the tools of aToolList; the tools changed announcement is sent once, and not when aToolList is empty"
 
 	aToolList ifEmpty: [ ^ self ].
-	tools addAll: aToolList.
+	self changeToolsBy: [ :newTools | newTools addAll: aToolList ].
 	self announceToolsChanged
 ]
 
@@ -130,15 +150,19 @@ GtLMcpServer >> addTools: aToolList [
 GtLMcpServer >> addToolsUnlessServed: aToolList [
 	"Add the tools of aToolList whose name I do not serve yet, the first of each name, and answer them, so that running a registration again adds no duplicates. Announces once, and not when no tool was added"
 
-	| servedNames addedTools |
-	servedNames := (tools collect: [ :aTool | aTool name ]) asSet.
+	| addedTools |
 	addedTools := OrderedCollection new.
-	aToolList
-		do: [ :aTool | 
-			(servedNames includes: aTool name)
-				ifFalse: [ servedNames add: aTool name.
-					addedTools add: aTool ] ].
-	self addTools: addedTools.
+	self
+		changeToolsBy: [ :newTools | 
+			| servedNames |
+			servedNames := (newTools collect: [ :aTool | aTool name ]) asSet.
+			aToolList
+				do: [ :aTool | 
+					(servedNames includes: aTool name)
+						ifFalse: [ servedNames add: aTool name.
+							addedTools add: aTool ] ].
+			newTools addAll: addedTools ].
+	addedTools ifNotEmpty: [ self announceToolsChanged ].
 	^ addedTools asArray
 ]
 
@@ -192,6 +216,17 @@ GtLMcpServer >> beAsynchronous [
 { #category : #configuring }
 GtLMcpServer >> beSynchronous [
 	asynchronous := false
+]
+
+{ #category : #private }
+GtLMcpServer >> changeToolsBy: aBlock [
+	"Replace my tools by a copy changed by aBlock. Requests that read my tools meanwhile see the old or the new tools, never a collection being changed; the lock keeps changes made at the same time from losing each other"
+
+	self toolsLock
+		critical: [ | newTools |
+			newTools := tools copy.
+			aBlock value: newTools.
+			tools := newTools ]
 ]
 
 { #category : #private }
@@ -291,6 +326,27 @@ GtLMcpServer >> createBadRequestResponseForError: anError fromRequest: request [
 	^ZnResponse 
 		badRequest: request 
 		entity: (ZnEntity textCRLF: errorMessage)
+]
+
+{ #category : #private }
+GtLMcpServer >> createCancelledResponseForJsonRpc: aJsonRpc [
+	"The response to aJsonRpc, cancelled in my running requests before it answered: for a tools/call a result with isError true, so that the model sees it, otherwise a JSON-RPC error"
+
+	aJsonRpc method = 'tools/call'
+		ifTrue: [ ^ self
+				createResponseForResult: (self
+						toolCallErrorResultWithText: 'The request was cancelled in the MCP server before it answered')
+				forRpc: aJsonRpc ].
+	aJsonRpc isNotification ifTrue: [ ^ self createAcceptedResponse ].
+	^ ZnResponse
+		ok: (ZnStringEntity
+				json: (NeoJSONWriter
+						toString: {'jsonrpc' -> '2.0'.
+								'id' -> aJsonRpc id.
+								'error'
+									-> {'code' -> -32603.
+											'message' -> 'Request cancelled in the MCP server'} asDictionary}
+								asDictionary))
 ]
 
 { #category : #private }
@@ -400,6 +456,17 @@ GtLMcpServer >> createParseErrorResponseForNilContents [
 					asDictionary))
 ]
 
+{ #category : #private }
+GtLMcpServer >> createResponseForError: anError forRpc: aJsonRpc fromRequest: request [
+	"The response to aJsonRpc, whose future failed with anError: method not found for an unknown method, a cancellation for a cancelled request, otherwise a bad request"
+
+	(anError isKindOf: GtLMcpUnknownMethodError)
+		ifTrue: [ ^ self createMethodNotFoundResponseForJsonRpc: aJsonRpc ].
+	(anError isKindOf: AsyncFutureCancelled)
+		ifTrue: [ ^ self createCancelledResponseForJsonRpc: aJsonRpc ].
+	^ self createBadRequestResponseForError: anError fromRequest: request
+]
+
 { #category : #public }
 GtLMcpServer >> createResponseForResult: aJsonRpcResult forRpc: aJsonRpc [
 	aJsonRpc isNotification ifTrue: [ ^ self createAcceptedResponse ].
@@ -413,6 +480,15 @@ GtLMcpServer >> createResponseForResult: aJsonRpcResult forRpc: aJsonRpc [
 GtLMcpServer >> createToolExecutionContext [
 	^ GtLToolExecutionContext new 
 			objectStorage: self objectStorage
+]
+
+{ #category : #private }
+GtLMcpServer >> defaultFutureExecutionConfiguration [
+	^ AsyncFutureExecutionConfiguration new
+		customGroup: 'MCP server ' , port printString;
+		maxAmountOfWorkers: 4;
+		lowPriority;
+		yourself
 ]
 
 { #category : #accessing }
@@ -459,6 +535,14 @@ GtLMcpServer >> dispatch: jsonRpc [
 	^ self perform: selector withArguments: {jsonRpc}
 ]
 
+{ #category : #private }
+GtLMcpServer >> dispatchesInWorkerGroup: aJsonRpc [
+	"Whether aJsonRpc is dispatched in my worker group. Notifications and the requests that only describe me (#methodsDispatchedInCallingProcess) are dispatched in the calling process: their handlers answer at once, and they must not wait behind long tool calls, as a busy worker keeps the requests queued for it"
+
+	(aJsonRpc method asString beginsWith: 'notifications/') ifTrue: [ ^ false ].
+	^ (self class methodsDispatchedInCallingProcess includes: aJsonRpc method) not
+]
+
 { #category : #accessing }
 GtLMcpServer >> errorsSnapshot [
 	^ errors lock: [ :aCollection | aCollection asArray ]
@@ -466,19 +550,27 @@ GtLMcpServer >> errorsSnapshot [
 
 { #category : #private }
 GtLMcpServer >> executeAsyncRpc: aJsonRpc fromRequest: request [
-	<return: #TAsyncPromise>
-	| futureComputation computationPromise errorHandlerPromise |
-	futureComputation := [ self dispatch: aJsonRpc ] asAsyncFuture.
-	computationPromise := futureComputation
-			await: self futureExecutionConfiguration.
+	"Dispatch aJsonRpc in a future of my worker group (#futureExecutionConfiguration) and answer its response. From the moment it is scheduled until its response is built, it is one of my running requests (#runningRequestsSnapshot)"
+
+	| runningRequest computationPromise errorHandlerPromise |
+	runningRequest := GtLMcpServerRunningRequest new
+			jsonRpc: aJsonRpc;
+			request: request;
+			yourself.
+	computationPromise := [ runningRequest process: Processor activeProcess.
+		self dispatch: aJsonRpc ] asAsyncFuture
+			await: self requestFutureExecutionConfiguration.
+	runningRequest promise: computationPromise.
+	self addRunningRequest: runningRequest.
 
 	errorHandlerPromise := computationPromise
 			then: [ :aJsonRpcResult | self createResponseForResult: aJsonRpcResult forRpc: aJsonRpc ]
 			otherwise: [ :anError | 
 				| errorResponse |
-				errorResponse := (anError isKindOf: GtLMcpUnknownMethodError)
-						ifTrue: [ self createMethodNotFoundResponseForJsonRpc: aJsonRpc ]
-						ifFalse: [ self createBadRequestResponseForError: anError fromRequest: request ].
+				errorResponse := self
+						createResponseForError: anError
+						forRpc: aJsonRpc
+						fromRequest: request.
 				self
 					privateAddErrorRecord: (GtLMcpServerRequestHandlerErrorRecord
 							forException: anError
@@ -487,9 +579,8 @@ GtLMcpServer >> executeAsyncRpc: aJsonRpc fromRequest: request [
 							response: errorResponse).
 				errorResponse ].
 
-	currentAsyncExecution := errorHandlerPromise.
-
-	^ errorHandlerPromise wait
+	^ [ errorHandlerPromise wait ]
+		ensure: [ self removeRunningRequest: runningRequest ]
 ]
 
 { #category : #private }
@@ -534,15 +625,17 @@ GtLMcpServer >> finalize [
 	super finalize
 ]
 
-{ #category : #private }
+{ #category : #accessing }
 GtLMcpServer >> futureExecutionConfiguration [
-	"The configuration of the futures that dispatch requests (#executeAsyncRpc:fromRequest:). In debug mode errors are passed on, so that a debugger opens where they were signalled; the request waits until it is resumed or abandoned. Otherwise the promise answers errors as error responses"
+	"The configuration of the futures that dispatch my requests (#executeAsyncRpc:fromRequest:). Unless set with #futureExecutionConfiguration:, a new default for my current port (#defaultFutureExecutionConfiguration): my own group of 4 workers, so that requests run in parallel and share no worker with other servers or with the chat"
 
-	| aConfiguration |
-	aConfiguration := GtLAnthropicSettings futureExecutionConfiguration.
-	self isDebug
-		ifTrue: [ aConfiguration errorHandler: AsyncPassExceptionHandler new ].
-	^ aConfiguration
+	^ futureExecutionConfiguration
+		ifNil: [ self defaultFutureExecutionConfiguration ]
+]
+
+{ #category : #accessing }
+GtLMcpServer >> futureExecutionConfiguration: anAsyncFutureExecutionConfiguration [
+	futureExecutionConfiguration := anAsyncFutureExecutionConfiguration
 ]
 
 { #category : #private }
@@ -637,6 +730,27 @@ GtLMcpServer >> gtResourcesFor: aView [
 		priority: 1;
 		object: [ resources ];
 		view: #gtResourcesFor:
+]
+
+{ #category : #views }
+GtLMcpServer >> gtRunningRequestsFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Running requests';
+		priority: 16;
+		items: [ self runningRequestsSnapshot ];
+		column: 'Started'
+			text: [ :aRunningRequest | aRunningRequest startedAt asStringYMDHMS ]
+			width: 130;
+		column: 'Request' text: [ :aRunningRequest | aRunningRequest description ];
+		column: 'State' text: [ :aRunningRequest | aRunningRequest state ];
+		column: 'Since start'
+			text: [ :aRunningRequest | aRunningRequest runningDuration gtHumanReadableString ];
+		contextItemLabel: 'Cancel if it waits for a worker (soft)'
+			action: [ :anElement :aRunningRequest | aRunningRequest cancelSoft ];
+		contextItemLabel: 'Interrupt it (hard): signals AsyncFutureCancelled in its process'
+			action: [ :anElement :aRunningRequest | aRunningRequest cancelHard ];
+		actionUpdateButton
 ]
 
 { #category : #views }
@@ -769,7 +883,9 @@ GtLMcpServer >> handleRequest: aRequest [
 	#executeAsyncRpc:fromRequest: / #executeSyncronouslyRpc:fromRequest:, which may in
 	turn answer -32601 Method not found for a well-formed request naming an unknown
 	method (#createMethodNotFoundResponseForJsonRpc:), or the existing generic Bad
-	Request for any other in-handler error."
+	Request for any other in-handler error.
+	Notifications and the requests that only describe me are dispatched in the calling
+	process also when I am asynchronous (#dispatchesInWorkerGroup:)."
 
 	| parsedBody jsonRpc response |
 	(self pluginResponseForRequest: aRequest)
@@ -809,7 +925,7 @@ GtLMcpServer >> handleRequest: aRequest [
 						response: response).
 			^ response ].
 
-	^ self isAsynchronous
+	^ (self isAsynchronous and: [ self dispatchesInWorkerGroup: jsonRpc ])
 		ifTrue: [ self executeAsyncRpc: jsonRpc fromRequest: aRequest ]
 		ifFalse: [ self executeSyncronouslyRpc: jsonRpc fromRequest: aRequest ]
 ]
@@ -892,10 +1008,12 @@ GtLMcpServer >> initialize [
 	debug := false.
 	asynchronous := self gtDo: [ true ] gemstoneDo: [ false ].
 	tools := GtLTools new.
+	toolsLock := Mutex new.
 	resources := GtLMcpResources new.
 	prompts := GtLMessagesGroup new.
 	history := AsyncMutex for: OrderedCollection new.
 	errors := AsyncMutex for: OrderedCollection new.
+	runningRequests := AsyncMutex for: OrderedCollection new.
 	objectStorage := GtLObjectStorage new.
 	summarizersRegistry := GtLToolCallSummarizersRegistry new.
 	announcer := Announcer new
@@ -1068,11 +1186,17 @@ GtLMcpServer >> removePlugin: aPlugin [
 	^ aPlugin
 ]
 
+{ #category : #private }
+GtLMcpServer >> removeRunningRequest: aRunningRequest [
+	self runningRequests
+		lock: [ :aCollection | aCollection remove: aRunningRequest ifAbsent: [  ] ]
+]
+
 { #category : #removing }
 GtLMcpServer >> removeTool: aTool [
 	"Remove aTool and answer it, signalling NotFound when I do not serve it"
 
-	tools remove: aTool.
+	self changeToolsBy: [ :newTools | newTools remove: aTool ].
 	self announceToolsChanged.
 	^ aTool
 ]
@@ -1091,10 +1215,21 @@ GtLMcpServer >> removeToolNamed: aToolName [
 GtLMcpServer >> replaceToolsWith: aToolList [
 	"Serve the tools of aToolList instead of my tools, with one tools changed announcement. The tools are replaced at once, so that a client listing them in between sees the old or the new tools, never none. They are copied into a new GtLTools: GtLTools class>>#withAll: would keep aToolList itself"
 
-	tools := GtLTools new
-			addAll: aToolList;
-			yourself.
+	self toolsLock
+		critical: [ tools := GtLTools new
+					addAll: aToolList;
+					yourself ].
 	self announceToolsChanged
+]
+
+{ #category : #private }
+GtLMcpServer >> requestFutureExecutionConfiguration [
+	"The configuration of the future of one request. In debug mode, a copy of my #futureExecutionConfiguration that passes errors on, so that a debugger opens where they were signalled; the request waits until it is resumed or abandoned. The configuration itself is never changed"
+
+	self isDebug ifFalse: [ ^ self futureExecutionConfiguration ].
+	^ self futureExecutionConfiguration copy
+		errorHandler: AsyncPassExceptionHandler new;
+		yourself
 ]
 
 { #category : #initialization }
@@ -1102,13 +1237,28 @@ GtLMcpServer >> resetTools [
 	"Remove all my tools; announces only when I had tools"
 
 	tools ifEmpty: [ ^ self ].
-	tools removeAll.
+	self toolsLock critical: [ tools := GtLTools new ].
 	self announceToolsChanged
 ]
 
 { #category : #accessing }
 GtLMcpServer >> resources [
 	^ resources
+]
+
+{ #category : #private }
+GtLMcpServer >> runningRequests [
+	"Created lazily, for servers created before running requests were kept"
+
+	^ runningRequests
+		ifNil: [ runningRequests := AsyncMutex for: OrderedCollection new ]
+]
+
+{ #category : #accessing }
+GtLMcpServer >> runningRequestsSnapshot [
+	"The requests dispatched in my worker group that have not answered yet (GtLMcpServerRunningRequest)"
+
+	^ self runningRequests lock: [ :aCollection | aCollection asArray ]
 ]
 
 { #category : #accessing }
@@ -1200,10 +1350,10 @@ GtLMcpServer >> toolCallIdFrom: aJsonRpc [
 
 { #category : #private }
 GtLMcpServer >> toolCallResultFor: aToolResult [
-	"The tools/call result of aToolResult, a GtLWrappedModel: its serialized content, with isError true when it wraps an error domain object"
+	"The tools/call result of aToolResult, a GtLWrappedModel: its content serialized by my #toolResultSerializer, with isError true when it wraps an error domain object"
 
 	^ self
-		toolCallResultWithContent: aToolResult serializeForMCPResponseOutput
+		toolCallResultWithContent: (self toolResultSerializer contentOf: aToolResult)
 		isError: aToolResult isGtLlmErrorResult
 ]
 
@@ -1282,8 +1432,28 @@ GtLMcpServer >> toolCallResultWithContent: aContentCollection isError: aBoolean 
 ]
 
 { #category : #accessing }
+GtLMcpServer >> toolResultSerializer [
+	"How tool results become MCP content: compact JSON by default (GtLMcpServerCompactToolResultSerializer), or GtLMcpServerPrettyToolResultSerializer"
+
+	^ toolResultSerializer
+		ifNil: [ toolResultSerializer := GtLMcpServerCompactToolResultSerializer new ]
+]
+
+{ #category : #accessing }
+GtLMcpServer >> toolResultSerializer: aToolResultSerializer [
+	toolResultSerializer := aToolResultSerializer
+]
+
+{ #category : #accessing }
 GtLMcpServer >> tools [
 	^ tools
+]
+
+{ #category : #private }
+GtLMcpServer >> toolsLock [
+	"Created lazily, for servers created before the lock existed"
+
+	^ toolsLock ifNil: [ toolsLock := Mutex new ]
 ]
 
 { #category : #announcing }

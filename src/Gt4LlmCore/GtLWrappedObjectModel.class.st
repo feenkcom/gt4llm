@@ -53,6 +53,13 @@ GtLWrappedObjectModel >> serializeForMCPResponseOutput [
 	^ super serializeForMCPResponseOutput
 ]
 
+{ #category : #serialization }
+GtLWrappedObjectModel >> serializeForMCPResponseOutputUsing: aDataBlockVisitor [
+	<gsCode: '	"GemStone serializes compact JSON anyway (see #serializeForMCPResponseOutput)"
+	^ self serializeForMCPResponseOutput'>
+	^ super serializeForMCPResponseOutputUsing: aDataBlockVisitor
+]
+
 { #category : #accessing }
 GtLWrappedObjectModel >> targetObject [
 	^ self model
