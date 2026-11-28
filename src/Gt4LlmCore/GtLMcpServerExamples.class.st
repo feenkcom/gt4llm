@@ -104,6 +104,26 @@ GtLMcpServerExamples >> deleteServerRequest [
 ]
 
 { #category : #examples }
+GtLMcpServerExamples >> futureExecutionConfigurationInDebugMode [
+	"The futures that dispatch the requests of an asynchronous server pass errors on in debug mode, so that a debugger opens where they were signalled; otherwise errors become error responses. Each request gets its own configuration"
+
+	<gtExample>
+	| server |
+	server := self simpleServer.
+	self assert: server isAsynchronous.
+	self
+		assert: server futureExecutionConfiguration errorHandler class
+		equals: AsyncNoneErrorHandler.
+	server setDebug.
+	self
+		assert: server futureExecutionConfiguration errorHandler class
+		equals: AsyncPassExceptionHandler.
+	self
+		assert: server futureExecutionConfiguration ~~ server futureExecutionConfiguration.
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerExamples >> getServerRequest [
 	"A bare GET on the MCP endpoint, as sent e.g. by 'claude mcp list' to check
 	reachability. Per MCP's Streamable HTTP transport, GET is a request to open an SSE
@@ -331,11 +351,12 @@ GtLMcpServerExamples >> handleRequestRejectsDeleteWithMethodNotAllowed [
 { #category : #examples }
 GtLMcpServerExamples >> handleRequestRejectsGetWithMethodNotAllowed [
 	"Per MCP's Streamable HTTP transport, a GET on the endpoint asks to open an SSE
-	stream for server-initiated messages - it carries no JSON-RPC message at all. This
-	server does not offer that stream, so per spec it must answer 405 Method Not
-	Allowed rather than manufacture a JSON-RPC error for a message that was never
-	sent. No error record is added: this is a plain HTTP-level rejection, not a
-	malformed JSON-RPC request."
+	stream for server-initiated messages - it carries no JSON-RPC message at all. Without
+	GtLMcpServerToolsListChangedPlugin this server offers no such stream, so per spec it
+	must answer 405 Method Not Allowed rather than manufacture a JSON-RPC error for a
+	message that was never sent. No error record is added: this is a plain HTTP-level
+	rejection, not a malformed JSON-RPC request."
+
 	<gtExample>
 	| server request response errorsCountBefore |
 	server := self simpleServer.
@@ -824,7 +845,7 @@ GtLMcpServerExamples >> serverWithTool [
 
 { #category : #examples }
 GtLMcpServerExamples >> serverWithToolAnsweringArgumentValidationError [
-	"Arguments that do not match the tool's schema are a tool execution error (isError true), not a protocol error"
+	"Arguments that do not match the tool's schema are a tool execution error (isError true), not a protocol error. The tool call records its end, so its duration is known"
 
 	<gtExample>
 	| server request response result errorsCount toolMessage |
@@ -845,6 +866,7 @@ GtLMcpServerExamples >> serverWithToolAnsweringArgumentValidationError [
 	self
 		assert: toolMessage output model class
 		equals: GtLMissingRequiredPropertiesDomainObject.
+	self assert: toolMessage toolCall totalExecutionDuration notNil.
 	self assert: server errorsSnapshot size equals: errorsCount.
 	^ server
 ]
@@ -1417,6 +1439,13 @@ GtLMcpServerExamples >> toolCallResultFrom: aResponse [
 	json := STONJSON fromString: aResponse entity contents.
 	self assert: (json includesKey: 'error') not.
 	^ json at: 'result'
+]
+
+{ #category : #utils }
+GtLMcpServerExamples >> toolCallResultOfCalling: aTool on: aServer [
+	"Add aTool to aServer and answer the result of a tools/call of aTool without arguments"
+
+	^ self toolCallResultFrom: (self responseOfCalling: aTool on: aServer)
 ]
 
 { #category : #examples }

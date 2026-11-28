@@ -67,34 +67,30 @@ GtLAbstractMagritteFunctionTool >> parametersDescription [
 { #category : #utils }
 GtLAbstractMagritteFunctionTool >> performToolCall: aToolCall inContext: anExecutionContext [
 	| domainObject resultObject |
-	
 	aToolCall markAsStartedByTool: self.
-	
-	[
-		| arguments |
-		
-		(self jsonSchemaArgumentValidationErrorsFor: aToolCall) 
-			ifNotEmpty: [ :aCollectionOfErrors |
-				resultObject := self resultObjectFromDomainObject: aCollectionOfErrors first.
-			aToolCall result: resultObject.
+
+	[ | arguments |
+	(self jsonSchemaArgumentValidationErrorsFor: aToolCall)
+		ifNotEmpty: [ :aCollectionOfErrors | 
+			resultObject := self resultObjectFromDomainObject: aCollectionOfErrors first.
+			aToolCall updateResult: resultObject.
 			^ resultObject ].
-		
-		arguments := self parametersDescription
-				readGenericDomainObjectsFrom: aToolCall rawArgumentsJsonString.
-		aToolCall arguments: arguments 
-	]
+
+	arguments := self parametersDescription
+			readGenericDomainObjectsFrom: aToolCall rawArgumentsJsonString.
+	aToolCall arguments: arguments ]
 		on: NeoJSONParseError
 		do: [ :anException | 
-			aToolCall result: (self  
-				resultObjectFromDomainObject:(GtLExceptionDomainObject 
-					freeze: anException )).
+			aToolCall
+				updateResult: (self
+						resultObjectFromDomainObject: (GtLExceptionDomainObject freeze: anException)).
 			^ aToolCall result ].
-	
-	domainObject := self 
-		privatePerformToolCall: aToolCall 
-		inContext: anExecutionContext.
+
+	domainObject := self
+			privatePerformToolCall: aToolCall
+			inContext: anExecutionContext.
 	resultObject := self resultObjectFromDomainObject: domainObject.
-		
+
 	aToolCall updateResult: resultObject.
 
 	^ resultObject

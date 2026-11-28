@@ -1,3 +1,14 @@
+"
+I am an MCP server (Streamable HTTP transport, JSON-RPC over POST) that serves the tools, resources and prompts of the image. A typical setup:
+	server := GtLMcpServer new.
+	server port: 8081.
+	server addTools: GtLTools gt.
+	server addPlugin: GtLMcpServerToolCallTimingPlugin new.
+	server addPlugin: GtLMcpServerToolsListChangedPlugin new.
+	server start.
+Plugins (GtLMcpServerPlugin) add optional features: GtLMcpServerToolCallTimingPlugin adds the duration of each tool call to its result, GtLMcpServerToolsListChangedPlugin notifies clients when the tools change. A server uses no plugin unless it is added with #addPlugin:, preferably before #start.
+Change my tools with #addTool:, #addTools:, #addToolsUnlessServed:, #removeTool:, #removeToolNamed:, #resetTools and #replaceToolsWith:; they announce GtLMcpServerToolsChangedAnnouncement. To refresh all tools, use #replaceToolsWith: (e.g. replaceToolsWith: GtLTools gt): it announces once and clients never see an empty list. After changing a tool in place, e.g. its description, send #announceToolsChanged. Changing the collection answered by #tools directly does not announce, so clients are not told.
+"
 Class {
 	#name : #GtLMcpServer,
 	#superclass : #Object,
@@ -14,7 +25,8 @@ Class {
 		'currentAsyncExecution',
 		'objectStorage',
 		'summarizersRegistry',
-		'announcer'
+		'announcer',
+		'plugins'
 	],
 	#classVars : [
 		'Current'
@@ -44,6 +56,16 @@ GtLMcpServer class >> resetCurrent [
 { #category : #accessing }
 GtLMcpServer >> addDefaultSummarizerSpecifications [
 	^ summarizersRegistry addDefaultSpecifications
+]
+
+{ #category : #adding }
+GtLMcpServer >> addPlugin: aPlugin [
+	"Add aPlugin and answer it; adding it again does nothing. It is attached before requests reach it; when attaching fails, the error is signalled and aPlugin is not added"
+
+	(self plugins includes: aPlugin) ifTrue: [ ^ aPlugin ].
+	aPlugin attachTo: self.
+	plugins := self plugins copyWith: aPlugin.
+	^ aPlugin
 ]
 
 { #category : #adding }
@@ -79,7 +101,8 @@ GtLMcpServer >> addSummarizerSpecifications: aSpecification [
 
 { #category : #adding }
 GtLMcpServer >> addTool: aTool [
-	tools add: aTool
+	tools add: aTool.
+	self announceToolsChanged
 ]
 
 { #category : #private }
@@ -96,7 +119,27 @@ GtLMcpServer >> addToolMessageForCall: aToolCall [
 
 { #category : #adding }
 GtLMcpServer >> addTools: aToolList [
-	tools addAll: aToolList
+	"Add the tools of aToolList; the tools changed announcement is sent once, and not when aToolList is empty"
+
+	aToolList ifEmpty: [ ^ self ].
+	tools addAll: aToolList.
+	self announceToolsChanged
+]
+
+{ #category : #adding }
+GtLMcpServer >> addToolsUnlessServed: aToolList [
+	"Add the tools of aToolList whose name I do not serve yet, the first of each name, and answer them, so that running a registration again adds no duplicates. Announces once, and not when no tool was added"
+
+	| servedNames addedTools |
+	servedNames := (tools collect: [ :aTool | aTool name ]) asSet.
+	addedTools := OrderedCollection new.
+	aToolList
+		do: [ :aTool | 
+			(servedNames includes: aTool name)
+				ifFalse: [ servedNames add: aTool name.
+					addedTools add: aTool ] ].
+	self addTools: addedTools.
+	^ addedTools asArray
 ]
 
 { #category : #announcing }
@@ -104,6 +147,41 @@ GtLMcpServer >> announce: anAnnouncement [
 	^ announcer
 		ifNil: [ anAnnouncement ]
 		ifNotNil: [ announcer announce: anAnnouncement ]
+]
+
+{ #category : #announcing }
+GtLMcpServer >> announceToolsChanged [
+	"Tell the clients that my tools changed; the tools API sends it. Send it also after changing one of my tools in place, e.g. its description or parameters"
+
+	self
+		announce: (GtLMcpServerToolsChangedAnnouncement new
+				mcpServer: self;
+				yourself)
+]
+
+{ #category : #private }
+GtLMcpServer >> applyPluginsToToolCallResult: aResultDictionary ofToolMessage: aToolMessage jsonRpc: aJsonRpc [
+	"Let each of my plugins in turn change the content of aResultDictionary, the tools/call result of aToolMessage, and answer it.
+	A plugin that fails gives instead a result with isError true that says that the tool completed, so that the model does not repeat a call that was performed; the failure is recorded in my errors. In debug mode it is passed on"
+
+	^ self
+		valueOf: [ self plugins
+				do: [ :aPlugin | 
+					aResultDictionary
+						at: 'content'
+						put: (aPlugin
+								toolCallContent: (aResultDictionary at: 'content')
+								ofToolMessage: aToolMessage) ].
+			aResultDictionary ]
+		ifFailed: [ :aFrozenException | 
+			self
+				recordException: aFrozenException
+				ofToolMessage: aToolMessage
+				jsonRpc: aJsonRpc.
+			self
+				toolCallErrorResultWithText: 'The tool ' , aToolMessage toolCall name asString
+						, ' completed, but a plugin of the server failed: '
+						, aFrozenException description ]
 ]
 
 { #category : #configuring }
@@ -389,30 +467,24 @@ GtLMcpServer >> errorsSnapshot [
 { #category : #private }
 GtLMcpServer >> executeAsyncRpc: aJsonRpc fromRequest: request [
 	<return: #TAsyncPromise>
-	| futureConfiguration futureComputation computationPromise errorHandlerPromise |
-
-	futureComputation := [
-		self dispatch: aJsonRpc ] asAsyncFuture.
-	futureConfiguration := GtLAnthropicSettings futureExecutionConfiguration.
-	self isDebug ifTrue: [
-		futureComputation errorHandler: AsyncPassExceptionHandler new ].
-
+	| futureComputation computationPromise errorHandlerPromise |
+	futureComputation := [ self dispatch: aJsonRpc ] asAsyncFuture.
 	computationPromise := futureComputation
-		await: futureConfiguration.
+			await: self futureExecutionConfiguration.
 
 	errorHandlerPromise := computationPromise
-			then: [ :aJsonRpcResult |
-				self createResponseForResult: aJsonRpcResult forRpc: aJsonRpc ]
-			otherwise: [ :anError |
+			then: [ :aJsonRpcResult | self createResponseForResult: aJsonRpcResult forRpc: aJsonRpc ]
+			otherwise: [ :anError | 
 				| errorResponse |
 				errorResponse := (anError isKindOf: GtLMcpUnknownMethodError)
-					ifTrue: [ self createMethodNotFoundResponseForJsonRpc: aJsonRpc ]
-					ifFalse: [ self createBadRequestResponseForError: anError fromRequest: request ].
-				self privateAddErrorRecord: (GtLMcpServerRequestHandlerErrorRecord
-					forException: anError
-					jsonRpc: aJsonRpc
-					request: request
-					response: errorResponse).
+						ifTrue: [ self createMethodNotFoundResponseForJsonRpc: aJsonRpc ]
+						ifFalse: [ self createBadRequestResponseForError: anError fromRequest: request ].
+				self
+					privateAddErrorRecord: (GtLMcpServerRequestHandlerErrorRecord
+							forException: anError
+							jsonRpc: aJsonRpc
+							request: request
+							response: errorResponse).
 				errorResponse ].
 
 	currentAsyncExecution := errorHandlerPromise.
@@ -463,6 +535,17 @@ GtLMcpServer >> finalize [
 ]
 
 { #category : #private }
+GtLMcpServer >> futureExecutionConfiguration [
+	"The configuration of the futures that dispatch requests (#executeAsyncRpc:fromRequest:). In debug mode errors are passed on, so that a debugger opens where they were signalled; the request waits until it is resumed or abandoned. Otherwise the promise answers errors as error responses"
+
+	| aConfiguration |
+	aConfiguration := GtLAnthropicSettings futureExecutionConfiguration.
+	self isDebug
+		ifTrue: [ aConfiguration errorHandler: AsyncPassExceptionHandler new ].
+	^ aConfiguration
+]
+
+{ #category : #private }
 GtLMcpServer >> getCapabilities [
 	| capabilities |
 	capabilities := {} asDictionary.
@@ -471,6 +554,7 @@ GtLMcpServer >> getCapabilities [
 	resources ifNotEmpty: [ capabilities at: 'resources' put: {} asDictionary ].
 	prompts ifNotEmpty: [ capabilities at: 'prompts' put: {} asDictionary ].
 	capabilities at: 'completions' put: {} asDictionary.
+	self plugins do: [ :aPlugin | aPlugin addCapabilitiesTo: capabilities ].
 
 	^ capabilities
 ]
@@ -523,6 +607,17 @@ GtLMcpServer >> gtHistoryFor: aView [
 ]
 
 { #category : #views }
+GtLMcpServer >> gtPluginsFor: aView [
+	<gtView>
+	^ aView list
+		title: 'Plugins';
+		priority: 55;
+		items: [ self plugins ];
+		itemText: [ :aPlugin | aPlugin class name ];
+		actionUpdateButton
+]
+
+{ #category : #views }
 GtLMcpServer >> gtPromptsFor: aView [
 	<gtView>
 	prompts ifEmpty: [ ^ aView empty ].
@@ -556,12 +651,14 @@ GtLMcpServer >> gtSummarizersRegistryFor: aView [
 { #category : #views }
 GtLMcpServer >> gtToolsFor: aView [
 	<gtView>
-	tools ifEmpty: [ ^ aView empty ].
-	^ aView forward
+	^ aView columnedList
 		title: 'Defined tools';
 		priority: 50;
-		object: [ tools ];
-		view: #gtItemsFor:
+		items: [ tools items ];
+		column: 'Name' text: [ :aTool | aTool name ];
+		column: 'Description' text: [ :aTool | aTool description ];
+		updateWhen: GtLMcpServerToolsChangedAnnouncement in: [ announcer ];
+		actionUpdateButton
 ]
 
 { #category : #'gt - extensions' }
@@ -657,9 +754,10 @@ GtLMcpServer >> handlePromptsList: aJsonRpc [
 
 { #category : #handling }
 GtLMcpServer >> handleRequest: aRequest [
-	"Parses aRequest's body and dispatches it, distinguishing two ways a request can be
-	malformed from a genuine handler error. Per MCP's Base Protocol, which uses the
-	standard JSON-RPC 2.0 error codes for general protocol failures
+	"First, a plugin can answer aRequest (#pluginResponseForRequest:), e.g. a GET that opens
+	an event stream. Otherwise parses aRequest's body and dispatches it, distinguishing two
+	ways a request can be malformed from a genuine handler error. Per MCP's Base Protocol,
+	which uses the standard JSON-RPC 2.0 error codes for general protocol failures
 	(https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-codes;
 	see also https://www.jsonrpc.org/specification#error_object):
 	- the body isn't valid JSON at all -> -32700 Parse error
@@ -674,6 +772,8 @@ GtLMcpServer >> handleRequest: aRequest [
 	Request for any other in-handler error."
 
 	| parsedBody jsonRpc response |
+	(self pluginResponseForRequest: aRequest)
+		ifNotNil: [ :aResponse | ^ aResponse ].
 	[ | aContents |
 	aRequest method = #GET ifTrue: [ ^ ZnResponse methodNotAllowed: aRequest ].
 	aRequest method = #DELETE ifTrue: [ ^ ZnResponse methodNotAllowed: aRequest ].
@@ -758,27 +858,20 @@ GtLMcpServer >> handleToolsCall: aJsonRpc [
 	"Answer the result of a tools/call request.
 	A failure of the tool is a result with isError true, so that the model sees it and can correct the call: an error domain object answered by the tool, an error or a halt signalled while the tool performs the call, or a result that cannot be serialized.
 	An unknown tool or a request without a name stays a protocol error. In debug mode errors are passed on (see #valueOf:ifFailed:). An error while building the error result itself reaches the request handler (HTTP 400).
+	My plugins can then change the content of the result, also of an error result; a plugin that fails gives a result with isError true that says the tool completed (#applyPluginsToToolCallResult:ofToolMessage:jsonRpc:).
 	See https://modelcontextprotocol.io/specification/2025-11-25/server/tools#error-handling"
 
-	| tool toolMessage toolResult |
+	| tool toolMessage result |
 	tool := self detectToolNamed: (aJsonRpc params at: 'name').
 	toolMessage := self addToolMessageForCall: (self toolCallFrom: aJsonRpc).
-	toolResult := self
-			valueOf: [ self performCallOf: toolMessage with: tool ]
-			ifFailed: [ :aFrozenException | 
-				^ self
-					toolCallResultForException: aFrozenException
-					ofTool: tool
-					toolMessage: toolMessage
-					jsonRpc: aJsonRpc ].
+	result := self
+			toolCallResultOfPerforming: toolMessage
+			with: tool
+			jsonRpc: aJsonRpc.
 	^ self
-		valueOf: [ self toolCallResultFor: toolResult ]
-		ifFailed: [ :aFrozenException | 
-			self
-				toolCallResultForSerializationException: aFrozenException
-				ofTool: tool
-				toolMessage: toolMessage
-				jsonRpc: aJsonRpc ]
+		applyPluginsToToolCallResult: result
+		ofToolMessage: toolMessage
+		jsonRpc: aJsonRpc
 ]
 
 { #category : #handling }
@@ -873,6 +966,42 @@ GtLMcpServer >> performCallOf: aToolMessage with: aTool [
 	^ aResult
 ]
 
+{ #category : #private }
+GtLMcpServer >> pluginFailureResponseFor: aFrozenException request: aRequest [
+	"An internal server error for aRequest, whose plugin signalled aFrozenException; recorded in my errors"
+
+	| aResponse |
+	aResponse := ZnResponse
+			serverError: 'An MCP server plugin failed: ' , aFrozenException description.
+	self
+		privateAddErrorRecord: (GtLMcpServerRpcErrorRecord new
+				exception: aFrozenException;
+				request: aRequest;
+				response: aResponse;
+				yourself).
+	^ aResponse
+]
+
+{ #category : #private }
+GtLMcpServer >> pluginResponseForRequest: aRequest [
+	"The response of the first of my plugins that handles aRequest, or nil. A plugin that fails gives an internal server error (HTTP 500), recorded in my errors; in debug mode the error is passed on"
+
+	^ self
+		valueOf: [ self plugins
+				do: [ :aPlugin | 
+					(aPlugin responseForRequest: aRequest server: self)
+						ifNotNil: [ :aResponse | ^ aResponse ] ].
+			nil ]
+		ifFailed: [ :aFrozenException | self pluginFailureResponseFor: aFrozenException request: aRequest ]
+]
+
+{ #category : #accessing }
+GtLMcpServer >> plugins [
+	"My plugins (GtLMcpServerPlugin), in the order they were added. The array is replaced, never changed, so that the processes serving requests can iterate it while plugins are added or removed"
+
+	^ plugins ifNil: [ #() ]
+]
+
 { #category : #accessing }
 GtLMcpServer >> port [
 	^ port
@@ -928,9 +1057,53 @@ GtLMcpServer >> registerForFinalization [
 	self class finalizationRegistry add: self
 ]
 
+{ #category : #removing }
+GtLMcpServer >> removePlugin: aPlugin [
+	"Remove aPlugin and answer it, signalling NotFound when it is not one of my plugins. Requests no longer reach it before it is detached"
+
+	(self plugins includes: aPlugin)
+		ifFalse: [ ^ NotFound signalFor: aPlugin in: self plugins ].
+	plugins := self plugins copyWithout: aPlugin.
+	aPlugin detachFrom: self.
+	^ aPlugin
+]
+
+{ #category : #removing }
+GtLMcpServer >> removeTool: aTool [
+	"Remove aTool and answer it, signalling NotFound when I do not serve it"
+
+	tools remove: aTool.
+	self announceToolsChanged.
+	^ aTool
+]
+
+{ #category : #removing }
+GtLMcpServer >> removeToolNamed: aToolName [
+	"Remove the tool named aToolName and answer it, signalling NotFound when I do not serve it"
+
+	| aTool |
+	aTool := self detectToolNamed: aToolName.
+	self removeTool: aTool.
+	^ aTool
+]
+
+{ #category : #adding }
+GtLMcpServer >> replaceToolsWith: aToolList [
+	"Serve the tools of aToolList instead of my tools, with one tools changed announcement. The tools are replaced at once, so that a client listing them in between sees the old or the new tools, never none. They are copied into a new GtLTools: GtLTools class>>#withAll: would keep aToolList itself"
+
+	tools := GtLTools new
+			addAll: aToolList;
+			yourself.
+	self announceToolsChanged
+]
+
 { #category : #initialization }
 GtLMcpServer >> resetTools [
-	tools removeAll
+	"Remove all my tools; announces only when I had tools"
+
+	tools ifEmpty: [ ^ self ].
+	tools removeAll.
+	self announceToolsChanged
 ]
 
 { #category : #accessing }
@@ -971,9 +1144,12 @@ GtLMcpServer >> start [
 
 { #category : #actions }
 GtLMcpServer >> stop [
+	"Stop serving and tell my plugins; they are told also when I was not running. Every plugin is told, also when one fails: the failure is signalled to my sender after the others were told"
+
 	server
-		ifNotNil: [server stop.
-			server := nil]
+		ifNotNil: [ server stop.
+			server := nil ].
+	self tellStopped: self plugins
 ]
 
 { #category : #private }
@@ -983,6 +1159,15 @@ GtLMcpServer >> supportedProtocolVersions [
 	#handleServerDiscover: (supportedVersions). See
 	https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle#version-negotiation."
 	^ #('2025-11-25' '2025-06-18')
+]
+
+{ #category : #private }
+GtLMcpServer >> tellStopped: aCollectionOfPlugins [
+	"Send #serverStopped: to each plugin of aCollectionOfPlugins; the plugins after one that fails are told while its failure unwinds"
+
+	aCollectionOfPlugins ifEmpty: [ ^ self ].
+	[ aCollectionOfPlugins first serverStopped: self ]
+		ensure: [ self tellStopped: aCollectionOfPlugins allButFirst ]
 ]
 
 { #category : #private }
@@ -1063,6 +1248,29 @@ GtLMcpServer >> toolCallResultForSerializationException: aFrozenException ofTool
 			ifFalse: [ ' completed, but its result could not be serialized: ' ].
 	^ self
 		toolCallErrorResultWithText: 'The tool ' , aTool name , outcome , aFrozenException description
+]
+
+{ #category : #private }
+GtLMcpServer >> toolCallResultOfPerforming: aToolMessage with: aTool jsonRpc: aJsonRpc [
+	"The tools/call result of performing the tool call of aToolMessage with aTool: the serialized result of the tool, or an error result when the tool fails or its result cannot be serialized (see #handleToolsCall:)"
+
+	| toolResult |
+	toolResult := self
+			valueOf: [ self performCallOf: aToolMessage with: aTool ]
+			ifFailed: [ :aFrozenException | 
+				^ self
+					toolCallResultForException: aFrozenException
+					ofTool: aTool
+					toolMessage: aToolMessage
+					jsonRpc: aJsonRpc ].
+	^ self
+		valueOf: [ self toolCallResultFor: toolResult ]
+		ifFailed: [ :aFrozenException | 
+			self
+				toolCallResultForSerializationException: aFrozenException
+				ofTool: aTool
+				toolMessage: aToolMessage
+				jsonRpc: aJsonRpc ]
 ]
 
 { #category : #private }
