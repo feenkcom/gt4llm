@@ -152,7 +152,7 @@ GtLToolForExampleClassesRun >> name [
 GtLToolForExampleClassesRun >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
 	| arguments classNames examples notFound details |
 	arguments := aToolCall arguments ifNil: [ Dictionary new ].
-	classNames := arguments	at: 'classNames'.
+	classNames := arguments at: 'classNames'.
 
 	examples := IdentitySet new.
 	notFound := OrderedCollection new.
@@ -165,18 +165,17 @@ GtLToolForExampleClassesRun >> privatePerformToolCall: aToolCall inContext: anEx
 		do: [ :example | 
 			[ | detail exampleWithResult objectId |
 			exampleWithResult := example asExampleWithResult.
-			exampleWithResult hasNoTestPragma 
-				ifFalse: [ 
-					exampleWithResult run.
-					objectId := anExecutionContext objectStorage ifNotNil: [ :aStorage |
-						aStorage
-							addNewObject: exampleWithResult returnValue
-							reason: (GtLStoredObjectExampleMethodReason toolCall: aToolCall) ] ].
+			exampleWithResult hasNoTestPragma
+				ifFalse: [ exampleWithResult run.
+					objectId := anExecutionContext objectStorage
+							ifNotNil: [ :aStorage | 
+								aStorage
+									addNewObject: exampleWithResult returnValue
+									reason: (GtLStoredObjectExampleMethodReason toolCall: aToolCall) ] ].
 			detail := GtLExampleWithResultStatus new
 					exampleWithResult: exampleWithResult;
 					objectId: objectId.
-			details add: detail
-			 ] on: Error do: [ :ex | ex return: nil ] ].
+			details add: detail ] on: Error do: [ :ex | ex return: nil ] ].
 
 	^ GtLExampleWithResultStatuses new
 		exampleWithStatuses: details asArray;

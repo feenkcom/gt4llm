@@ -19,7 +19,7 @@ GtLRefactoringToolForMethodSourceExamples >> methodSourceForInstanceMethod [
 			} asDictionary
 		} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject methodName equals: 'example'.
 	self assert: targetObject methodClassName equals: 'GtLRefactoringMethodSourceExample'.
 	self
@@ -44,7 +44,7 @@ GtLRefactoringToolForMethodSourceExamples >> methodSourceForUnknownMethod [
 				'classSide' -> false
 			} asDictionary
 		} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

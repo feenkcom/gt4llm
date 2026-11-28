@@ -15,7 +15,7 @@ GtLSmaCCToolForDefinitionExamples >> definitionForMissingParser [
 		executeTool: tool
 		withArguments: {'parserDefinition' -> {'parserClass' -> 'AsdfParser'} asDictionary} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

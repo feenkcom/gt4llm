@@ -432,6 +432,27 @@ GtLLepiterSnippetChangeResultExamples >> snapshotOfNestedCodeSnippet [
 ]
 
 { #category : #examples }
+GtLLepiterSnippetChangeResultExamples >> snippetsChangeResultIsAnErrorOnlyWhenEverySnippetFailed [
+	"A snippets change in which every snippet failed is an error; one with a changed snippet, or an empty one, is not. #isErrorDomainObject keeps answering false for existing senders"
+
+	<gtExample>
+	| result mixed |
+	result := GtLLepiterSnippetsChangeResult new
+			snippetResults: {GtLMissingDomainObject new objectName: 'snippet abc'};
+			yourself.
+	self assert: result isGtLlmErrorDomainObject.
+	self assert: result isErrorDomainObject not.
+	self assert: result successfulSnippetResults isEmpty.
+	mixed := GtLLepiterSnippetsChangeResult new
+			snippetResults: {self modificationResult.
+					GtLMissingDomainObject new objectName: 'snippet abc'};
+			yourself.
+	self assert: mixed isGtLlmErrorDomainObject not.
+	self assert: GtLLepiterSnippetsChangeResult new isGtLlmErrorDomainObject not.
+	^ result
+]
+
+{ #category : #examples }
 GtLLepiterSnippetChangeResultExamples >> stringContentCopiesASharedString [
 	"A string snippet answers its own string as contentAsString: the content keeps a copy"
 

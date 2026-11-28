@@ -115,7 +115,7 @@ GtLMethodReferenceExamples >> inheritedMethodReferenceMissingDomainObject [
 			fromCompiledMethod: (GtLMethodReferenceExamples lookupSelector: #printString).
 
 	self assert: (domainObject isKindOf: GtLMissingInheritedMethodDomainObject).
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	self
 		assert: domainObject missingObjectName
 		equals: 'GtLMethodReferenceExamples>>#printString'.

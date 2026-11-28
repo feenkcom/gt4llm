@@ -80,3 +80,28 @@ GtLMethodsRemovalResultExamples >> methodsRemovalResultDataViewSerialization [
 
 	^ dataBlock
 ]
+
+{ #category : #examples }
+GtLMethodsRemovalResultExamples >> methodsRemovalResultIsAnErrorOnlyWhenNoMethodWasRemoved [
+	"A result in which no method was removed is an error; a result with a removed method, or an empty one, is not"
+
+	<gtExample>
+	| result mixed |
+	result := GtLMethodsRemovalResult new
+			methods: {GtLMissingDomainObject new objectName: 'SampleClass>>#missingMethod'};
+			yourself.
+	self assert: result isGtLlmErrorDomainObject.
+	self assert: result successfulMethodsRemovalResult isEmpty.
+	mixed := GtLMethodsRemovalResult new
+			methods: {self methodsRemovalResultCreation methods first.
+					GtLMissingDomainObject new objectName: 'SampleClass>>#missingMethod'};
+			yourself.
+	self assert: mixed isGtLlmErrorDomainObject not.
+	self assert: self methodsRemovalResultCreation isGtLlmErrorDomainObject not.
+	self
+		assert: (GtLMethodsRemovalResult new
+				methods: #();
+				yourself) isGtLlmErrorDomainObject not.
+	self assert: GtLMethodsRemovalResult new isGtLlmErrorDomainObject not.
+	^ result
+]

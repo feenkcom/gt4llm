@@ -11,7 +11,7 @@ Class {
 
 { #category : #assertions }
 GtLAbstractFunctionToolExamples >> assertProblem: aDomainObject withErrorMessage: anErrorMessage [
-	self assert: aDomainObject isErrorDomainObject.
+	self assert: aDomainObject isGtLlmErrorDomainObject.
 	self assert: (aDomainObject isKindOf: GtLProblemDomainObject).
 	self assert: aDomainObject errorMessage equals: anErrorMessage.
 	self assert: aDomainObject messageText equals: anErrorMessage

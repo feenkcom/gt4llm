@@ -33,7 +33,7 @@ GtLToolForChatMethodSearchExamples >> methodSearchHandlesError [
 		withArguments: {
 			'searchPrompt' -> 'methods that trigger failures'
 		} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

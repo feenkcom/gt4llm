@@ -75,6 +75,16 @@ GtLMethodsCompilationResult >> gtMethodsListFor: aView [
 			width: 60
 ]
 
+{ #category : #testing }
+GtLMethodsCompilationResult >> isGtLlmErrorDomainObject [
+	"I am an error only when no method was compiled: with some compiled methods I am a result, and each failure is one of my method compilation results"
+
+	| results |
+	results := self methodCompilationResults ifNil: [ ^ false ].
+	^ results notEmpty
+		and: [ results allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
+]
+
 { #category : #'llm views' }
 GtLMethodsCompilationResult >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>
@@ -117,5 +127,5 @@ GtLMethodsCompilationResult >> printOn: aStream [
 GtLMethodsCompilationResult >> successfulMethodCompilationResults [
 	^ self methodCompilationResults
 			reject: [:aMethodCompilationResult | 
-				aMethodCompilationResult isErrorDomainObject ]
+				aMethodCompilationResult isGtLlmErrorDomainObject ]
 ]

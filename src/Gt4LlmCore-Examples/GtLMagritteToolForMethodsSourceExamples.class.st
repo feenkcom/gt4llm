@@ -151,7 +151,7 @@ GtLMagritteToolForMethodsSourceExamples >> methodSourcesForUnknownClass [
 		} asDictionary.
 	self assert: (call result targetObject isKindOf: GtLMethodsWithSource).
 	self assert: call result targetObject methods size equals: 2.
-	self assert: call result targetObject methods first isErrorDomainObject.
+	self assert: call result targetObject methods first isGtLlmErrorDomainObject.
 	self assert: (call result targetObject methods second isKindOf: GtLMethodWithSource).
 	self assert: call result targetObject methods first objectName equals: 'ClassThatDoesNotExist'.
 	^ call
@@ -175,7 +175,7 @@ GtLMagritteToolForMethodsSourceExamples >> methodSourcesForUnknownMethod [
 		} asDictionary.
 	self assert: (call result targetObject isKindOf: GtLMethodsWithSource).
 	self assert: call result targetObject methods size equals: 2.
-	self assert: call result targetObject methods first isErrorDomainObject.
+	self assert: call result targetObject methods first isGtLlmErrorDomainObject.
 	self assert: (call result targetObject methods second isKindOf: GtLMethodWithSource).
 	expectedSignature := GtLMagritteToolForMethodImplementors name asString, '>>#unknownSelector42'.
 	self assert: call result targetObject methods first objectName equals: expectedSignature.

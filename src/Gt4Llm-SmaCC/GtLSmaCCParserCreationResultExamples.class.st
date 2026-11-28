@@ -15,7 +15,7 @@ GtLSmaCCParserCreationResultExamples >> basicCreationResult [
 	
 	self assert: result parserClass equals: #TestParser.
 	self assert: result createGrammar equals: grammar.
-	self assert: result isErrorDomainObject not.
+	self assert: result isGtLlmErrorDomainObject not.
 	^ result
 ]
 

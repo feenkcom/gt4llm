@@ -3,7 +3,9 @@ I am an abstract superclass capturing the context of one error encountered while
 
 I am not meant to be instantiated directly. See my concrete subclasses:
 - GtLMcpServerRpcErrorRecord - used when the request body could not be parsed into a GtLMcpJsonRpc at all.
+- GtLMcpServerEmptyRequestContentsErrorRecord - used when the request had no contents.
 - GtLMcpServerRequestHandlerErrorRecord - used when dispatching an already-parsed GtLMcpJsonRpc failed.
+- GtLMcpServerToolCallErrorRecord - used when a tool signalled an error during a tools/call, or its result could not be serialized; the server answered it as a tool result with isError true, so it has no request and no response.
 "
 Class {
 	#name : #GtLMcpServerErrorRecord,

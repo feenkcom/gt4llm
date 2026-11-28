@@ -143,6 +143,13 @@ GtLWrappedModel >> hasInstructions [
 	^ false
 ]
 
+{ #category : #testing }
+GtLWrappedModel >> isGtLlmErrorResult [
+	"Return true if I wrap the failure of a tool call (see #isGtLlmErrorDomainObject): an MCP server answers it with isError true"
+
+	^ false
+]
+
 { #category : #serialization }
 GtLWrappedModel >> llmModelDataViewsFor: aDataView [
 	self subclassResponsibility

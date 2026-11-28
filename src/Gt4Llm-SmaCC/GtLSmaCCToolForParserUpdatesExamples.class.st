@@ -39,7 +39,7 @@ GtLSmaCCToolForParserUpdatesExamples >> invalidParserClass [
 							'oldSource' -> 'Expression: Expression "+" <number>;'.
 							'newSource' -> 'Expression : Multiplication;'} asDictionary}} asDictionary} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

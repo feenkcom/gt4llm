@@ -37,21 +37,45 @@ GtLMagritteToolForFilesContentsExamples >> filesContentsForMissingFile [
 	<gtExample>
 	| missingPath existingFile |
 	missingPath := (FileLocator temp / 'gt-llm-missing-file.txt') pathString.
-	existingFile := FileReference newTempFilePrefix: 'GtLMagritteToolForFilesContents' suffix: 'existing.txt'.
+	existingFile := FileReference
+			newTempFilePrefix: 'GtLMagritteToolForFilesContents'
+			suffix: 'existing.txt'.
 	[ | tool call targetObject |
-		existingFile writeStreamDo: [ :stream | stream nextPutAll: 'Existing file' ].
-		tool := GtLMagritteToolForFilesContents new.
-		call := self
+	existingFile writeStreamDo: [ :stream | stream nextPutAll: 'Existing file' ].
+	tool := GtLMagritteToolForFilesContents new.
+	call := self
 			executeTool: tool
-			withArguments: { 'filePaths' -> { {'pathString' -> missingPath} asDictionary.
-				{'pathString' -> existingFile pathString} asDictionary } asArray } asDictionary.
-		targetObject := call result targetObject.
-		self assert: targetObject files size equals: 2.
-		self assert: targetObject files first isErrorDomainObject.
-		self assert: targetObject files first objectName equals: missingPath.
-		self assert: targetObject files second contents equals: 'Existing file' asByteArray base64Encoded.
-		^ call ]
-		ensure: [ existingFile exists ifTrue: [ existingFile delete ] ]
+			withArguments: {'filePaths'
+						-> {{'pathString' -> missingPath} asDictionary.
+								{'pathString' -> existingFile pathString} asDictionary} asArray}
+					asDictionary.
+	targetObject := call result targetObject.
+	self assert: targetObject files size equals: 2.
+	self assert: targetObject isGtLlmErrorDomainObject not.
+	self assert: targetObject files first isGtLlmErrorDomainObject.
+	self assert: targetObject files first objectName equals: missingPath.
+	self
+		assert: targetObject files second contents
+		equals: 'Existing file' asByteArray base64Encoded.
+	^ call ] ensure: [ existingFile exists ifTrue: [ existingFile delete ] ]
+]
+
+{ #category : #examples }
+GtLMagritteToolForFilesContentsExamples >> filesContentsIsAnErrorOnlyWhenEveryFileFailed [
+	"Files in which every file failed are an error; with a read file, or without files, they are not"
+
+	<gtExample>
+	| result |
+	result := GtLFilesContents new
+			files: {GtLMissingDomainObject new objectName: ''}.
+	self assert: result isGtLlmErrorDomainObject.
+	self
+		assert: (GtLFilesContents new
+				files: {GtLMissingDomainObject new objectName: ''.
+						Object new}) isGtLlmErrorDomainObject not.
+	self assert: (GtLFilesContents new files: #()) isGtLlmErrorDomainObject not.
+	self assert: GtLFilesContents new isGtLlmErrorDomainObject not.
+	^ result
 ]
 
 { #category : #examples }
@@ -60,11 +84,12 @@ GtLMagritteToolForFilesContentsExamples >> filesContentsWithEmptyPath [
 	| tool call targetObject |
 	tool := GtLMagritteToolForFilesContents new.
 	call := self
-		executeTool: tool
-		withArguments: { 'filePaths' -> { { 'pathString' -> '' } asDictionary } asArray } asDictionary.
+			executeTool: tool
+			withArguments: {'filePaths' -> {{'pathString' -> ''} asDictionary} asArray} asDictionary.
 	targetObject := call result targetObject.
 	self assert: targetObject files size equals: 1.
-	self assert: targetObject files first isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
+	self assert: targetObject files first isGtLlmErrorDomainObject.
 	self assert: (targetObject files first isKindOf: GtLMissingDomainObject).
 	self assert: targetObject files first objectName equals: ''.
 	^ call

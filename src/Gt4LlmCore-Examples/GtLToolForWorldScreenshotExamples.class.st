@@ -29,7 +29,7 @@ GtLToolForWorldScreenshotExamples >> worldScreenshotWithoutFocusedWorld [
 	call := self
 		executeTool: tool
 		withArguments: Dictionary new.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self assert: (call result targetObject description includesSubstring: 'No focused GtWorldElement').
 	^ call
 ]

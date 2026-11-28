@@ -92,7 +92,7 @@ GtLSmaCCToolForParserCreationExamples >> invalidClassName [
 				'definition' -> '<number>: \d+;
 Foo: <number>;'} asDictionary} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 
@@ -111,6 +111,6 @@ GtLSmaCCToolForParserCreationExamples >> invalidDefinition [
 				'definition' -> '<number>: \d+;
 Foo: <number> #missing ;'} asDictionary} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	^ call
 ]

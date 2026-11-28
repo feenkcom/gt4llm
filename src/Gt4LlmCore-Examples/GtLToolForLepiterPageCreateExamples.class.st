@@ -58,7 +58,7 @@ GtLToolForLepiterPageCreateExamples >> existingTitleIsRefused [
 			executeTool: tool
 			withArguments: {'title' -> 'Existing Page'.
 					'databaseId' -> db uuidString} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: (call result targetObject errorMessage
 				beginsWith: 'A page titled ''Existing Page'' is already in').
@@ -207,7 +207,7 @@ GtLToolForLepiterPageCreateExamples >> unknownDatabaseIsReported [
 			executeTool: tool
 			withArguments: {'title' -> 'New Page'.
 					'databaseId' -> 'missing-uuid-42'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: call result targetObject errorMessage
 		equals: 'Could not locate the database with id missing-uuid-42. The lepiterKnowledgeBases tool lists the databases and their ids.'.

@@ -70,3 +70,11 @@ Object >> gtViewDefinedLlmDataViewsFor: aView [
 			 	text: [ :aDataView | aDataView class name ]
 			 	width: 200
 ]
+
+{ #category : #'*Gt4LlmCore' }
+Object >> isGtLlmErrorDomainObject [
+	"Return true if I describe a failure of a tool call or of a part of it (a missing object, invalid arguments, an exception), instead of the expected result.
+	Gt4Llm sends this message; #isErrorDomainObject stays for existing senders."
+
+	^ false
+]

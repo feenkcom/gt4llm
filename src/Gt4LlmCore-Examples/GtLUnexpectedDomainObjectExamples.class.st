@@ -14,7 +14,7 @@ GtLUnexpectedDomainObjectExamples >> basicUnexpectedDomainObject [
 		yourself.
 	self assert: domainObject objectName equals: 'ExistingClass'.
 	self assert: domainObject messageText equals: 'ExistingClass already exists'.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	^ domainObject
 ]
 

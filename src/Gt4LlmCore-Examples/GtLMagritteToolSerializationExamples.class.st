@@ -29,7 +29,7 @@ GtLMagritteToolSerializationExamples >> toolCallWithJsonDeserializationError [
 
 	self assert: (result isKindOf: GtLWrappedObjectModel).
 	domainObject := result targetObject.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 
 	^ call
 ]

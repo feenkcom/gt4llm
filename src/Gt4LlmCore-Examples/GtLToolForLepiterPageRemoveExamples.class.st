@@ -202,7 +202,7 @@ GtLToolForLepiterPageRemoveExamples >> unknownPageIsReported [
 			executeTool: tool
 			withArguments: {'databaseId' -> db uuidString.
 					'pageUid' -> unknownUid} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: (call result targetObject errorMessage
 				beginsWith: 'Could not locate page with id ' , unknownUid).

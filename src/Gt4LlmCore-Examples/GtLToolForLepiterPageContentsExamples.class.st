@@ -162,7 +162,7 @@ GtLToolForLepiterPageContentsExamples >> pageSerializationForMissingKnowledgeBas
 			withArguments: {'pageUid' -> UUID new asString36.
 					'databaseId' -> unknownDbId.
 					'format' -> 'markdown'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self assert: (call result targetObject isKindOf: GtLProblemDomainObject).
 	self
 		assert: (call result targetObject description includesSubstring: unknownDbId).
@@ -213,7 +213,7 @@ GtLToolForLepiterPageContentsExamples >> pageSerializationForUnknownPage [
 			withArguments: {'pageUid' -> unknownUid.
 					'databaseId' -> database uuidString.
 					'format' -> 'markdown'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: (call result targetObject errorMessage
 				beginsWith: 'Could not locate page with id ' , unknownUid , ' in ' , database databaseName).
@@ -243,7 +243,7 @@ GtLToolForLepiterPageContentsExamples >> pageSerializationWithMissingDatabaseId 
 					executeTool: tool
 					withArguments: {'pageUid' -> pageUid.
 							'format' -> 'markdown'} asDictionary) result targetObject.
-			self assert: ambiguous isErrorDomainObject.
+			self assert: ambiguous isGtLlmErrorDomainObject.
 			self
 				assert: (ambiguous errorMessage includesSubstring: 'is in several databases').
 			self
@@ -395,14 +395,14 @@ GtLToolForLepiterPageContentsExamples >> unknownFormatIsRefused [
 					contentOfPage: page
 					inFormat: 'html'
 					with: tool.
-			self assert: call result targetObject isErrorDomainObject.
+			self assert: call result targetObject isGtLlmErrorDomainObject.
 			self
 				assert: call result targetObject errorMessage
 				equals: '@[format] "html" not part of enum ["markdown","structure","storage"]'.
 			problem := GtLLepiterPageContent
 					forFormat: 'html'
 					ifUnknown: [ :aProblem | aProblem ].
-			self assert: problem isErrorDomainObject.
+			self assert: problem isGtLlmErrorDomainObject.
 			self
 				assert: problem errorMessage
 				equals: 'Unknown format html: the format is one of markdown, structure, storage'.

@@ -13,7 +13,7 @@ GtLRefactoringToolForMethodReferencesExamples >> methodReferencesForExistingSele
 		executeTool: tool
 		withArguments: {'selector' -> 'bar'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	references := targetObject references
 			detect: [ :each | 
 				each methodClass name = #GtLRefactoringMethodReferencesSender
@@ -36,7 +36,7 @@ GtLRefactoringToolForMethodReferencesExamples >> methodReferencesForUnknownSelec
 		executeTool: tool
 		withArguments: {'selector' -> 'missingSelector'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject methodName equals: 'missingSelector'.
 	self assert: targetObject references equals: #().
 	^ call

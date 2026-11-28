@@ -82,6 +82,18 @@ GtLMcpServer >> addTool: aTool [
 	tools add: aTool
 ]
 
+{ #category : #private }
+GtLMcpServer >> addToolMessageForCall: aToolCall [
+	"Add the tool message of aToolCall to my history and answer it"
+
+	| aToolMessage |
+	aToolMessage := GtLToolMessage new
+			chat: (GtLMcpChatAdapter new server: self);
+			toolCall: aToolCall.
+	self privateAddToolMessage: aToolMessage.
+	^ aToolMessage
+]
+
 { #category : #adding }
 GtLMcpServer >> addTools: aToolList [
 	tools addAll: aToolList
@@ -121,6 +133,21 @@ GtLMcpServer >> claudeCodeToolCallIdFrom: aJsonRpc ifPresent: aBlock [
 GtLMcpServer >> clearAll [
 	self clearObjects.
 	self clearHistory.
+	self clearErrors
+]
+
+{ #category : #actions }
+GtLMcpServer >> clearErrors [
+	| anAnnouncement |
+	errors
+		lock: [ :aCollection | 
+			anAnnouncement := GtLMcpServerErrorRecordsRemovedAnnouncement new
+					mcpServer: self;
+					removedErrorRecords: aCollection asArray;
+					yourself.
+			aCollection removeAll ].
+
+	self announce: anAnnouncement
 ]
 
 { #category : #actions }
@@ -129,8 +156,10 @@ GtLMcpServer >> clearHistory [
 	history
 		lock: [ :aHistory | 
 			anAnnouncement := GtLMcpServerHistoryItemsRemovedAnnouncement new
-					removedItems: aHistory removeAll;
-					yourself ].
+					mcpServer: self;
+					removedItems: aHistory asArray;
+					yourself.
+			aHistory removeAll ].
 
 	self announce: anAnnouncement
 ]
@@ -393,26 +422,37 @@ GtLMcpServer >> executeAsyncRpc: aJsonRpc fromRequest: request [
 
 { #category : #private }
 GtLMcpServer >> executeSyncronouslyRpc: aJsonRpc fromRequest: request [
+	"Dispatch aJsonRpc in the calling process. A failure (one of my #failureExceptions, as the future of #executeAsyncRpc:fromRequest: catches it) is recorded and answered as an error response; in debug mode it is signalled again"
+
 	<return: #TAsyncPromise>
 	| jsonRpcResult response |
 	[ jsonRpcResult := self dispatch: aJsonRpc ]
-		on: Error
-		do: [ :anError |
+		on: self failureExceptions
+		do: [ :anException | 
 			| errorResponse |
-			errorResponse := (anError isKindOf: GtLMcpUnknownMethodError)
-				ifTrue: [ self createMethodNotFoundResponseForJsonRpc: aJsonRpc ]
-				ifFalse: [ self createBadRequestResponseForError: anError fromRequest: request ].
-			self privateAddErrorRecord: (GtLMcpServerRequestHandlerErrorRecord
-				forException: anError
-				jsonRpc: aJsonRpc
-				request: request
-				response: errorResponse).
-			(anError isKindOf: GtLMcpUnknownMethodError) ifFalse: [
-				self isDebug ifTrue: [ anError signal ] ].
+			errorResponse := (anException isKindOf: GtLMcpUnknownMethodError)
+					ifTrue: [ self createMethodNotFoundResponseForJsonRpc: aJsonRpc ]
+					ifFalse: [ self createBadRequestResponseForError: anException fromRequest: request ].
+			self
+				privateAddErrorRecord: (GtLMcpServerRequestHandlerErrorRecord
+						forException: anException
+						jsonRpc: aJsonRpc
+						request: request
+						response: errorResponse).
+			(anException isKindOf: GtLMcpUnknownMethodError)
+				ifFalse: [ self isDebug ifTrue: [ anException signal ] ].
 			^ errorResponse ].
 
 	response := self createResponseForResult: jsonRpcResult forRpc: aJsonRpc.
 	^ response
+]
+
+{ #category : #private }
+GtLMcpServer >> failureExceptions [
+	"The exceptions that I answer as a failure instead of letting them open a debugger: errors, and halts left in the code, also breakpoints (Break is a Halt).
+	In debug mode a halt is not caught: it opens a debugger where it was signalled, and proceeding continues the tool"
+
+	^ self isDebug ifTrue: [ Error ] ifFalse: [ Error , Halt ]
 ]
 
 { #category : #finalization }
@@ -447,9 +487,11 @@ GtLMcpServer >> gtErrorsFor: aView [
 			text: [ :each | each createdAt asStringYMDHMS ]
 			width: 130;
 		column: 'Method' text: [ :each | each rpcMethodDescription ifNil: [ '' ] ];
-		column: 'Error'
-			text: [ :each | each errorReason ];
-		updateWhen: GtLMcpServerErrorRecordAddedAnnouncement in: [ announcer ];
+		column: 'Error' text: [ :each | each errorReason ];
+		updateWhen: GtLMcpServerErrorsAnnouncement in: [ announcer ];
+		actionButtonIcon: (GtPhlowGlamorousVectorIconNameStencil new iconName: #bin)
+			tooltip: 'Remove all errors'
+			action: [ :aButton :aTab | self clearErrors ];
 		actionUpdateButton
 ]
 
@@ -713,22 +755,30 @@ GtLMcpServer >> handleServerDiscover: aJsonRpc [
 
 { #category : #handlers }
 GtLMcpServer >> handleToolsCall: aJsonRpc [
-	| tool result toolCall toolMessage |
+	"Answer the result of a tools/call request.
+	A failure of the tool is a result with isError true, so that the model sees it and can correct the call: an error domain object answered by the tool, an error or a halt signalled while the tool performs the call, or a result that cannot be serialized.
+	An unknown tool or a request without a name stays a protocol error. In debug mode errors are passed on (see #valueOf:ifFailed:). An error while building the error result itself reaches the request handler (HTTP 400).
+	See https://modelcontextprotocol.io/specification/2025-11-25/server/tools#error-handling"
+
+	| tool toolMessage toolResult |
 	tool := self detectToolNamed: (aJsonRpc params at: 'name').
-	toolCall := GtLFunctionToolCall new
-		id: (self toolCallIdFrom: aJsonRpc);
-		name: (aJsonRpc params at: 'name');
-		rawArguments: (aJsonRpc params at: 'arguments').
-	toolMessage := GtLToolMessage new
-		chat: (GtLMcpChatAdapter new server: self);
-		toolCall: toolCall.
-	self privateAddToolMessage: toolMessage.
-	result := tool
-		performToolCall: toolCall
-		inContext: self createToolExecutionContext.
-	toolMessage output: result.
-	^ {'isError' -> false.
-		'content' -> result serializeForMCPResponseOutput} asDictionary
+	toolMessage := self addToolMessageForCall: (self toolCallFrom: aJsonRpc).
+	toolResult := self
+			valueOf: [ self performCallOf: toolMessage with: tool ]
+			ifFailed: [ :aFrozenException | 
+				^ self
+					toolCallResultForException: aFrozenException
+					ofTool: tool
+					toolMessage: toolMessage
+					jsonRpc: aJsonRpc ].
+	^ self
+		valueOf: [ self toolCallResultFor: toolResult ]
+		ifFailed: [ :aFrozenException | 
+			self
+				toolCallResultForSerializationException: aFrozenException
+				ofTool: tool
+				toolMessage: toolMessage
+				jsonRpc: aJsonRpc ]
 ]
 
 { #category : #handling }
@@ -768,6 +818,15 @@ GtLMcpServer >> isDebug [
 	^ debug
 ]
 
+{ #category : #private }
+GtLMcpServer >> isFailedToolResult: aToolResult [
+	"Whether aToolResult wraps an error domain object. Guarded: it is asked after the serialization of aToolResult failed, and the rule of its model may fail too; then the answer is false"
+
+	^ [ aToolResult isGtLlmErrorResult ]
+		on: Error
+		do: [ :anError | anError return: false ]
+]
+
 { #category : #testing }
 GtLMcpServer >> isRunning [ 
 	^ server notNil and: [
@@ -800,6 +859,18 @@ GtLMcpServer >> pageObjectResource: aLepiterPage [
 GtLMcpServer >> pageResource: aPageName [
 	self
 		pageObjectResource: (LeDatabasesRegistry defaultLogicalDatabase pageNamed: aPageName)
+]
+
+{ #category : #private }
+GtLMcpServer >> performCallOf: aToolMessage with: aTool [
+	"Perform the tool call of aToolMessage with aTool; answer the result, which is also the output of aToolMessage"
+
+	| aResult |
+	aResult := aTool
+			performToolCall: aToolMessage toolCall
+			inContext: self createToolExecutionContext.
+	aToolMessage output: aResult.
+	^ aResult
 ]
 
 { #category : #accessing }
@@ -841,6 +912,17 @@ GtLMcpServer >> prompts [
 	^ prompts
 ]
 
+{ #category : #private }
+GtLMcpServer >> recordException: aFrozenException ofToolMessage: aToolMessage jsonRpc: aJsonRpc [
+	"Add to my errors a record of aFrozenException, signalled during the tool call of aToolMessage"
+
+	self
+		privateAddErrorRecord: (GtLMcpServerToolCallErrorRecord
+				forFrozenException: aFrozenException
+				jsonRpc: aJsonRpc
+				toolMessage: aToolMessage)
+]
+
 { #category : #finalization }
 GtLMcpServer >> registerForFinalization [
 	self class finalizationRegistry add: self
@@ -871,20 +953,20 @@ GtLMcpServer >> serverInfoForDiscovery [
 { #category : #initialization }
 GtLMcpServer >> setDebug [
 	debug := true.
-	server debugMode: true
+	server ifNotNil: [ :aServer | aServer debugMode: true ]
 ]
 
 { #category : #actions }
 GtLMcpServer >> start [
-
-	self gtDo: [] gemstoneDo: [ self beSynchronous ].
+	self gtDo: [  ] gemstoneDo: [ self beSynchronous ].
 	server := ZnMultiThreadedServer new
-		port: port;
-		delegate: (ZnDispatcherDelegate new
-				map: '/'
-				to: [ :request :response | self handleRequest: request ]).
+			port: port;
+			delegate: (ZnDispatcherDelegate new
+					map: '/'
+					to: [ :request :response | self handleRequest: request ]).
+	debug ifTrue: [ server debugMode: true ].
 	server start.
-	self gtDo: [ self registerForFinalization] gemstoneDo: [].
+	self gtDo: [ self registerForFinalization ] gemstoneDo: [  ]
 ]
 
 { #category : #actions }
@@ -904,11 +986,91 @@ GtLMcpServer >> supportedProtocolVersions [
 ]
 
 { #category : #private }
+GtLMcpServer >> toolCallErrorResultWithText: aString [
+	"A tools/call result with isError true whose content is aString"
+
+	^ self
+		toolCallResultWithContent: {{'type' -> 'text'.
+					'text' -> aString} asDictionary}
+		isError: true
+]
+
+{ #category : #private }
+GtLMcpServer >> toolCallFrom: aJsonRpc [
+	"The tool call of a tools/call request. Its arguments are optional: when absent or null, they are empty"
+
+	^ GtLFunctionToolCall new
+		id: (self toolCallIdFrom: aJsonRpc);
+		name: (aJsonRpc params at: 'name');
+		rawArguments: ((aJsonRpc params at: 'arguments' ifAbsent: [ nil ]) ifNil: [ Dictionary new ])
+]
+
+{ #category : #private }
 GtLMcpServer >> toolCallIdFrom: aJsonRpc [
 	"Try harness-specific conventions in order. Never substitute the JSON-RPC id."
 	self claudeCodeToolCallIdFrom: aJsonRpc ifPresent: [ :identifier | ^ identifier ].
 	self codexToolCallIdFrom: aJsonRpc ifPresent: [ :identifier | ^ identifier ].
 	^ nil
+]
+
+{ #category : #private }
+GtLMcpServer >> toolCallResultFor: aToolResult [
+	"The tools/call result of aToolResult, a GtLWrappedModel: its serialized content, with isError true when it wraps an error domain object"
+
+	^ self
+		toolCallResultWithContent: aToolResult serializeForMCPResponseOutput
+		isError: aToolResult isGtLlmErrorResult
+]
+
+{ #category : #private }
+GtLMcpServer >> toolCallResultForException: aFrozenException ofTool: aTool toolMessage: aToolMessage jsonRpc: aJsonRpc [
+	"Answer a tools/call result with isError true for aFrozenException, signalled while aTool performed the call of aToolMessage.
+	The tool call and the history keep the error result as output, and my errors record the exception. When the error result cannot be serialized either, the content is a text with the error, and my errors record the serialization exception too."
+
+	| errorObject errorResult |
+	errorObject := (GtLExceptionDomainObject forFrozenException: aFrozenException)
+			errorReason: 'Error while performing the tool ' , aTool name.
+	errorResult := aTool resultObjectFromDomainObject: errorObject.
+	aToolMessage toolCall updateResult: errorResult.
+	aToolMessage output: errorResult.
+	self
+		recordException: aFrozenException
+		ofToolMessage: aToolMessage
+		jsonRpc: aJsonRpc.
+	^ self
+		valueOf: [ self toolCallResultFor: errorResult ]
+		ifFailed: [ :aSerializationException | 
+			self
+				recordException: aSerializationException
+				ofToolMessage: aToolMessage
+				jsonRpc: aJsonRpc.
+			self
+				toolCallErrorResultWithText: errorObject errorReason , ': ' , aFrozenException description ]
+]
+
+{ #category : #private }
+GtLMcpServer >> toolCallResultForSerializationException: aFrozenException ofTool: aTool toolMessage: aToolMessage jsonRpc: aJsonRpc [
+	"Answer a tools/call result with isError true for aFrozenException, signalled while the result of aTool, the output of aToolMessage, was serialized.
+	The tool call and the history keep the tool's result, and my errors record the exception. The text says whether the tool completed, so that the model does not repeat a call that was performed, or failed."
+
+	| outcome |
+	self
+		recordException: aFrozenException
+		ofToolMessage: aToolMessage
+		jsonRpc: aJsonRpc.
+	outcome := (self isFailedToolResult: aToolMessage output)
+			ifTrue: [ ' failed, and its error could not be serialized: ' ]
+			ifFalse: [ ' completed, but its result could not be serialized: ' ].
+	^ self
+		toolCallErrorResultWithText: 'The tool ' , aTool name , outcome , aFrozenException description
+]
+
+{ #category : #private }
+GtLMcpServer >> toolCallResultWithContent: aContentCollection isError: aBoolean [
+	"A tools/call result (CallToolResult) with aContentCollection, a collection of content blocks"
+
+	^ {'isError' -> aBoolean.
+		'content' -> aContentCollection} asDictionary
 ]
 
 { #category : #accessing }
@@ -921,6 +1083,23 @@ GtLMcpServer >> unsubscribe: anObject [
 	^ announcer
 		ifNil: [ anObject ]
 		ifNotNil: [ announcer unsubscribe: anObject ]
+]
+
+{ #category : #private }
+GtLMcpServer >> valueOf: aBlock ifFailed: aFailureBlock [
+	"Answer the value of aBlock. When aBlock signals one of my #failureExceptions, answer instead the value of aFailureBlock with a frozen copy of the exception.
+	aFailureBlock is evaluated after the stack of the exception has unwound, so the ensure blocks of the failed code have run. In debug mode the exception is passed on, so that it can be debugged."
+
+	| frozenException value |
+	value := aBlock
+			on: self failureExceptions
+			do: [ :anException | 
+				self isDebug ifTrue: [ anException pass ].
+				frozenException := GtSystemUtility freeze: anException.
+				anException return: nil ].
+	^ frozenException
+		ifNil: [ value ]
+		ifNotNil: [ aFailureBlock value: frozenException ]
 ]
 
 { #category : #announcing }

@@ -18,9 +18,19 @@ GtLMethodsRemovalResult >> gtMethodsFor: aView [
 		priority: 1;
 		items: [ self methods ];
 		itemText: [ :each |
-			each isErrorDomainObject
+			each isGtLlmErrorDomainObject
 				ifTrue: [ each printString ]
 				ifFalse: [ each removedMethod methodReference methodSignature , ' — ' , each status ] ]
+]
+
+{ #category : #testing }
+GtLMethodsRemovalResult >> isGtLlmErrorDomainObject [
+	"I am an error only when no method was removed: with some removed methods I am a result, and each failure is one of my method removal results"
+
+	| results |
+	results := self methodsRemovalResult ifNil: [ ^ false ].
+	^ results notEmpty
+		and: [ results allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
 ]
 
 { #category : #'llm views' }
@@ -70,5 +80,5 @@ GtLMethodsRemovalResult >> printOn: aStream [
 { #category : #accessing }
 GtLMethodsRemovalResult >> successfulMethodsRemovalResult [
 	^ self methodsRemovalResult reject: [ :aMethodRemovalResult |
-			aMethodRemovalResult isErrorDomainObject ]
+			aMethodRemovalResult isGtLlmErrorDomainObject ]
 ]

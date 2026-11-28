@@ -191,7 +191,7 @@ GtLMagritteToolForMethodsRemovalExamples >> removeUnknownMethod [
 			} asDictionary.
 		self assert: (call result targetObject isKindOf: GtLMethodsRemovalResult).
 		self assert: call result targetObject methods size equals: 1.
-		self assert: call result targetObject methods first isErrorDomainObject.
+		self assert: call result targetObject methods first isGtLlmErrorDomainObject.
 		expectedSignature := class name asString , '>>#' , methodSelector asString.
 		self assert: call result targetObject methods first objectName equals: expectedSignature
 	] ensure: [ self removeClassNamedIfPresent: self subjectClassName ].

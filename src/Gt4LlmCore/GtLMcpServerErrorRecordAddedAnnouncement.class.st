@@ -3,7 +3,7 @@ I am announced by GtLMcpServer (see #privateAddErrorRecord:) whenever a new GtLM
 "
 Class {
 	#name : #GtLMcpServerErrorRecordAddedAnnouncement,
-	#superclass : #GtLMcpServerAnnouncement,
+	#superclass : #GtLMcpServerErrorsAnnouncement,
 	#instVars : [
 		'errorRecord'
 	],

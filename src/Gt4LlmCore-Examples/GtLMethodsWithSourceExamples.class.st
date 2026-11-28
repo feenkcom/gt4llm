@@ -5,6 +5,25 @@ Class {
 }
 
 { #category : #examples }
+GtLMethodsWithSourceExamples >> methodsWithSourceIsAnErrorOnlyWhenNoMethodWasFound [
+	"Sources in which no method was found are an error; sources with a found method, or empty ones, are not"
+
+	<gtExample>
+	| methodsWithSourceObject |
+	methodsWithSourceObject := GtLMethodsWithSource new
+			methods: {GtLMissingDomainObject new objectName: 'MissingMethod'}.
+	self assert: methodsWithSourceObject isGtLlmErrorDomainObject.
+	self
+		assert: self methodsWithSourceObjectWithMissingEntries isGtLlmErrorDomainObject not.
+	self
+		assert: self methodsWithSourceObjectFromCompiledMethods isGtLlmErrorDomainObject not.
+	self
+		assert: (GtLMethodsWithSource new methods: #()) isGtLlmErrorDomainObject not.
+	self assert: GtLMethodsWithSource new isGtLlmErrorDomainObject not.
+	^ methodsWithSourceObject
+]
+
+{ #category : #examples }
 GtLMethodsWithSourceExamples >> methodsWithSourceObjectFromCompiledMethods [
 	<gtExample>
 	| methodObjects methodsWithSourceObject |

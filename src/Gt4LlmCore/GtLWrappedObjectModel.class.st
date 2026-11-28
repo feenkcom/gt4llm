@@ -21,6 +21,11 @@ GtLWrappedObjectModel >> addContentOneLineSummaryTo: aWriteStream [
 		nextPutAll: aString asString
 ]
 
+{ #category : #testing }
+GtLWrappedObjectModel >> isGtLlmErrorResult [
+	^ self model isGtLlmErrorDomainObject
+]
+
 { #category : #views }
 GtLWrappedObjectModel >> llmModelDataViewsFor: aDataView [
 	<gtLlmDataView>

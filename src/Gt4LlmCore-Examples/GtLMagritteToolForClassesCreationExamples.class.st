@@ -54,7 +54,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 			self assert: (Smalltalk globals at: traitName) isTrait.
 			self assert: result classes first isClassAdditionResult ]
 		gemstoneDo: [
-			self assert: result classes first isErrorDomainObject.
+			self assert: result classes first isGtLlmErrorDomainObject.
 			self assert: result classes first errorMessage equals: 'GemStone does not support Trait creation'.
 			self assert: (Smalltalk globals includesKey: traitName) not.
 			self assert: ((ClassOrganizer gtDefault classNamesInClassCategoryNamed: created category dictionaryName: nil)
@@ -114,7 +114,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassesThatAlreadyExist [
 		targetObject := call result targetObject.
 		
 		self assert: (targetObject isKindOf: GtLClassesCreationResult).
-		self assert: targetObject classes first isErrorDomainObject.
+		self assert: targetObject classes first isGtLlmErrorDomainObject.
 		self
 			assertUnexpectedObject: targetObject classes first
 			withObjectName: className asString
@@ -246,7 +246,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassesWithUnknownSuperclass 
 		targetObject := call result targetObject.
 		
 		self assert: (targetObject isKindOf: GtLClassesCreationResult).
-		self assert: targetObject classes first isErrorDomainObject.
+		self assert: targetObject classes first isGtLlmErrorDomainObject.
 		self
 			assertMissingObject: targetObject classes first
 			withObjectName: 'ClassThatDoesNotExistForClassesCreation'
@@ -344,7 +344,7 @@ GtLMagritteToolForClassesCreationExamples >> createTraitsWithInstanceVariables [
 		self assert: createdTraits second packageTag name equals: #TagTwo ]
 			gemstoneDo: [
 				self assert: (targetObject classes allSatisfy: [ :each |
-					each isErrorDomainObject and: [ each errorMessage = 'GemStone does not support Trait creation' ] ]).
+					each isGtLlmErrorDomainObject and: [ each errorMessage = 'GemStone does not support Trait creation' ] ]).
 				self assert: (traitsNames allSatisfy: [ :each | (Smalltalk globals includesKey: each) not ]) ]
 	] ensure: [ traitsNames do: [ :each | self removeClassNamedIfPresent: each ] ].
 		

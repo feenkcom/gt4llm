@@ -151,7 +151,7 @@ GtLRefactoringCodeChangesExamples >> failedRefactoringReportsAppliedChanges [
 			self assert: anAppliedRefactoring undoChange isNil.
 			self assert: anAppliedRefactoring preview isApplied.
 			self assert: anAppliedRefactoring preview applicationStatus equals: 'failed'.
-			self assert: anAppliedRefactoring exception isErrorDomainObject.
+			self assert: anAppliedRefactoring exception isGtLlmErrorDomainObject.
 			self assert: anAppliedRefactoring errorMessage notNil.
 			self assert: (aLeafClass includesSelector: #appliedBeforeError).
 

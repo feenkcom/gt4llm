@@ -168,7 +168,7 @@ GtLMethodReferenceTraitExamples >> conflictingTraitMethodReferenceMissingDomainO
 			self
 				assert: domainObject class
 				equals: GtLMissingTraitConflictMethodDomainObject.
-			self assert: domainObject isErrorDomainObject.
+			self assert: domainObject isGtLlmErrorDomainObject.
 			self assert: domainObject conflictLocationReference isNil.
 			self
 				assert: domainObject conflictingMethodReferences asArray
@@ -557,7 +557,7 @@ GtLMethodReferenceTraitExamples >> traitProvidedMethodReferenceMissingDomainObje
 			compiledMethodIfPresent: [ :aMethod | aMethod ]
 			ifMissing: [ :anErrorResult | anErrorResult ].
 	self assert: domainObject class equals: GtLMissingTraitMethodDomainObject.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	self
 		assert: domainObject definingMethodReference
 		equals: (GtLMethodReference fromCompiledMethod: TGtLExampleTrait >> #traitMethod).

@@ -68,6 +68,26 @@ GtLMethodsCompilationResultExamples >> methodsCompilationResultDataViewSerializa
 ]
 
 { #category : #examples }
+GtLMethodsCompilationResultExamples >> methodsCompilationResultIsAnErrorOnlyWhenNoMethodWasCompiled [
+	"A result in which no method was compiled is an error; a result with a compiled method, or an empty one, is not: each failure is one of its results"
+
+	<gtExample>
+	| result |
+	result := GtLMethodsCompilationResult new
+			methodCompilationResults: {GtLMethodCompilationExceptionDomainObjectExamples new
+						basicMethodCompilationException.
+					GtLMissingArgumentDomainObjectExamples new basicMissingArgumentDomainObject};
+			yourself.
+	self assert: result isGtLlmErrorDomainObject.
+	self assert: result successfulMethodCompilationResults isEmpty.
+	self
+		assert: self methodsCompilationResultWithMixedOutcomes isGtLlmErrorDomainObject not.
+	self assert: self methodsCompilationResultCreation isGtLlmErrorDomainObject not.
+	self assert: GtLMethodsCompilationResult new isGtLlmErrorDomainObject not.
+	^ result
+]
+
+{ #category : #examples }
 GtLMethodsCompilationResultExamples >> methodsCompilationResultWithMixedOutcomes [
 	<gtExample>
 	| compiledResult failedResult exceptionResult missingMethodResult missingArgumentResult result |
