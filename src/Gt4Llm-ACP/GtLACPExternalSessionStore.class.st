@@ -85,6 +85,7 @@ GtLACPExternalSessionStore >> gtSessionsFor: aView [
 		action: [ :anElement :aStoredSession | 
 			| session |
 			session := aStoredSession load.
+			GtLACPSessionRegistry current registerSession: session.
 			anElement phlow spawnObject: session ]
 ]
 
