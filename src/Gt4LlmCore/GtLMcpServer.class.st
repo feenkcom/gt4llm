@@ -435,6 +435,15 @@ GtLMcpServer >> getCapabilities [
 	^ capabilities
 ]
 
+{ #category : #'as yet unclassified' }
+GtLMcpServer >> gtDisplayOn: stream [
+	stream 
+		nextPutAll: self tools size asString;
+		space;
+		nextPutAll: 'tools :';
+		nextPutAll: self port asString
+]
+
 { #category : #view }
 GtLMcpServer >> gtErrorsFor: aView [
 	<gtView>
