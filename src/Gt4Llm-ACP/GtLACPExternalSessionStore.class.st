@@ -75,6 +75,30 @@ GtLACPExternalSessionStore >> gtIssuesFor: aView [
 		column: 'Reason' text: #description
 ]
 
+{ #category : #'gt-extensions' }
+GtLACPExternalSessionStore >> gtSessionsByIdFor: aSearch [
+	<gtSearch>
+	^ aSearch list
+		priority: 20;
+		title: 'Sessions by ID';
+		items: [ self sessions ];
+		itemName: [ :aSession | aSession sessionId ];
+		filterBySubstring;
+		wantsToDisplayOnEmptyQuery: true
+]
+
+{ #category : #'gt-extensions' }
+GtLACPExternalSessionStore >> gtSessionsByNameFor: aSearch [
+	<gtSearch>
+	^ aSearch list
+		priority: 10;
+		title: 'Sessions by name';
+		items: [ self sessions reject: [ :aSession | aSession title isEmptyOrNil ] ];
+		itemName: [ :aSession | aSession title ];
+		filterBySubstring;
+		wantsToDisplayOnEmptyQuery: true
+]
+
 { #category : #'gt - views' }
 GtLACPExternalSessionStore >> gtSessionsFor: aView [
 	<gtView>
