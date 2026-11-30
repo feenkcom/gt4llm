@@ -2,25 +2,28 @@
 Examples for GtLExampleOfTraitStatus: the status of an example of a trait in the answer of examplesInClassesRun, alone and among other statuses.
 "
 Class {
-	#name : #GtLExampleOfTraitStatusExamples,
+	#name : #GtLExampleRefusalStatusExamples,
 	#superclass : #GtLDomainObjectExamples,
 	#category : #'Gt4LlmCore-Examples-Domain Objects'
 }
 
 { #category : #accessing }
-GtLExampleOfTraitStatusExamples >> exampleOfTraitNamed: anExampleReferenceString [
+GtLExampleRefusalStatusExamples >> exampleOfTraitNamed: anExampleReferenceString [
 	^ GtLExampleOfTraitDomainObjectExamples new exampleOfTraitNamed: anExampleReferenceString
 ]
 
 { #category : #examples }
-GtLExampleOfTraitStatusExamples >> exampleOfTraitStatus [
+GtLExampleRefusalStatusExamples >> exampleOfTraitStatus [
 	"Not run: an error without objectId, whose errorDetails has only the errorMessage of the refusal"
 
 	<gtExample>
-	<return: #GtLExampleOfTraitStatus>
-	| status |
-	status := GtLExampleOfTraitStatus
-			example: (self exampleOfTraitNamed: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample').
+	<return: #GtLExampleRefusalStatus>
+	| example status |
+	example := self
+			exampleOfTraitNamed: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample'.
+	status := GtLExampleRefusalStatus
+			example: example
+			refusal: (GtLExampleReference refusalOf: example).
 	self assert: status isErrorResult.
 	self assert: status isFailureResult not.
 	self assert: status isSuccessResult not.
@@ -30,7 +33,8 @@ GtLExampleOfTraitStatusExamples >> exampleOfTraitStatus [
 	self
 		assert: status llmJsonObject
 		equals: (NeoJSONObject new
-				at: 'exampleReference' put: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample';
+				at: 'exampleReference'
+					put: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample';
 				at: 'status' put: 'error';
 				at: 'errorDetails'
 					put: (NeoJSONObject new
@@ -42,14 +46,17 @@ GtLExampleOfTraitStatusExamples >> exampleOfTraitStatus [
 ]
 
 { #category : #examples }
-GtLExampleOfTraitStatusExamples >> exampleOfTraitStatusFromAnotherTrait [
+GtLExampleRefusalStatusExamples >> exampleOfTraitStatusFromAnotherTrait [
 	"The same definingMethodReference as the refusal that exampleMethodRun answers"
 
 	<gtExample>
-	<return: #GtLExampleOfTraitStatus>
-	| status json |
-	status := GtLExampleOfTraitStatus
-			example: (self exampleOfTraitNamed: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample').
+	<return: #GtLExampleRefusalStatus>
+	| example status json |
+	example := self
+			exampleOfTraitNamed: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample'.
+	status := GtLExampleRefusalStatus
+			example: example
+			refusal: (GtLExampleReference refusalOf: example).
 	json := status llmJsonObject.
 	self
 		assert: (json at: 'exampleReference')
@@ -68,7 +75,7 @@ GtLExampleOfTraitStatusExamples >> exampleOfTraitStatusFromAnotherTrait [
 ]
 
 { #category : #examples }
-GtLExampleOfTraitStatusExamples >> statusesWithExampleOfTrait [
+GtLExampleRefusalStatusExamples >> statusesWithExampleOfTrait [
 	"An example of a trait counts as an error"
 
 	<gtExample>

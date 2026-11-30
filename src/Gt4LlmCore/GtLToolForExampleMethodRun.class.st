@@ -12,9 +12,11 @@ GtLToolForExampleMethodRun >> description [
 	^ 'Execute a gtExample method.
 
 Arguments:
-- exampleReference: the example reference of the example to run. ' , GtLExampleReference encodedStringFormDescription , '
+- exampleReference: the example reference of the example to run. '
+		, GtLExampleReference encodedStringFormDescription
+		, '
 
-ExampleClass is the class that runs the example, as examplesInClassesRun lists it. It must not be a trait: the examples of a trait run in the classes that use it.
+ExampleClass is the class that runs the example, as examplesInClassesRun lists it; an inherited example runs on an instance of ExampleClass too, so its overrides of the methods the example uses apply. Like GT runs the examples of a package, ExampleClass must not be a trait or an abstract class (one whose class-side isAbstract answers true): the examples of a trait run in the classes that use it, and the examples of an abstract class, its own and the inherited ones, in its concrete subclasses.
 
 It returns:
 - exampleReference: the example reference.
@@ -27,7 +29,7 @@ It returns:
     - the playgroundPageReference: the databaseId and pageUid of the contextual playground page, with snippets and explanations specific to the object. Read it with getLepiterPageContents. It is null when the object has no playground page.
   2. if there is an exception, result.objectDetails has its errorMessage, stackTrace and errorClass, and the other entries are views of the exception. Look at all of them to interpret the result.
 
-An example reference that does not parse answers an error that names the argument, the value and the reason. A method that is not an example answers an errorMessage with the exampleReference and, when ExampleClass does not define it, its definingMethodReference. An example of a trait is not run: it answers the exampleReference, the definingMethodReference when the example is provided by another trait, and an errorMessage that names the same example in a class that uses the trait, when there is one. An unknown class or method answers an error with the errorMessage "X is not found" and the missingObjectName X, where X is the class name or the reference that is not found.
+An example reference that does not parse answers an error that names the argument, the value and the reason. A method that is not an example answers an errorMessage with the exampleReference and, when ExampleClass does not define it, its definingMethodReference. An example of a trait or of an abstract class is not run and answers an error, without exampleStatus: the exampleReference, the definingMethodReference when another class or trait defines the example method, and an errorMessage that names the same example in one class that runs it, the first by name, while others may run it too, or says that none has the example. An unknown class or method answers an error with the errorMessage "X is not found" and the missingObjectName X, where X is the class name or the reference that is not found.
 
 Example JSON arguments:
 {"exampleReference": "GtLPdfFileExamples>>#pdfFileSerialization"}
