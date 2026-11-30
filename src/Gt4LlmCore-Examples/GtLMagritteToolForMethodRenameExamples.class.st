@@ -25,15 +25,15 @@ GtLMagritteToolForMethodRenameExamples >> expectedMethodChanges [
 	"The kind and target of each method change: the three implementors are removed and added under the new name, the sender in the subclass and the method with the symbol are modified"
 
 	| implementors |
-	implementors := {self rootClass name.
-			self rootClass class name.
-			self unrelatedClass name}.
+	implementors := {self rootClass name asString.
+			self rootClass class name asString.
+			self unrelatedClass name asString}.
 	^ (implementors
 		collect: [ :each | 'removed method' -> (each , '>>#' , self oldSelector) ])
 		, (implementors
 				collect: [ :each | 'added method' -> (each , '>>#' , self newSelector) ])
-		, {'modified method' -> (self subclass name , '>>#useTarget').
-				'modified method' -> (self unrelatedClass name , '>>#targetSymbol')}
+		, {'modified method' -> (self subclass name asString , '>>#useTarget').
+				'modified method' -> (self unrelatedClass name asString , '>>#targetSymbol')}
 ]
 
 { #category : #fixtures }

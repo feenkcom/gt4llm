@@ -141,7 +141,7 @@ GtLMethodReferenceToolCallExamples >> previewRenameListsMethodReferences [
 					call: GtLToolForPreviewRefactoring new name
 					arguments: {'transformations'
 								-> {{'RenameMethod'
-												-> {'methodToRename' -> (aClass name , '>>#gtLlmReferenceExampleAnswer').
+												-> {'methodToRename' -> (aClass name asString , '>>#gtLlmReferenceExampleAnswer').
 														'newMethodName' -> 'gtLlmReferenceExampleRenamedAnswer'}
 														asDictionary} asDictionary}} asDictionary
 					on: (self serverWith: {GtLToolForPreviewRefactoring new})) ]
@@ -150,10 +150,10 @@ GtLMethodReferenceToolCallExamples >> previewRenameListsMethodReferences [
 	self
 		assert: (aMethods collect: [ :each | (each at: 'kind') -> (each at: 'methodReference') ]) asSet
 		equals: {'added method'
-					-> (self subjectClassName , '>>#gtLlmReferenceExampleRenamedAnswer').
+					-> (self subjectClassName asString , '>>#gtLlmReferenceExampleRenamedAnswer').
 				'removed method'
-					-> (self subjectClassName , '>>#gtLlmReferenceExampleAnswer').
-				'modified method' -> (self subjectClassName , ' class>>#answerOfNew')} asSet.
+					-> (self subjectClassName asString , '>>#gtLlmReferenceExampleAnswer').
+				'modified method' -> (self subjectClassName asString , ' class>>#answerOfNew')} asSet.
 	self
 		assert: (aMethods allSatisfy: [ :each | each keys asSet = #('kind' 'methodReference') asSet ]).
 	^ aJson
@@ -166,11 +166,11 @@ GtLMethodReferenceToolCallExamples >> removeMethod [
 	[ self createSubjectClass compile: 'answer ^ 42' classified: 'examples'.
 	aResult := self
 			call: GtLMagritteToolForMethodRemoval new name
-			arguments: {'methodReference' -> (self subjectClassName , '>>#answer')} asDictionary
+			arguments: {'methodReference' -> (self subjectClassName asString , '>>#answer')} asDictionary
 			on: (self serverWith: {GtLMagritteToolForMethodRemoval new}).
 	self assert: (aResult at: 'isError') not.
 	aJson := self jsonOf: aResult.
-	self assert: (aJson at: 'methodReference') equals: self subjectClassName , '>>#answer'.
+	self assert: (aJson at: 'methodReference') equals: self subjectClassName asString , '>>#answer'.
 	self assert: (aJson at: 'status') equals: 'removed' ]
 		ensure: [ self removeSubjectClass ].
 	^ aJson
@@ -192,7 +192,7 @@ GtLMethodReferenceToolCallExamples >> renameMethodTakesAReference [
 			jsonOf: (self
 					call: GtLMagritteToolForMethodRename new name
 					arguments: {'methodToRename'
-								-> (aClass name , '>>#gtLlmReferenceExampleAnswer').
+								-> (aClass name asString , '>>#gtLlmReferenceExampleAnswer').
 							'newMethodName' -> 'gtLlmReferenceExampleRenamedAnswer'} asDictionary
 					on: (self serverWith: {GtLMagritteToolForMethodRename new})).
 	self assert: (aJson at: 'status') equals: 'applied'.
@@ -200,8 +200,8 @@ GtLMethodReferenceToolCallExamples >> renameMethodTakesAReference [
 	self
 		assert: (((aJson at: 'methodChanges') at: 'methods')
 				collect: [ :each | each at: 'methodReference' ]) asSet
-		equals: {self subjectClassName , '>>#gtLlmReferenceExampleAnswer'.
-				self subjectClassName , '>>#gtLlmReferenceExampleRenamedAnswer'} asSet ]
+		equals: {self subjectClassName asString , '>>#gtLlmReferenceExampleAnswer'.
+				self subjectClassName asString , '>>#gtLlmReferenceExampleRenamedAnswer'} asSet ]
 		ensure: [ self removeSubjectClass ].
 	^ aJson
 ]
@@ -287,13 +287,13 @@ GtLMethodReferenceToolCallExamples >> transformationsNameTheirMethodByReference 
 					call: GtLToolForPreviewRefactoring new name
 					arguments: {'transformations'
 								-> {{'RemoveMethod'
-												-> {'methodToRemove' -> (aClass name , ' class>>#gtLlmReferenceExampleCreate')}
+												-> {'methodToRemove' -> (aClass name asString , ' class>>#gtLlmReferenceExampleCreate')}
 														asDictionary} asDictionary.
 										{'PushUpMethod'
-												-> {'methodToPushUp' -> (aSubclassName , ' class>>#gtLlmReferenceExampleShared').
-														'targetClassName' -> aClass name} asDictionary} asDictionary.
+												-> {'methodToPushUp' -> (aSubclassName asString , ' class>>#gtLlmReferenceExampleShared').
+														'targetClassName' -> aClass name asString} asDictionary} asDictionary.
 										{'RenameMethod'
-												-> {'methodToRename' -> (aClass name , ' class>>#gtLlmReferenceExampleAnswer').
+												-> {'methodToRename' -> (aClass name asString , ' class>>#gtLlmReferenceExampleAnswer').
 														'newMethodName' -> 'gtLlmReferenceExampleRenamedAnswer'}
 														asDictionary} asDictionary}} asDictionary
 					on: (self serverWith: {GtLToolForPreviewRefactoring new})) ]
@@ -303,13 +303,13 @@ GtLMethodReferenceToolCallExamples >> transformationsNameTheirMethodByReference 
 	self
 		assert: (aMethods collect: [ :each | (each at: 'kind') -> (each at: 'methodReference') ]) asSet
 		equals: {'removed method'
-					-> (self subjectClassName , ' class>>#gtLlmReferenceExampleCreate').
-				'removed method' -> (aSubclassName , ' class>>#gtLlmReferenceExampleShared').
-				'added method' -> (self subjectClassName , ' class>>#gtLlmReferenceExampleShared').
+					-> (self subjectClassName asString , ' class>>#gtLlmReferenceExampleCreate').
+				'removed method' -> (aSubclassName asString , ' class>>#gtLlmReferenceExampleShared').
+				'added method' -> (self subjectClassName asString , ' class>>#gtLlmReferenceExampleShared').
 				'removed method'
-					-> (self subjectClassName , ' class>>#gtLlmReferenceExampleAnswer').
+					-> (self subjectClassName asString , ' class>>#gtLlmReferenceExampleAnswer').
 				'added method'
-					-> (self subjectClassName , ' class>>#gtLlmReferenceExampleRenamedAnswer')}
+					-> (self subjectClassName asString , ' class>>#gtLlmReferenceExampleRenamedAnswer')}
 				asSet.
 	^ aJson
 ]

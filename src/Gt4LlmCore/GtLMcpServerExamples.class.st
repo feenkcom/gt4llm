@@ -20,7 +20,7 @@ GtLMcpServerExamples >> assertErrorResultOf: aServer forResponse: aResponse erro
 		equals: 'Error while performing the tool ' , aToolName.
 	self
 		assert: ((json at: 'errorDetails') at: 'errorClass')
-		equals: anExceptionClass name.
+		equals: anExceptionClass name asString.
 	toolMessage := aServer historySnapshot last.
 	self assert: toolMessage output isGtLlmErrorResult.
 	self assert: toolMessage toolCall result == toolMessage output.

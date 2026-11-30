@@ -78,7 +78,7 @@ GtLClassDefinitionDescriptionExamples >> fromClassWithClassVariables [
 	self
 		assert: (description classVariableNames collect: [ :each | each asString ]) asArray
 		equals: #('Current').
-	self assert: description packageTagName equals: 'Mcp'.
+	self assert: description packageTagName equals: #Mcp.
 	self
 		assert: (description asDefinitionString
 				includesSubstring: 'sharedVariables: { #Current };').

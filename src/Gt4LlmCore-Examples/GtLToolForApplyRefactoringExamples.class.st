@@ -104,7 +104,7 @@ GtLToolForApplyRefactoringExamples >> applyAddClassInTag [
 			self assert: (self modelOf: call) status equals: 'applied'.
 			newClass := Smalltalk globals classNamed: newClassName.
 			self assert: newClass package equals: aRootClass package.
-			self assert: newClass packageTag name equals: 'Support'.
+			self assert: newClass packageTag name equals: #Support.
 			self assert: newClass instVarNames isEmpty.
 			appliedDefinition := ((self modelOf: call) codeChangeResults
 					detect: [ :each | each isKindOf: GtLClassModificationResult ]) llmNewSource.
@@ -233,7 +233,7 @@ GtLToolForApplyRefactoringExamples >> applyFailingPreviewResponse [
 			self assert: (json at: 'errorMessage') notEmpty.
 			self
 				assert: ((json at: 'codeChanges') collect: [ :each | each at: 'target' ]) asArray
-				equals: {aLeafClass name , '>>#appliedBeforeError'}.
+				equals: {aLeafClass name asString , '>>#appliedBeforeError'}.
 			self
 				assert: (storage objectAt: (json at: 'objectId')) status
 				equals: 'failed'.
@@ -593,8 +593,8 @@ GtLToolForApplyRefactoringExamples >> applyPushUpMethodResponse [
 			self
 				assert: ((json at: 'codeChanges')
 						collect: [ :each | (each at: 'kind') -> (each at: 'target') ]) asArray
-				equals: {'added method' -> (aRootClass name , '>>#pushedUpMethod').
-						'removed method' -> (aLeafClass name , '>>#pushedUpMethod')}.
+				equals: {'added method' -> (aRootClass name asString , '>>#pushedUpMethod').
+						'removed method' -> (aLeafClass name asString , '>>#pushedUpMethod')}.
 			self assert: result codeChangeResults size equals: 2.
 			json ]
 ]
