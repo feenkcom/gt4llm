@@ -23,6 +23,8 @@ GtLToolForPreviewRewrite >> description [
 
 With isMethodPattern true, from and to are whole methods, such as "sizeOf: `arg ^ `arg size", and the rewritten method must keep the selector of the method it matches. A rewrite that changes it previews nothing and answers an errorMessage, with the methodReference of the matched method and the newSelector. Use renameMethod to change a selector, as it also updates the senders.
 
+The preview holds the whole new source of each rewritten method, computed from the code as it is now. A preview has one rewrite: for several rewrites of the same methods, preview and apply each in turn. applyRefactoring refuses the preview when a rewritten method, or the definition or comment of its class, was changed after it. Methods outside the preview are not checked: ones added or changed after it to match are not rewritten.
+
 The response has refactoringName, refactoringDescription, changesCount, objectId, status (not applied) and methodChanges, the rewritten methods, as in previewRefactoring, also when none matches. getRefactoringChanges lists the ones the response does not.
 
 Invalid arguments answer an errorMessage; an error while rewriting, such as a pattern that does not parse, answers an errorReason.

@@ -11,6 +11,8 @@ Class {
 GtLToolForPreviewRefactoring >> description [
 	^ 'Previews refactoring transformations without applying them and stores the preview: pass its objectId to applyRefactoring to apply all its changes. The transformations run in the given order.
 
+The preview holds the new source of what it changes, computed from the code as it is now. Apply it before changing the code it changes or could change: applyRefactoring refuses it when a method, class or snippet that it changes, or the definition or comment of the class of a method that it changes, was changed after it; other code added or changed after it is not checked. To combine refactorings, put their transformations in one preview.
+
 The response has refactoringName, refactoringDescription, changesCount, objectId and status (not applied), and lists the changes:
 - usually in changes, each with a changeDescription, a kind, a target (the method reference, such as Foo>>#bar, for a method change and the class name for a class change) and, with includeSources, its newSource;
 - when a transformation says that it lists its changes in groups (as RenameClass and RenameMethod do), in groups: the groups of all the transformations, also when empty, and otherChanges when there are changes outside them. With a RenameClass, the renamed class is listed under its new name, with its changed methods only; its direct subclasses and trait users are changed classes, as their definitions name it. The snippets are listed by database and page, with the databaseId, pageUid and snippetUid that the snippet tools take.

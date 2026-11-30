@@ -69,6 +69,34 @@ GtLRefactoringPreviewExamples >> namedRefactoringPreviewSerialization [
 ]
 
 { #category : #examples }
+GtLRefactoringPreviewExamples >> outdatedPreviewSignalsAnErrorWhenApplied [
+	"#apply, which the tools that refactor at once use, signals an error for an outdated preview instead of overwriting the changes made after the preview; applyRefactoring answers the error (GtLToolForApplyRefactoringExamples>>#applyOutdatedPreviewAfterSnippetChange)"
+
+	<gtExample>
+	| aPage aSnippet aNamespace aPreview anError |
+	aPage := LePage named: 'Outdated preview'.
+	LeDatabase new addPage: aPage.
+	aSnippet := LeTextSnippet string: 'Previewed text'.
+	aPage addSnippet: aSnippet.
+	aNamespace := GtRBNamespace new.
+	aNamespace changes
+		addChange: (LeSnippetChange new
+				snippet: aSnippet;
+				newSource: 'Rewritten text';
+				yourself).
+	aPreview := GtLRefactoringPreview namespace: aNamespace.
+	self assert: (aPreview snapshotAtPreview snippetAt: aSnippet) content notNil.
+	aSnippet string: 'Edited after the preview'.
+	anError := [ aPreview apply.
+		nil ] on: Error do: [ :each | each ].
+	self assert: anError notNil.
+	self assert: (anError messageText beginsWith: 'The preview is outdated: ').
+	self assert: aPreview isApplied not.
+	self assert: aSnippet text asString equals: 'Edited after the preview'.
+	^ aPreview
+]
+
+{ #category : #examples }
 GtLRefactoringPreviewExamples >> previewOfARenamedVariableListsItsMethods [
 	"RB nests the methods that a variable rename rewrites in the rename change. A preview lists the rename, then each rewritten method. The refactoring only runs in its namespace: nothing is applied"
 
