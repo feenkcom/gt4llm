@@ -26,7 +26,6 @@ Class {
 		'errors',
 		'debug',
 		'asynchronous',
-		'',
 		'objectStorage',
 		'summarizersRegistry',
 		'announcer',
