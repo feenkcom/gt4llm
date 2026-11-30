@@ -62,7 +62,9 @@ GtLRefactoringPreviewExamples >> namedRefactoringPreviewSerialization [
 									put: 'Add GtLRefactoringPreviewExamples>>#previewedMethod';
 								at: 'kind' put: 'added method';
 								at: 'target' put: 'GtLRefactoringPreviewExamples>>#previewedMethod';
-								at: 'newSource' put: 'previewedMethod ^ 42';
+								at: 'newSource'
+									put: 'previewedMethod
+	^ 42';
 								yourself};
 				yourself).
 	^ dataBlock
@@ -181,7 +183,10 @@ GtLRefactoringPreviewExamples >> refactoringPreview [
 	self
 		assert: preview changes first changeDescription
 		equals: 'Add GtLRefactoringPreviewExamples>>#previewedMethod'.
-	self assert: preview changes first newSource equals: 'previewedMethod ^ 42'.
+	self
+		assert: preview changes first newSource
+		equals: 'previewedMethod
+	^ 42'.
 	self assert: preview objectId equals: 'example-object-id'.
 	self assert: preview isApplied not.
 	^ preview

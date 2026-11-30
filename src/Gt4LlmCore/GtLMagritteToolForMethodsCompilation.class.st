@@ -11,6 +11,8 @@ Class {
 GtLMagritteToolForMethodsCompilation >> description [
 	^ 'Compiles multiple method sources across classes and reports each result.
 
+Before compiling, each source is formatted with the code formatter: outside comments and strings, the indentation, spaces and line breaks can change; inside them every character is kept except the line endings. All line endings become CR, as the image stores them: a string literal with a line break contains CR at runtime. The response does not include the source: getCodeOfMethods answers the stored one.
+
 A method provided by a trait is defined in the trait: compile it in the trait to change it for every class that uses the trait. Compiling it in a class that uses the trait adds an overriding method to that class only.
 
 Arguments:

@@ -120,6 +120,6 @@ GtLMethodCompilationRequest >> sourceCodeDescription [
 	^ MAStringDescription new
 		label: 'Source code';
 		accessor: #sourceCode;
-		comment: 'The whole method: its selector, arguments and body, without the class name.';
+		comment: 'The whole method: its selector, arguments and body, without the class name. It is formatted before compiling.';
 		beRequired
 ]

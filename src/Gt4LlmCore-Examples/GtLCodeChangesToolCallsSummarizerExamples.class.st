@@ -515,7 +515,10 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithAppliedAddMethodRefac
 			aResult := summarizer codeChanges first changeResult.
 			self assert: aResult class equals: GtLMethodCompilationResult.
 			self assert: aResult isMethodAdditionResult.
-			self assert: aResult newMethod sourceCode equals: 'summarizedMethod ^ 42'.
+			self
+				assert: aResult newMethod sourceCode
+				equals: 'summarizedMethod
+	^ 42'.
 
 			self assert: summarizer methodChangeHistories size equals: 1.
 			aMethodHistory := self

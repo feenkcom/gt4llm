@@ -132,7 +132,8 @@ GtLToolForApplyRefactoringExamples >> applyAddMethod [
 			self assert: targetObject preview isApplied.
 			self
 				assert: (aLeafClass >> #appliedRefactoringMethod) sourceCode
-				equals: 'appliedRefactoringMethod ^ 42'.
+				equals: 'appliedRefactoringMethod
+	^ 42'.
 			call ]
 ]
 

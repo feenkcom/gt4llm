@@ -101,6 +101,29 @@ GtLMagritteToolForClassCreationExamples >> createClassWithInstanceVariables [
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassCreationExamples >> createClassWithLfLineEndingsInComment [
+	"The line endings of the comment become CR, as the image stores them"
+
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassCreationExamplesGeneratedWithLfComment.
+	self removeClassNamedIfPresent: className.
+	[ call := self
+			executeTool: GtLMagritteToolForClassCreation new
+			withArguments: {'classCreationRequest'
+						-> {'targetClassName' -> className.
+								'superclassName' -> 'Object'.
+								'package' -> 'Gt4LlmCoreNewPackage'.
+								'comment' -> ('First line' , String lf , 'second line')} asDictionary}
+					asDictionary.
+	self
+		assert: (Smalltalk globals at: className) comment
+		equals: 'First line' , String cr , 'second line' ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassCreationExamples >> createClassWithMissingArguments [
 	<gtExample>
 	| call |
