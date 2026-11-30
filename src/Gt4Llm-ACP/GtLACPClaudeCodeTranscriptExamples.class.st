@@ -21,12 +21,13 @@ GtLACPClaudeCodeTranscriptExamples >> browsingDoesNotDecodeSnapshot [
 	self assert: session title equals: 'Révision 🦊'.
 	self assert: session directory equals: self projectDirectory.
 	self assert: session createdAt notNil.
-	self assert: session hasRawBytes.
+	self assert: session hasRawBytes not.
 	self assert: session hasRawData not.
 	self assert: session hasParsedRecords not.
 	result := GtPhlowViewTester new
 			testView: (GtLACPStoredSession sessionsView: GtPhlowView empty items: [ {session} ]).
 	self assert: result isOk.
+	self assert: session hasRawBytes not.
 	self assert: session hasRawData not.
 	self assert: session hasParsedRecords not.
 	^ session
@@ -36,17 +37,17 @@ GtLACPClaudeCodeTranscriptExamples >> browsingDoesNotDecodeSnapshot [
 GtLACPClaudeCodeTranscriptExamples >> decodedTextSharesByteSnapshot [
 	<gtExample>
 	| session |
-	session := self browsingDoesNotDecodeSnapshot.
+	session := self
+			transcriptWithRecords: {self titleRecord: 'Révision 🦊' field: 'aiTitle'}.
+	session rawBytes.
 	session file writeStreamDo: [ :stream | stream nextPutAll: '{}' ].
-	self assert: (session rawData includesSubstring: 'Révision 🦊').
-	self assert: session recordCount equals: 2.
 	self assert: session title equals: 'Révision 🦊'.
+	self assert: (session rawData includesSubstring: 'Révision 🦊').
+	self assert: session recordCount equals: 1.
 	session read.
 	self assert: session hasRawBytes not.
 	self assert: session hasRawData not.
 	self assert: session title isEmpty.
-	self assert: session directory isNil.
-	self assert: session createdAt isNil.
 	self assert: session rawData equals: '{}'.
 	^ session
 ]
@@ -135,6 +136,73 @@ GtLACPClaudeCodeTranscriptExamples >> lateTitleAndDirectory [
 				allSatisfy: [ :record | (record rawData includesKey: 'message') not ]).
 	self assert: (transcript recordKinds at: 'assistant') equals: 60.
 	self assert: store issues isEmpty.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> metadataContinuesAfterInvalidUtf8 [
+	<gtExample>
+	| session |
+	session := self transcriptWithRecords: #().
+	session file
+		binaryWriteStreamDo: [ :stream | 
+			stream
+				nextPutAll: '{"aiTitle":"Invalid ' utf8Encoded;
+				nextPut: 255;
+				nextPutAll: '"}' utf8Encoded;
+				nextPut: Character lf asciiValue;
+				nextPutAll: (STONJSON toString: (self titleRecord: 'Recovered 🦊' field: 'aiTitle'))
+						utf8Encoded ].
+	self assert: session title equals: 'Recovered 🦊'.
+	self assert: session metadataRecords size equals: 1.
+	self assert: session selectedTitleRecord lineNumber equals: 2.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> metadataLineNumbersWithMixedLineEndings [
+	<gtExample>
+	| session foreignDirectory directory contents |
+	session := self transcriptWithRecords: #().
+	foreignDirectory := {'sessionId' -> self secondId.
+			'cwd' -> '/different-project'} asDictionary.
+	directory := {'sessionId' -> self firstId.
+			'cwd' -> self projectDirectory fullName.
+			'timestamp' -> '2026-11-01T10:00:00Z'} asDictionary.
+	contents := String
+			streamContents: [ :stream | 
+				stream
+					nextPutAll: (STONJSON toString: foreignDirectory);
+					cr;
+					lf;
+					lf;
+					nextPutAll: '{"customTitle":';
+					cr;
+					nextPutAll: (STONJSON toString: directory);
+					lf;
+					nextPutAll: (STONJSON toString: (self titleRecord: 'Révision 🦊' field: 'aiTitle')) ].
+	session file
+		binaryWriteStreamDo: [ :stream | stream nextPutAll: contents utf8Encoded ].
+	self assert: session directory equals: self projectDirectory.
+	self assert: session directoryRecord lineNumber equals: 4.
+	self assert: session title equals: 'Révision 🦊'.
+	self assert: session selectedTitleRecord lineNumber equals: 5.
+	self assert: session metadataRecords size equals: 3.
+	self assert: session hasRawBytes not.
+	self assert: session hasRawData not.
+	self assert: session hasParsedRecords not.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> rawDataReadsFileAfterBrowsing [
+	<gtExample>
+	| session |
+	session := self browsingDoesNotDecodeSnapshot.
+	session file writeStreamDo: [ :stream | stream nextPutAll: '{}' ].
+	self assert: session rawData equals: '{}'.
+	self assert: session hasRawBytes.
+	self assert: session recordCount equals: 1.
 	^ session
 ]
 
