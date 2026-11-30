@@ -10,11 +10,6 @@ Class {
 	#category : #'Gt4LlmCore-Examples-Tools'
 }
 
-{ #category : #private }
-GtLMagritteToolForClassesCreationExamples >> cleanUpEnvironment [
-	environment ifNotNil: [ :anEnvironment | anEnvironment removeFromSystem ]
-]
-
 { #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 	<gtExample>
@@ -92,7 +87,6 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassNa
 { #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassesThatAlreadyExist [
 	<gtExample>
-	<after: #cleanUpEnvironment>
 	| className call |
 	
 	className := self
