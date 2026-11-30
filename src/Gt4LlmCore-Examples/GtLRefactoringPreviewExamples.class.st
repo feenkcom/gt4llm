@@ -109,8 +109,7 @@ GtLRefactoringPreviewExamples >> pushUpMethodPreview [
 	<return: #GtLRefactoringPreview>
 	| specification namespace preview changesByKind |
 	specification := GtLPushUpMethodSpecification new
-			methodNameToPushUp: #initialize;
-			methodClassName: DiffPatchVisitor name;
+			methodToPushUp: (GtLMethodReference fromString: 'DiffPatchVisitor>>#initialize');
 			targetClassName: DiffVisitor name.
 	namespace := specification namespaceWithAppliedRefactoring.
 	preview := GtLRefactoringPreview namespace: namespace.

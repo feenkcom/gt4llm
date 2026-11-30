@@ -12,11 +12,7 @@ GtLRefactoringToolForMethodSourceExamples >> methodSourceForInstanceMethod [
 	call := self
 		executeTool: tool
 		withArguments: {
-			'methodReference' -> {
-				'methodClassName' -> 'GtLRefactoringMethodSourceExample'.
-				'methodName' -> 'example'.
-				'classSide' -> false
-			} asDictionary
+			'methodReference' -> 'GtLRefactoringMethodSourceExample>>#example'
 		} asDictionary.
 	targetObject := call result targetObject.
 	self assert: targetObject isGtLlmErrorDomainObject not.
@@ -31,6 +27,20 @@ GtLRefactoringToolForMethodSourceExamples >> methodSourceForInstanceMethod [
 ]
 
 { #category : #examples }
+GtLRefactoringToolForMethodSourceExamples >> methodSourceForInvalidReference [
+	<gtExample>
+	| call |
+	call := self
+			executeTool: self toolWithExampleMethods
+			withArguments: {'methodReference' -> 'GtLRefactoringMethodSourceExample example'} asDictionary.
+	self
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[methodReference] "GtLRefactoringMethodSourceExample example" is not a method reference: >> is missing. Expected: '
+				, self expectedMethodReferenceForm.
+	^ call
+]
+
+{ #category : #examples }
 GtLRefactoringToolForMethodSourceExamples >> methodSourceForUnknownMethod [
 	<gtExample>
 	| tool call |
@@ -38,11 +48,7 @@ GtLRefactoringToolForMethodSourceExamples >> methodSourceForUnknownMethod [
 	call := self
 		executeTool: tool
 		withArguments: {
-			'methodReference' -> {
-				'methodClassName' -> 'GtLRefactoringMethodSourceExample'.
-				'methodName' -> 'missing'.
-				'classSide' -> false
-			} asDictionary
+			'methodReference' -> 'GtLRefactoringMethodSourceExample>>#missing'
 		} asDictionary.
 	self assert: call result targetObject isGtLlmErrorDomainObject.
 	^ call

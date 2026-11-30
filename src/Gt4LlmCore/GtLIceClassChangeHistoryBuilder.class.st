@@ -145,11 +145,8 @@ GtLIceClassChangeHistoryBuilder >> isSupportedOperation: anOperation [
 GtLIceClassChangeHistoryBuilder >> methodHistoryFor: anOperation previousClass: aPreviousClass updatedClass: anUpdatedClass [
 	| definition reference previousMethod updatedMethod result label |
 	definition := anOperation definition.
-	reference := GtLMethodReference new
-			methodClassName: definition className asString;
-			methodName: definition selector asString;
-			classSide: definition classIsMeta;
-			yourself.
+	reference := GtLMethodReference className: definition className selector: definition selector
+			classSide: definition classIsMeta.
 	previousMethod := self
 			methodWithSourceFor: (self definitionBefore: anOperation)
 			reference: reference.

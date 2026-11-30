@@ -70,9 +70,9 @@ GtLToolForPreviewRewriteExamples >> previewRewriteInClass [
 	self assert: groups methodChanges displayedCount equals: 1.
 	aMethodEntry := groups methodChanges displayedEntries first.
 	self assert: aMethodEntry kind equals: 'modified method'.
-	self assert: aMethodEntry methodClassName equals: 'GtLRewriteFixture'.
-	self assert: aMethodEntry methodName equals: 'valueOf:'.
-	self assert: aMethodEntry classSide not.
+	self assert: aMethodEntry methodReference methodClassName equals: 'GtLRewriteFixture'.
+	self assert: aMethodEntry methodReference methodName equals: 'valueOf:'.
+	self assert: aMethodEntry methodReference isClassSide not.
 	self
 		assert: aMethodEntry newSource
 		equals: targetObject changes first newSource.

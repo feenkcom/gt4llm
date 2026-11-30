@@ -9,35 +9,36 @@ Class {
 
 { #category : #accessing }
 GtLMagritteToolForMethodRemoval >> description [
-	^ 'Removes a method from the specified class.
+	^ 'Removes a method from its class and reports the result.
 
-Only a method defined in the class itself (or in its metaclass when classSide is true) is removed. A method inherited from a superclass or provided by a trait is not removed; the error names the method that defines it, or the conflicting trait methods. Removing a method from a trait removes it, and its aliases, from every class that uses the trait, except where a class overrides it.
+Only a method defined by the class or trait itself is removed. For an inherited method, a method provided by a trait, a method that a trait requires or a trait conflict, the result is the error that getCodeOfMethod answers: definingMethodReference names the method that holds the source, or the requirement in the trait; for a trait conflict, conflictingMethodReferences lists the conflicting methods, and conflictLocationReference names the method where they conflict, or is null when they conflict in the requested class itself. Removing a method from a trait removes it, and its aliases, from every class that uses the trait, except where a class overrides it.
 
 Arguments:
-- methodDescriptor: object with methodClassName, methodName, and classSide values
+- methodReference: the method reference of the method to remove. '
+		, GtLMethodReference encodedStringFormDescription
+		, '
+
+If the method reference does not parse, no method is removed: the answer is a single errorMessage that names the argument by its path, @[methodReference], with the value and the reason. An unknown class or method answers an error with the errorMessage "X is not found" and the missingObjectName X, where X is the class name or the reference that is not found.
 
 Example JSON arguments:
 {
-  "methodDescriptor": {
-    "methodClassName": "MyClass",
-    "methodName": "myMethod",
-    "classSide": false
-  }
+  "methodReference": "MyClass>>#myMethod"
 }
 
 Example JSON response:
 {
-  "status": "removed",
-  "targetMethodReference": {"methodClassName": "MyClass", "methodName": "myMethod", "classSide": false}
+  "methodReference": "MyClass>>#myMethod",
+  "status": "removed"
 }'
 ]
 
 { #category : #magritte }
-GtLMagritteToolForMethodRemoval >> methodDescriptorDescription [
+GtLMagritteToolForMethodRemoval >> methodReferenceDescription [
 	<magritteDescription>
-	^ MAToOneRelationDescription new
-		accessor: #methodDescriptor;
-		classes: { GtLMethodReference };
+	^ GtLStringEncodedValueDescription new
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		comment: 'The method reference of the method to remove.';
 		beRequired
 ]
 
@@ -48,7 +49,7 @@ GtLMagritteToolForMethodRemoval >> name [
 
 { #category : #'tool execution' }
 GtLMagritteToolForMethodRemoval >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	^ self removeMethodFromDescriptor: (aToolCall arguments at: 'methodDescriptor')
+	^ self removeMethodNamed: (aToolCall arguments at: 'methodReference')
 ]
 
 { #category : #private }
@@ -72,8 +73,8 @@ GtLMagritteToolForMethodRemoval >> removeMethod: aMethod [
 ]
 
 { #category : #'tool execution' }
-GtLMagritteToolForMethodRemoval >> removeMethodFromDescriptor: methodDescriptor [
-	^ methodDescriptor
+GtLMagritteToolForMethodRemoval >> removeMethodNamed: aMethodReference [
+	^ aMethodReference
 		compiledMethodIfPresent: [ :aMethod | self removeMethod: aMethod ]
 		ifMissing: [ :anErrorResult | anErrorResult ]
 ]

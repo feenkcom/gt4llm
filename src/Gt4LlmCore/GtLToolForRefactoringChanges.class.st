@@ -13,7 +13,7 @@ GtLToolForRefactoringChanges >> description [
 
 Each group in groups is listed from its offset, in the order of the other responses. While a group has a nextOffset in the response, pass it as the offset to continue. lepiterChanges is listed by snippet, so the snippets of one Lepiter page can be split between calls.
 
-The response has the status, refactoringName, refactoringDescription, changesCount and objectId, and the groups asked for, with the fields they have in the other responses plus their offset. A preview or result whose changes are not grouped lists them all, whatever the groups.
+The response has the status, refactoringName, refactoringDescription, changesCount and objectId, and the groups asked for, with the fields they have in the other responses plus their offset. A preview or result whose changes are not grouped lists them all, whatever the groups, each with a kind and a target (the method reference, such as Foo>>#bar, for a method change and the class name for a class change).
 
 A refused call (unknown objectId, an object that is not a preview or result, no group, a group the refactoring does not have) answers an errorMessage.
 
@@ -21,7 +21,7 @@ Example JSON arguments:
 {"objectId": "abc123", "groups": {"methodChanges": {"offset": 200, "limit": 100}, "lepiterChanges": {"offset": 50}}}
 
 Example JSON response:
-{"status": "applied", "refactoringName": "Rename class", "refactoringDescription": "Rename class MyClass to MyRenamedClass", "changesCount": 377, "objectId": "abc123", "methodChanges": {"totalCount": 320, "displayedCount": 100, "offset": 200, "nextOffset": 300, "kindCounts": {"modified method": 320}, "methods": [{"kind": "modified method", "methodClassName": "MyUser", "methodName": "create", "classSide": false}]}, "lepiterChanges": {"totalSnippetsCount": 55, "displayedSnippetsCount": 5, "offset": 50, "totalPagesCount": 20, "displayedPagesCount": 2, "totalDatabasesCount": 1, "displayedDatabasesCount": 1, "kindCounts": {"modified snippet": 55}, "databases": [{"databaseId": "dklrfmltzaib6womkfkknkfap", "databaseName": "My notes", "totalSnippetsCount": 55, "displayedSnippetsCount": 5, "totalPagesCount": 20, "displayedPagesCount": 2, "pages": [{"pageUid": "86t968o90hlfreacjec76wapk", "pageTitle": "Using MyClass", "totalSnippetsCount": 3, "displayedSnippetsCount": 2, "snippets": [{"kind": "modified snippet", "snippetUid": "SgJekENeTPytZjVknCfulw=="}]}]}]}}'
+{"status": "applied", "refactoringName": "Rename class", "refactoringDescription": "Rename class MyClass to MyRenamedClass", "changesCount": 377, "objectId": "abc123", "methodChanges": {"totalCount": 320, "displayedCount": 100, "offset": 200, "nextOffset": 300, "kindCounts": {"modified method": 320}, "methods": [{"kind": "modified method", "methodReference": "MyUser>>#create"}]}, "lepiterChanges": {"totalSnippetsCount": 55, "displayedSnippetsCount": 5, "offset": 50, "totalPagesCount": 20, "displayedPagesCount": 2, "totalDatabasesCount": 1, "displayedDatabasesCount": 1, "kindCounts": {"modified snippet": 55}, "databases": [{"databaseId": "dklrfmltzaib6womkfkknkfap", "databaseName": "My notes", "totalSnippetsCount": 55, "displayedSnippetsCount": 5, "totalPagesCount": 20, "displayedPagesCount": 2, "pages": [{"pageUid": "86t968o90hlfreacjec76wapk", "pageTitle": "Using MyClass", "totalSnippetsCount": 3, "displayedSnippetsCount": 2, "snippets": [{"kind": "modified snippet", "snippetUid": "SgJekENeTPytZjVknCfulw=="}]}]}]}}'
 ]
 
 { #category : #magritte }

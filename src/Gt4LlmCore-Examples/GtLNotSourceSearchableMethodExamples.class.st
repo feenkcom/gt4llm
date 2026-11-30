@@ -9,7 +9,7 @@ GtLNotSourceSearchableMethodExamples >> methodWithNotSearchableSourceObjectFromC
 	<gtExample>
 	| methodObject |
 	methodObject := GtLNotSourceSearchableMethod
-		fromCompiledMethod: (GtLMethodReference class>>#fromCompiledMethod:).
+		fromCompiledMethod: GtLMethodReference class>>#fromCompiledMethod:.
 
 	self
 		assert: methodObject methodName
@@ -25,7 +25,7 @@ GtLNotSourceSearchableMethodExamples >> methodWithNotSearchableSourceObjectFromC
 		equals: GtLMethodReference class.
 	self
 		assert: methodObject compiledMethod
-		equals: (GtLMethodReference class>>#fromCompiledMethod:).
+		equals: GtLMethodReference class>>#fromCompiledMethod:.
 	self
 		assert: methodObject sourceCode
 		equals: '<not searchable method>'.
@@ -45,11 +45,7 @@ GtLNotSourceSearchableMethodExamples >> methodWithNotSearchableSourceObjectFromC
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 	
-	methodRefJson := NeoJSONObject new
-		at: 'methodName' put: 'fromCompiledMethod:';
-		at: 'methodClassName' put: 'GtLMethodReference';
-		at: 'classSide' put: true;
-		yourself.
+	methodRefJson := 'GtLMethodReference class>>#fromCompiledMethod:'.
 	expected := Dictionary new
 		at: 'methodReference' put: methodRefJson;
 		at: 'sourceCode' put: '<not searchable method>';

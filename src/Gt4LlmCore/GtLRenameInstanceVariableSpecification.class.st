@@ -86,7 +86,7 @@ GtLRenameInstanceVariableSpecification >> classSideNameProblemDescription [
 { #category : #magritte }
 GtLRenameInstanceVariableSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Renames the instance variable variableNameToRename of variableClassName, or of its class side when classSide is true, to newVariableName, and rewrites its references in the methods of the class and its subclasses, or of the trait. The class must define the variable itself, not inherit it or get it from a trait. Accessors keep their selectors; comments and strings are not changed.';
+		comment: 'Renames the instance variable variableNameToRename of variableClassName, or of its class side when classSide is true, to newVariableName, and rewrites its references in the methods of the class and its subclasses, or of the trait. The class must define the variable itself, not inherit it or have it provided by a trait. Accessors keep their selectors; comments and strings are not changed.';
 		yourself
 ]
 

@@ -2,6 +2,8 @@ Class {
 	#name : #GtLAddMethodSpecification,
 	#superclass : #GtLMethodTransformationSpecification,
 	#instVars : [
+		'methodClassName',
+		'classSide',
 		'protocol',
 		'sourceCode'
 	],
@@ -25,6 +27,31 @@ GtLAddMethodSpecification >> asRefactoringIn: aNamespace [
 		sourceCode: sourceCode
 		in: self behaviorName
 		withProtocol: self protocolForRefactoring
+]
+
+{ #category : #accessing }
+GtLAddMethodSpecification >> classSide [
+	^ classSide = true
+]
+
+{ #category : #accessing }
+GtLAddMethodSpecification >> classSide: aBoolean [
+	classSide := aBoolean
+]
+
+{ #category : #magritte }
+GtLAddMethodSpecification >> classSideDescription [
+	<magritteDescription>
+	^ MABooleanDescription new
+		label: 'Class side';
+		accessor: #classSide;
+		comment: 'True for a method of the class side.';
+		beRequired
+]
+
+{ #category : #validation }
+GtLAddMethodSpecification >> classSideHint [
+	^ 'set classSide to true'
 ]
 
 { #category : #converting }
@@ -88,6 +115,26 @@ GtLAddMethodSpecification >> gtPreconditionProblemsAfterAdding: someClassNames [
 	^ #()
 ]
 
+{ #category : #accessing }
+GtLAddMethodSpecification >> methodClassName [
+	^ methodClassName
+]
+
+{ #category : #accessing }
+GtLAddMethodSpecification >> methodClassName: aString [
+	methodClassName := aString
+]
+
+{ #category : #magritte }
+GtLAddMethodSpecification >> methodClassNameDescription [
+	<magritteDescription>
+	^ MAStringDescription new
+		label: 'Class name';
+		accessor: #methodClassName;
+		comment: 'The name of the class or trait, without " class": classSide tells the side.';
+		beRequired
+]
+
 { #category : #private }
 GtLAddMethodSpecification >> problemFromDomainObject: aDomainObject [
 	"The extractor of compileMethods checks the source and the code together: a source that does not parse is a problem with my parameters, the others are problems with the code"
@@ -114,7 +161,7 @@ GtLAddMethodSpecification >> protocolDescription [
 	^ MAStringDescription new
 		label: 'Protocol';
 		accessor: #protocol;
-		comment: 'Required for a new method, including one that overrides an inherited or trait-provided method. Omit it when replacing an existing method: the method keeps its current protocol. Changing the protocol of an extension method (a protocol starting with *) moves the method to a different package.';
+		comment: 'Required for a new method, including one that overrides an inherited method or a method provided by a trait. Omit it when replacing an existing method: the method keeps its current protocol. Changing the protocol of an extension method (a protocol starting with *) moves the method to a different package.';
 		yourself
 ]
 

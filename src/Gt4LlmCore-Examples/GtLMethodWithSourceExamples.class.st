@@ -18,9 +18,7 @@ GtLMethodWithSourceExamples >> methodWithSourceDataViewSerialization [
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 	
 	jsonData := dataBlock compositeJsonData.
-	self assert: ((jsonData at: 'methodReference') at: 'methodName') equals: 'fromCompiledMethod:'.
-	self assert: ((jsonData at: 'methodReference') at: 'methodClassName') equals: 'GtLMethodReference'.
-	self assert: ((jsonData at: 'methodReference') at: 'classSide') equals: true.
+	self assert: (jsonData at: 'methodReference') equals: 'GtLMethodReference class>>#fromCompiledMethod:'.
 	self assert: (jsonData at: 'sourceCode') equals: (GtLMethodReference class >> #fromCompiledMethod:) sourceCode.
 	
 	^ dataBlock
@@ -31,7 +29,7 @@ GtLMethodWithSourceExamples >> methodWithSourceObjectFromCompiledMethodClassSide
 	<gtExample>
 	| methodObject |
 	methodObject := GtLMethodWithSource
-		fromCompiledMethod: (GtLMethodReference class>>#fromCompiledMethod:).
+		fromCompiledMethod: GtLMethodReference class>>#fromCompiledMethod:.
 
 	self
 		assert: methodObject methodName
@@ -47,7 +45,7 @@ GtLMethodWithSourceExamples >> methodWithSourceObjectFromCompiledMethodClassSide
 		equals: GtLMethodReference class.
 	self
 		assert: methodObject compiledMethod
-		equals: (GtLMethodReference class>>#fromCompiledMethod:).
+		equals: GtLMethodReference class>>#fromCompiledMethod:.
 	self
 		assert: methodObject sourceCode
 		equals: (GtLMethodReference class>>#fromCompiledMethod:) sourceCode.
@@ -63,12 +61,8 @@ GtLMethodWithSourceExamples >> methodWithSourceObjectFromCompiledMethodClassSide
 	jsonObject := GtMagritteJSONDataExporter exportObject: methodObject.
 	self
 		assert: jsonObject
-		equals: ((NeoJSONObject new)
-			at: 'methodReference' put: ((NeoJSONObject new)
-				at: 'methodName' put: 'fromCompiledMethod:';
-				at: 'methodClassName' put: 'GtLMethodReference';
-				at: 'classSide' put: true;
-				yourself);
+		equals: (NeoJSONObject new
+			at: 'methodReference' put: 'GtLMethodReference class>>#fromCompiledMethod:';
 			at: 'sourceCode' put: (GtLMethodReference class>>#fromCompiledMethod:) sourceCode;
 			yourself).
 

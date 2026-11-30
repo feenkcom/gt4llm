@@ -51,7 +51,7 @@ GtLClassReferences >> gtReferencesFor: aView [
 	^ aView columnedList
 		title: 'References';
 		items: [ self references ];
-		column: 'Method' text: [ :each | each methodSignature ]
+		column: 'Method' text: [ :each | each signatureString ]
 ]
 
 { #category : #'llm views' }
@@ -110,9 +110,9 @@ GtLClassReferences >> references: aCollection [
 GtLClassReferences >> referencesDescription [
 	<magritteDescription>
 
-	^ MAToManyRelationDescription new
+	^ GtLStringEncodedValuesDescription new
 		label: 'References';
 		accessor: #references;
-		classes: { GtLMethodReference };
+		valueClass: GtLMethodReference;
 		beRequired
 ]

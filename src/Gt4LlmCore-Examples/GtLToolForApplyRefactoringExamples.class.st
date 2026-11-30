@@ -300,9 +300,7 @@ GtLToolForApplyRefactoringExamples >> applyPushUpMethodResponse [
 					previewTransformation: (Dictionary new
 							at: 'PushUpMethod'
 								put: (Dictionary new
-										at: 'methodClassName' put: aLeafClass name asString;
-										at: 'classSide' put: false;
-										at: 'methodNameToPushUp' put: 'pushedUpMethod';
+										at: 'methodToPushUp' put: aLeafClass name asString , '>>#pushedUpMethod';
 										at: 'targetClassName' put: aRootClass name asString;
 										yourself);
 							yourself)

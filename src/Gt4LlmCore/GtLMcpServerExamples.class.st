@@ -628,23 +628,17 @@ GtLMcpServerExamples >> serverWithBatchToolAnsweringPartialAndTotalFailures [
 					handleRequest: (self
 							toolCallRequestWithId: 1
 							name: GtLMagritteToolForMethodsSource new name
-							arguments: {'methodDescriptors'
-										-> {{'methodClassName' -> 'GtLMcpServer'.
-													'methodName' -> 'handleToolsCall:'.
-													'classSide' -> false} asDictionary.
-												{'methodClassName' -> 'GtLMcpServer'.
-													'methodName' -> 'gtLlmNoSuchMethodForMcpServerExamples'.
-													'classSide' -> false} asDictionary}} asDictionary)).
+							arguments: {'methodReferences'
+										-> {'GtLMcpServer>>#handleToolsCall:'.
+													'GtLMcpServer>>#gtLlmNoSuchMethodForMcpServerExamples'}} asDictionary)).
 	self assert: (partial at: 'isError') not.
 	total := self
 			toolCallResultFrom: (server
 					handleRequest: (self
 							toolCallRequestWithId: 2
 							name: GtLMagritteToolForMethodsSource new name
-							arguments: {'methodDescriptors'
-										-> {{'methodClassName' -> 'GtLMcpServer'.
-													'methodName' -> 'gtLlmNoSuchMethodForMcpServerExamples'.
-													'classSide' -> false} asDictionary}} asDictionary)).
+							arguments: {'methodReferences'
+										-> {'GtLMcpServer>>#gtLlmNoSuchMethodForMcpServerExamples'}} asDictionary)).
 	self assert: (total at: 'isError').
 	self
 		assert: (((total at: 'content') first at: 'text')

@@ -83,7 +83,7 @@ GtLPackageChangeHistoriesBuilder >> buildClassHistoriesFor: aCollectionOfChanges
 		do: [ :each | 
 			| changeResult methodReference className classHistory methodHistory |
 			changeResult := each changeResult.
-			methodReference := changeResult targetMethodReference.
+			methodReference := changeResult methodReference.
 			className := methodReference methodClassName.	"Get or create class history"
 			classHistory := classHistoriesByClassName
 					at: className

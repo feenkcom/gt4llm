@@ -1,29 +1,38 @@
 "
-Reason represented by an example method reference.
+I am the reason of an object stored by an example tool: the example that answered it, as a {{gtClass:GtLExampleReference}}.
 "
 Class {
 	#name : #GtLStoredObjectExampleMethodReason,
 	#superclass : #GtLStoredObjectToolBasedReason,
 	#instVars : [
-		'tool'
+		'exampleReference'
 	],
 	#category : #'Gt4LlmCore-Object Storage'
 }
 
+{ #category : #'instance creation' }
+GtLStoredObjectExampleMethodReason class >> toolCall: aToolCall exampleReference: anExampleReference [
+	^ (self toolCall: aToolCall)
+		exampleReference: anExampleReference;
+		yourself
+]
+
 { #category : #printing }
 GtLStoredObjectExampleMethodReason >> asReasonString [
-	^ self methodReference
+	^ self exampleName
 ]
 
 { #category : #accessing }
-GtLStoredObjectExampleMethodReason >> methodReference [
-	| targetClass methodName classSideValue compiledMethod |
-	self toolCall ifNil: [ ^ '' ].
-	(targetClass := (self toolCall arguments at: 'className' ifAbsent: [ ^ '' ]) asClassIfAbsent: [ ^ '' ]) ifNil: [ ^ '' ].
-	methodName := self toolCall arguments at: 'methodName' ifAbsent: [ ^ '' ].
-	classSideValue := self toolCall arguments at: 'classSide' ifAbsent: [ false ].
-	(#(true 'true' 't' 'yes' 'y') includes: classSideValue)
-		ifTrue: [ targetClass := targetClass classSide ].
-	compiledMethod := targetClass compiledMethodAt: methodName asSymbol ifAbsent: [ ^ '' ].
-	^ compiledMethod gtDisplayString
+GtLStoredObjectExampleMethodReason >> exampleName [
+	^ self exampleReference ifNil: [ '' ] ifNotNil: [ :anExample | anExample signatureString ]
+]
+
+{ #category : #accessing }
+GtLStoredObjectExampleMethodReason >> exampleReference [
+	^ exampleReference
+]
+
+{ #category : #accessing }
+GtLStoredObjectExampleMethodReason >> exampleReference: anExampleReference [
+	exampleReference := anExampleReference
 ]

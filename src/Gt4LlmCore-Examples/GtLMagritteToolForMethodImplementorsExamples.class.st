@@ -20,7 +20,7 @@ GtLMagritteToolForMethodImplementorsExamples >> implementorsForExistingMethodNam
 	self assert: (targetObject isKindOf: GtLMethodsSearchResult).
 	self assert: targetObject foundMethods isNotEmpty.
 	self assert: (targetObject foundMethods anySatisfy: [ :each |
-		each methodSignature = 'GtLAbstractFunctionTool>>#performToolCall:' ]).
+		each signatureString = 'GtLAbstractFunctionTool>>#performToolCall:' ]).
 	self assert: targetObject mayHaveMore not.
 	^ call
 ]
@@ -40,6 +40,32 @@ GtLMagritteToolForMethodImplementorsExamples >> implementorsForGtDisplayOnReturn
 	self assert: (targetObject isKindOf: GtLMethodsSearchResult).
 	self assert: targetObject foundMethods size equals: 200.
 	self assert: targetObject mayHaveMore.
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForMethodImplementorsExamples >> implementorsForMethodReference [
+	"methodName is a selector; a method reference answers an error, while a binary selector such as >> is searched"
+
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLMagritteToolForMethodImplementors new
+			withArguments: {'methodName' -> 'GtLAbstractFunctionTool>>#performToolCall:'} asDictionary.
+	self
+		assert: (self jsonOf: call)
+		equals: (Dictionary new
+				at: 'errorMessage'
+					put: 'methodName is a selector, such as at:put:, not a method reference: GtLAbstractFunctionTool>>#performToolCall:';
+				at: 'argumentName' put: 'methodName';
+				at: 'argumentValue' put: 'GtLAbstractFunctionTool>>#performToolCall:';
+				at: 'expectedArgumentValueKindName' put: 'Symbol';
+				yourself).
+	self
+		assert: ((self
+				executeTool: GtLMagritteToolForMethodImplementors new
+				withArguments: {'methodName' -> '>>'} asDictionary) result targetObject
+				isKindOf: GtLMethodsSearchResult).
 	^ call
 ]
 

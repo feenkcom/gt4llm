@@ -83,7 +83,7 @@ GtLAbstractMagritteFunctionTool >> performToolCall: aToolCall inContext: anExecu
 		do: [ :anException | 
 			aToolCall
 				updateResult: (self
-						resultObjectFromDomainObject: (GtLExceptionDomainObject freeze: anException)).
+						resultObjectFromDomainObject: anException gtLlmArgumentsErrorDomainObject).
 			^ aToolCall result ].
 
 	domainObject := self
@@ -101,4 +101,23 @@ GtLAbstractMagritteFunctionTool >> resultObjectFromDomainObject: domainObject [
 
 	^GtLWrappedObjectModel new 
 			model:  domainObject
+]
+
+{ #category : #validation }
+GtLAbstractMagritteFunctionTool >> selectorArgumentProblemOf: anArgumentName in: arguments [
+	"The error for a method reference, such as Foo>>#bar, given as the selector argument anArgumentName; nil for a selector. A binary selector, such as >>, has no letter"
+
+	| aValue |
+	aValue := arguments at: anArgumentName.
+	((aValue indexOfSubCollection: '>>') > 0
+		and: [ (aValue detect: [ :each | each isLetter ] ifNone: [ nil ]) notNil ])
+		ifFalse: [ ^ nil ].
+	^ GtLIncorrectArgumentTypeDomainObject new
+		argumentName: anArgumentName;
+		argumentValue: aValue;
+		expectedArgumentValueKind: Symbol;
+		errorMessage: ('{1} is a selector, such as at:put:, not a method reference: {2}'
+				format: {anArgumentName.
+						aValue});
+		yourself
 ]

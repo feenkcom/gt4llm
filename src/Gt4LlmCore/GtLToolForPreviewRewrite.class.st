@@ -29,7 +29,7 @@ Example JSON arguments:
 {"from": "`@receiver foo", "to": "`@receiver bar", "isMethodPattern": false, "className": "MyClass", "packageName": "", "displayOptions": {"methodsLimit": 50}}
 
 Example JSON response:
-{"refactoringName": "Rewrite", "refactoringDescription": "Rewrite `@receiver foo → `@receiver bar in class MyClass", "changesCount": 1, "objectId": "abc123", "status": "not applied", "methodChanges": {"totalCount": 1, "displayedCount": 1, "kindCounts": {"modified method": 1}, "methods": [{"kind": "modified method", "methodClassName": "MyClass", "methodName": "baz", "classSide": false, "newSource": "baz ^ self bar"}]}}'
+{"refactoringName": "Rewrite", "refactoringDescription": "Rewrite `@receiver foo → `@receiver bar in class MyClass", "changesCount": 1, "objectId": "abc123", "status": "not applied", "methodChanges": {"totalCount": 1, "displayedCount": 1, "kindCounts": {"modified method": 1}, "methods": [{"kind": "modified method", "methodReference": "MyClass>>#baz", "newSource": "baz ^ self bar"}]}}'
 ]
 
 { #category : #descriptions }

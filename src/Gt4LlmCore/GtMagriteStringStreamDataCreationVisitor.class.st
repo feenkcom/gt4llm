@@ -48,6 +48,21 @@ GtMagriteStringStreamDataCreationVisitor >> visitStringDescription: aStringDescr
 ]
 
 { #category : #'visiting-description' }
+GtMagriteStringStreamDataCreationVisitor >> visitStringEncodedValueDescription: aDescription [
+	self stringStream
+		nextPutAll: ((aDescription encodeValue: (aDescription read: self currentObject))
+				ifNil: [ '' ])
+]
+
+{ #category : #'visiting-description' }
+GtMagriteStringStreamDataCreationVisitor >> visitStringEncodedValuesDescription: aDescription [
+	((aDescription encodeValue: (aDescription read: self currentObject))
+		ifNil: [ #() ])
+		do: [ :each | self stringStream nextPutAll: each ]
+		separatedBy: [ self stringStream space ]
+]
+
+{ #category : #'visiting-description' }
 GtMagriteStringStreamDataCreationVisitor >> visitToManyRelationDescription: aDescription [
 	| result |
 	result := aDescription read: self currentObject.

@@ -898,10 +898,10 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithPartiallyAppliedRefac
 			aResult := summarizer codeChanges first changeResult.
 			self assert: aResult class equals: GtLMethodCompilationResult.
 			self
-				assert: aResult targetMethodReference methodClassName asString
+				assert: aResult methodReference methodClassName asString
 				equals: aLeafClass name asString.
 			self
-				assert: aResult targetMethodReference methodName
+				assert: aResult methodReference methodName
 				equals: 'appliedBeforeFailure'.
 			self assert: summarizer methodChangeHistories size equals: 1.
 			self assert: summarizer classChangeHistories size equals: 1.

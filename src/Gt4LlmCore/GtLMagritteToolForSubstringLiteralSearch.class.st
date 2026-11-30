@@ -9,13 +9,13 @@ Class {
 
 { #category : #accessing }
 GtLMagritteToolForSubstringLiteralSearch >> description [
-	^ 'Searches for methods by substring literal match. Each method is listed once, at the class or trait that defines it; classes that get it from a trait are not listed.
+	^ 'Searches for methods by substring literal match. Each method is listed once, at the class or trait that defines it: a method provided by a trait is listed only at the trait.
 
 Arguments:
 - query: string
 
 Return values:
-- foundMethods: array of method references
+- foundMethods: array of method references, such as Foo>>#bar or Foo class>>#bar
 - mayHaveMore: boolean indicating if there are more matches than returned
 
 Example JSON arguments:
@@ -25,13 +25,7 @@ Example JSON arguments:
 
 Example JSON response:
 {
-  "foundMethods": [
-    {
-      "methodClassName": "GtLMagritteToolForSubstringLiteralSearch",
-      "methodName": "name",
-      "classSide": false
-    }
-  ],
+  "foundMethods": ["GtLMagritteToolForSubstringLiteralSearch>>#name"],
   "mayHaveMore": false
 }'
 ]

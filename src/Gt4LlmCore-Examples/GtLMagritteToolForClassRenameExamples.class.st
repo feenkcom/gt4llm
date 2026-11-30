@@ -295,7 +295,7 @@ GtLMagritteToolForClassRenameExamples >> previewAndApplyRenameClass [
 		equals: self expectedMethodTargets.
 	self
 		assert: ((groups methodChanges displayedEntries
-				detect: [ :each | each methodName = 'itself' ]) newSource
+				detect: [ :each | each methodReference methodName = 'itself' ]) newSource
 				includesSubstring: self renamedTargetName).
 	json := self jsonOf: previewCall.
 	self assert: (json includesKey: 'changes') not.
@@ -521,7 +521,9 @@ GtLMagritteToolForClassRenameExamples >> renameClassResponse [
 		assert: (((json at: 'methodChanges') at: 'methods')
 				noneSatisfy: [ :each | each includesKey: 'newSource' ]).
 	self
-		assert: (((json at: 'methodChanges') at: 'methods') first at: 'methodClassName')
+		assert: (GtLMethodReference
+				fromString: (((json at: 'methodChanges') at: 'methods') first at: 'methodReference'))
+				methodClassName
 		equals: self renamedTargetName.
 	self
 		assert: (((json at: 'classChanges') at: 'classes') first at: 'newClassName')
@@ -658,9 +660,7 @@ GtLMagritteToolForClassRenameExamples >> renameWithRemovedMethodResponse [
 						put: {Dictionary new
 									at: 'RemoveMethod'
 										put: (Dictionary new
-												at: 'methodClassName' put: self targetName;
-												at: 'classSide' put: false;
-												at: 'methodNameToRemove' put: 'itself';
+												at: 'methodToRemove' put: self targetName , '>>#itself';
 												yourself);
 									yourself.
 								Dictionary new
@@ -672,8 +672,8 @@ GtLMagritteToolForClassRenameExamples >> renameWithRemovedMethodResponse [
 		((aJson at: 'methodChanges') at: 'methods')
 			detect: [ :each | (each at: 'kind') = 'removed method' ] ].
 	self
-		assert: ((removedMethod value: json) at: 'methodClassName')
-		equals: self renamedTargetName.
+		assert: ((removedMethod value: json) at: 'methodReference')
+		equals: self renamedTargetName , '>>#itself'.
 	self
 		assert: (json at: 'changesCount')
 		equals: ((json at: 'classChanges') at: 'totalCount')
@@ -687,8 +687,8 @@ GtLMagritteToolForClassRenameExamples >> renameWithRemovedMethodResponse [
 	appliedJson := self jsonOf: applyCall.
 	self assert: (appliedJson at: 'status') equals: 'applied'.
 	self
-		assert: ((removedMethod value: appliedJson) at: 'methodClassName')
-		equals: self renamedTargetName.
+		assert: ((removedMethod value: appliedJson) at: 'methodReference')
+		equals: self renamedTargetName , '>>#itself'.
 	self
 		assert: ((self classNamed: self renamedTargetName) includesSelector: #itself) not ]
 		ensure: [ self removeFixtures ].

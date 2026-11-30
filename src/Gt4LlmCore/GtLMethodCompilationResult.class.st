@@ -72,7 +72,7 @@ GtLMethodCompilationResult >> gtDetailsFor: aView [
 		title: 'Details';
 		priority: 10;
 		items: [ {'Method'
-					-> (self newMethod ifNotNil: [ :m | m methodReference methodSignature ]).
+					-> (self newMethod ifNotNil: [ :m | m methodReference signatureString ]).
 				'Status' -> self status.
 				'Old source'
 					-> (self oldMethod ifNotNil: [ :anObject | anObject sourceCode ]).
@@ -114,6 +114,16 @@ GtLMethodCompilationResult >> llmRawDataViewFor: aDataView [
 	^ aDataView magritteObject
 			title: 'Method Data';
 			object: [ self ]
+]
+
+{ #category : #magritte }
+GtLMethodCompilationResult >> methodReferenceDescription [
+	<magritteDescription>
+	^ GtLStringEncodedValueDescription new
+		label: 'Method reference';
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		beRequired
 ]
 
 { #category : #accessing }
@@ -160,7 +170,7 @@ GtLMethodCompilationResult >> printOn: aStream [
 	super printOn: aStream.
 	aStream parenthesize: [
 		self newMethod ifNotNil: [ :m |
-			aStream nextPutAll: m methodReference methodSignature ].
+			aStream nextPutAll: m methodReference signatureString ].
 		aStream nextPutAll: ' — '.
 		self status ifNotNil: [ :s | aStream nextPutAll: s ] ]
 ]
@@ -187,15 +197,6 @@ GtLMethodCompilationResult >> statusDescription [
 { #category : #accessing }
 GtLMethodCompilationResult >> targetMethod [
 	^ self newMethod 
-]
-
-{ #category : #accessing }
-GtLMethodCompilationResult >> targetMethodReferenceDescription [
-	<magritteDescription>
-	^ MAToOneRelationDescription new
-		accessor: #targetMethodReference;
-		classes: {GtLMethodReference};
-		beRequired
 ]
 
 { #category : #accessing }

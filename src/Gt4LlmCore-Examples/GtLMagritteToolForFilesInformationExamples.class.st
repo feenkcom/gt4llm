@@ -155,8 +155,8 @@ GtLMagritteToolForFilesInformationExamples >> filesInformationWithNilPath [
 		withArguments: { 'filePaths' -> { nil } asArray } asDictionary.
 	self 
 		assertJSONSchemaValidationError: call result targetObject 
-		withPath: #('filePaths' 1) 
-		errorMessage: '@[filePaths/1] object expected'.
+		withPath: #('filePaths' 0) 
+		errorMessage: '@[filePaths/0] object expected'.
 	^ call
 ]
 

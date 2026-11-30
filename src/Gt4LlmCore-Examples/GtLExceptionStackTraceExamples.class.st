@@ -288,9 +288,7 @@ GtLExceptionStackTraceExamples >> stackTraceOfExampleNamed: aSelector [
 	call := self
 			executeTool: GtLToolForExampleMethodRun new
 			withArguments: {'exampleReference'
-						-> {'exampleClassName' -> 'GtLExceptionStackTraceDummyExamples'.
-								'methodName' -> aSelector asString.
-								'classSide' -> false} asDictionary} asDictionary.
+						-> ('GtLExceptionStackTraceDummyExamples>>#' , aSelector asString)} asDictionary.
 	json := self jsonOf: call.
 	^ self linesOf: (((json at: 'result') at: 'objectDetails') at: 'stackTrace')
 ]

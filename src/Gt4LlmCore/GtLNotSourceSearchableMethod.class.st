@@ -2,8 +2,8 @@ Class {
 	#name : #GtLNotSourceSearchableMethod,
 	#superclass : #Object,
 	#instVars : [
-		'methodReference',
-		'sourceCode'
+		'sourceCode',
+		'methodReference'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
@@ -68,18 +68,18 @@ GtLNotSourceSearchableMethod >> methodReference [
 ]
 
 { #category : #accessing }
-GtLNotSourceSearchableMethod >> methodReference: anObject [
-	methodReference := anObject
+GtLNotSourceSearchableMethod >> methodReference: aMethodReference [
+	methodReference := aMethodReference
 ]
 
 { #category : #descriptions }
 GtLNotSourceSearchableMethod >> methodReferenceDescription [
 	<magritteDescription>
-	
-	^ MAToOneRelationDescription new
-			accessor: #methodReference;
-			classes: {GtLMethodReference};
-			beRequired
+	^ GtLStringEncodedValueDescription new
+		label: 'Method reference';
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		beRequired
 ]
 
 { #category : #accessing }

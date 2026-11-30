@@ -38,11 +38,7 @@ GtLClassReferencesExamples >> classReferencesDataViewSerialization [
 	
 	expectedJson := {
 		'givenClassName' -> 'GtLMagritteToolForClassReferences'.
-		'references' -> (NeoJSONArray with: (NeoJSONObject new
-			at: 'methodClassName' put: 'GtLMagritteToolForClassReferences';
-			at: 'methodName' put: 'name';
-			at: 'classSide' put: false;
-			yourself)).
+		'references' -> (NeoJSONArray with: 'GtLMagritteToolForClassReferences>>#name').
 		'mayHaveMore' -> true
 	} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.

@@ -1,10 +1,9 @@
+"
+I am the PushDownMethod transformation: I move methodToPushDown from its class to its subclasses. I am not offered to agents (#isConcrete is false); {{gtClass:GtLPushDownMethodSpecificationExamples}} tests me.
+"
 Class {
 	#name : #GtLPushDownMethodSpecification,
-	#superclass : #GtLMethodTransformationSpecification,
-	#instVars : [
-		'targetClassName',
-		'methodNameToPushDown'
-	],
+	#superclass : #GtLExistingMethodTransformationSpecification,
 	#category : #'Gt4LlmCore-Formats'
 }
 
@@ -24,51 +23,42 @@ GtLPushDownMethodSpecification >> asRefactoringIn: aNamespace [
 
 	^ RBPushDownMethodRefactoring
 		model: aNamespace
-		pushDown: {methodNameToPushDown asSymbol}
+		pushDown: {methodReference methodName asSymbol}
 		from: self behaviorName asSymbol
 ]
 
 { #category : #'as yet unclassified' }
 GtLPushDownMethodSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Moves the method methodNameToPushDown from the class methodClassName down to its direct subclasses, or from and to their class sides when classSide is true. Each subclass that does not define the method gets a copy of it; a subclass that defines it keeps its own. The method is then removed from methodClassName. Refused when methodClassName is not abstract, or when a subclass sends the method to super.'
+		comment: 'Moves the method methodToPushDown from its class down to the direct subclasses of the class, or from and to their class sides for a class-side method reference. Each subclass that does not define the method gets a copy of it; a subclass that defines it keeps its own. The method is then removed from its class. Refused when the class is not abstract, or when a subclass sends the method to super.'
 ]
 
 { #category : #printing }
 GtLPushDownMethodSpecification >> gtDisplayOn: aStream [
 	aStream
 		nextPutAll: 'Push down method ';
-		nextPutAll: (methodNameToPushDown ifNil: [ '<selector>' ]) asString;
+		nextPutAll: self displayedMethodName;
 		nextPutAll: ' from ';
-		nextPutAll: (methodClassName ifNil: [ '<class>' ] ifNotNil: [ self behaviorName ])
+		nextPutAll: self displayedBehaviorName
 ]
 
-{ #category : #validation }
-GtLPushDownMethodSpecification >> gtParameterProblems [
-	^ self parameterProblemsWithMethodNamed: methodNameToPushDown
+{ #category : #accessing }
+GtLPushDownMethodSpecification >> methodToPushDown [
+	^ methodReference
 ]
 
-{ #category : #validation }
-GtLPushDownMethodSpecification >> gtPreconditionProblems [
-	^ self preconditionProblemsWithMethodNamed: methodNameToPushDown
-]
-
-{ #category : #'as yet unclassified' }
-GtLPushDownMethodSpecification >> methodNameToPushDown [
-	^ methodNameToPushDown
-]
-
-{ #category : #'as yet unclassified' }
-GtLPushDownMethodSpecification >> methodNameToPushDown: aString [
-	methodNameToPushDown := aString
+{ #category : #accessing }
+GtLPushDownMethodSpecification >> methodToPushDown: aMethodReference [
+	methodReference := aMethodReference
 ]
 
 { #category : #description }
-GtLPushDownMethodSpecification >> methodNameToPushDownDescription [
+GtLPushDownMethodSpecification >> methodToPushDownDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Method name to push down';
-		accessor: #methodNameToPushDown;
-		comment: 'The selector of the method to push down.';
+	^ GtLStringEncodedValueDescription new
+		label: 'Method to push down';
+		accessor: #methodToPushDown;
+		valueClass: GtLMethodReference;
+		comment: 'The method reference of the method to push down.';
 		beRequired
 ]

@@ -78,7 +78,7 @@ GtLRefactoringReportExamples >> changesOfRenamedClassUseItsNewName [
 		equals: 'MyClass'.
 	self
 		assert: (((json at: 'methodChanges') at: 'methods')
-				collect: [ :each | each at: 'methodClassName' ]) asSet
+				collect: [ :each | (GtLMethodReference fromString: (each at: 'methodReference')) methodClassName ]) asSet
 		equals: #('MyRenamedClass' 'MyUser') asSet.
 	^ groups
 ]
@@ -522,7 +522,7 @@ GtLRefactoringReportExamples >> methodChangesCanBeListedFromAnOffset [
 			limit: 2
 			includeSources: false.
 	self
-		assert: (page displayedEntries collect: [ :each | each methodName ]) asArray
+		assert: (page displayedEntries collect: [ :each | each methodReference methodName ]) asArray
 		equals: #('method3' 'method4').
 	json := page llmJsonObject.
 	self assert: (json at: 'offset') equals: 2.
@@ -548,9 +548,10 @@ GtLRefactoringReportExamples >> methodChangesCanBeListedFromAnOffset [
 { #category : #private }
 GtLRefactoringReportExamples >> methodEntryNamed: aSelector in: aClassName classSide: aBoolean [
 	^ GtLRefactoringMethodChangeEntry new
-		methodClassName: aClassName;
-		methodName: aSelector;
-		classSide: aBoolean;
+		methodReference: (GtLMethodReference
+				className: aClassName
+				selector: aSelector
+		classSide: aBoolean);
 		kind: 'modified method';
 		newSource: aSelector , ' ^ MyRenamedClass';
 		yourself

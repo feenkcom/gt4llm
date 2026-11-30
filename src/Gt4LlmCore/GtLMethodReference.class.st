@@ -1,20 +1,22 @@
 "
-I name a method by class name, selector and side, as the LLM tools receive and return it.
+I name a method by class name, selector and side, and I am a value: two method references are equal when the three are, whatever made them (#fromString:, #fromCompiledMethod:, #className:selector:classSide:).
 
-I name the place where the method's source is defined. I resolve only to a method that the class (or its metaclass, when classSide is true) defines itself. A method that the class inherits, or gets from a trait, resolves to an error domain object: {{gtClass:GtLMissingInheritedMethodDomainObject}}, {{gtClass:GtLMissingTraitMethodDomainObject}}, {{gtClass:GtLMissingRequiredTraitMethodDomainObject}} or {{gtClass:GtLMissingTraitConflictMethodDomainObject}}. These name the method or methods that define the source, so they can be used in a new request.
+In the LLM tools I am a value written as a plain string, as Pharo prints a method: Foo>>#bar, Foo class>>#bar. {{gtClass:GtLMethodReferenceParser}} parses it; it also accepts classTrait, a selector without # and a quoted selector, and signals a {{gtClass:GtLStringEncodedValueParseError}} with the reason otherwise. The printer of {{gtClass:GtLAbstractMethodReference}} does not look the class up, so the class side of a trait prints as class too. I implement the protocol of {{gtClass:GtLStringEncodedValueDescription}} (#fromEncodedString:, #encodedString, #encodedStringFormDescription, #encodedStringFormDetails, #encodedValueNoun), so tools describe me with that description or with {{gtClass:GtLStringEncodedValuesDescription}}.
+
+I name the place where the method's source is defined. I resolve only to a method that the class (or its metaclass, for the class side) defines itself. A method that the class inherits, or gets from a trait, resolves to an error domain object: {{gtClass:GtLMissingInheritedMethodDomainObject}}, {{gtClass:GtLMissingTraitMethodDomainObject}}, {{gtClass:GtLMissingRequiredTraitMethodDomainObject}} or {{gtClass:GtLMissingTraitConflictMethodDomainObject}}. These name the method or methods that define the source, so they can be used in a new request.
 
 {{gtMethod:GtLMethodReference>>#lookupCompiledMethodIfPresent:ifMissing:}} looks the method up through the superclasses instead.
 "
 Class {
 	#name : #GtLMethodReference,
-	#superclass : #Object,
-	#instVars : [
-		'methodName',
-		'classSide',
-		'methodClassName'
-	],
+	#superclass : #GtLAbstractMethodReference,
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
+
+{ #category : #parsing }
+GtLMethodReference class >> classSideWords [
+	^ #('class' 'classTrait')
+]
 
 { #category : #private }
 GtLMethodReference class >> definitionOf: aCompiledMethod [
@@ -32,6 +34,22 @@ GtLMethodReference class >> definitionOf: aCompiledMethod [
 		ifFalse: [ self definitionOf: anOrigin ]
 ]
 
+{ #category : #'string encoding' }
+GtLMethodReference class >> encodedStringFormDescription [
+	^ 'A method reference: ClassName>>#selector, or ClassName class>>#selector for the class side, such as Dictionary>>#at:put: or Collection class>>#withAll:.'
+]
+
+{ #category : #'string encoding' }
+GtLMethodReference class >> encodedStringFormDetails [
+	^ 'The class side of a trait is also written class (classTrait is accepted). '
+		, super encodedStringFormDetails
+]
+
+{ #category : #'string encoding' }
+GtLMethodReference class >> encodedValueNoun [
+	^ 'a method reference'
+]
+
 { #category : #'instance creation' }
 GtLMethodReference class >> fromCompiledMethod: aMethod [ 
 	^ self new 
@@ -40,59 +58,9 @@ GtLMethodReference class >> fromCompiledMethod: aMethod [
 
 { #category : #'instance creation' }
 GtLMethodReference class >> fromDefinitionOf: aCompiledMethod [
-	"Return a reference to the method whose source defines aCompiledMethod: the trait method for a copy provided by a trait, aCompiledMethod itself otherwise"
+	"Return the method reference of the method whose source defines aCompiledMethod: the trait method for a copy provided by a trait, aCompiledMethod itself otherwise"
 
 	^ self fromCompiledMethod: (self definitionOf: aCompiledMethod)
-]
-
-{ #category : #comparing }
-GtLMethodReference >> = anObject [
-	self == anObject ifTrue: [ ^ true ].
-	(self class = anObject class) ifFalse: [ ^ false ].
-	^ self methodClassName = anObject methodClassName
-		and: [ self methodName = anObject methodName
-		and: [ self classSide = anObject classSide ] ]
-]
-
-{ #category : #enumerating }
-GtLMethodReference >> behaviorIfPresent: aPresentBlock ifMissing: anErrorBlock [
-	| targetClass |
-	self methodClassName
-		ifNil: [ ^ anErrorBlock
-				value: (GtLMissingArgumentDomainObject new
-						arguments: nil;
-						missingArgument: 'methodClassName') ].
-	self methodName
-		ifNil: [ ^ anErrorBlock
-				value: (GtLMissingArgumentDomainObject new
-						arguments: nil;
-						missingArgument: 'methodName') ].
-	targetClass := Smalltalk at: self methodClassName asSymbol ifAbsent: [ nil ].
-	(targetClass notNil and: [ targetClass isBehavior ])
-		ifFalse: [ ^ anErrorBlock
-				value: (GtLMissingDomainObject new objectName: self methodClassName) ].
-	self isClassSide ifTrue: [ targetClass := targetClass class ].
-	^ aPresentBlock value: targetClass
-]
-
-{ #category : #accessing }
-GtLMethodReference >> classSide [
-	^ classSide 
-]
-
-{ #category : #accessing }
-GtLMethodReference >> classSide: anObject [
-	classSide := anObject
-]
-
-{ #category : #descriptions }
-GtLMethodReference >> classSideDescription [
-	<magritteDescription>
-	^ MABooleanDescription new
-		label: 'Class side';
-		accessor: #classSide;
-		comment: 'True for a method of the class side.';
-		beRequired
 ]
 
 { #category : #accessing }
@@ -104,7 +72,7 @@ GtLMethodReference >> compiledMethod [
 
 { #category : #enumerating }
 GtLMethodReference >> compiledMethodIfPresent: aPresentBlock ifMissing: anErrorBlock [
-	"A reference names the place where the method's source is defined. Only a method the class (or metaclass) defines itself is present; an inherited method or a copy provided by a trait is missing, and the error names the method that defines it."
+	"A method reference names the place where the method's source is defined. Only a method the class (or metaclass) defines itself is present; an inherited method or a copy provided by a trait is missing, and the error names the method that defines it."
 
 	^ self
 		behaviorIfPresent: [ :aBehavior | 
@@ -160,39 +128,27 @@ GtLMethodReference >> gtDetailsFor: aView [
 		items: [ {
 			'Method class' -> self methodClassName.
 			'Method name' -> self methodName.
-			'Class side' -> self classSide.
-			'Signature' -> self methodSignature.
+			'Class side' -> self isClassSide.
+			'Signature' -> self signatureString.
 			'Exists in image' -> self existsInImage } ];
 		column: 'Property' text: [ :assoc | assoc key ] width: 250;
 		column: 'Value' text: [ :assoc | assoc value ];
 		send: [ :assoc | assoc value ]
 ]
 
-{ #category : #comparing }
-GtLMethodReference >> hash [
-	^ (self methodClassName hash bitXor: self methodName hash)
-		bitXor: self classSide hash
-]
-
 { #category : #initialization }
-GtLMethodReference >> initializeFromCompiledMethod: aMethod [ 
+GtLMethodReference >> initializeFromCompiledMethod: aMethod [
+	<gsCode: '	methodClassName := aMethod methodClass theNonMetaClass name asString.
+	methodName := aMethod selector asString.
+	classSide := aMethod methodClass isMeta'>
 	methodClassName := aMethod methodClass instanceSide name asString.
-	methodName := aMethod selector asString. 
+	methodName := aMethod selector asString.
 	classSide := aMethod methodClass isClassSide
 ]
 
-{ #category : #testing }
-GtLMethodReference >> isClassSide [ 
-	^ classSide 
-		ifNil: [ false ]
-		ifNotNil: [ :aValue | #(true 'true' 't') includes: aValue ]
-]
-
 { #category : #'llm views' }
-GtLMethodReference >> llmRawDataViewFor: aDataView [
-	<gtLlmDataView>
-	
-	^ aDataView magritteObject: [ self ]
+GtLMethodReference >> llmDataKey [
+	^ 'methodReference'
 ]
 
 { #category : #enumerating }
@@ -201,7 +157,7 @@ GtLMethodReference >> lookupCompiledMethodIfPresent: aPresentBlock ifMissing: an
 		behaviorIfPresent: [ :aBehavior | 
 			(aBehavior lookupSelector: self methodName asSymbol)
 				ifNil: [ anErrorBlock
-						value: (GtLMissingDomainObject new objectName: self methodSignature) ]
+						value: (GtLMissingDomainObject new objectName: self signatureString) ]
 				ifNotNil: [ :aMethod | aPresentBlock value: aMethod ] ]
 		ifMissing: anErrorBlock
 ]
@@ -215,46 +171,6 @@ GtLMethodReference >> methodClass [
 	^ targetClass
 ]
 
-{ #category : #accessing }
-GtLMethodReference >> methodClassName [
-	^ methodClassName
-]
-
-{ #category : #accessing }
-GtLMethodReference >> methodClassName: anObject [
-	methodClassName := anObject
-]
-
-{ #category : #descriptions }
-GtLMethodReference >> methodClassNameDescription [
-	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Class name';
-		accessor: #methodClassName;
-		comment: 'The name of the class or trait, without " class": classSide tells the side.';
-		beRequired
-]
-
-{ #category : #accessing }
-GtLMethodReference >> methodName [
-	^ methodName
-]
-
-{ #category : #accessing }
-GtLMethodReference >> methodName: anObject [
-	methodName := anObject
-]
-
-{ #category : #descriptions }
-GtLMethodReference >> methodNameDescription [
-	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Method name';
-		accessor: #methodName;
-		comment: 'The selector of the method, such as at:put:.';
-		beRequired
-]
-
 { #category : #enumerating }
 GtLMethodReference >> methodObjectIfMissing: anErrorBlock [
 	^ self
@@ -265,24 +181,15 @@ GtLMethodReference >> methodObjectIfMissing: anErrorBlock [
 		ifMissing: anErrorBlock
 ]
 
-{ #category : #printing }
-GtLMethodReference >> methodSignature [
-	^ '{1}{2}>>#{3}'
-			format: {
-				self methodClassName.
-				self isClassSide ifTrue: [ ' class' ] ifFalse: [ '' ].
-				self methodName}
-]
-
 { #category : #private }
 GtLMethodReference >> missingMethodDomainObjectFor: aMethod reportedAs: aMissingLocalMethodClass [
 	aMethod isConflict
 		ifTrue: [ ^ GtLMissingTraitConflictMethodDomainObject
-				methodReference: self
+				method: self
 				conflict: aMethod ].
 	aMethod isExplicitlyRequired
 		ifTrue: [ ^ self missingRequiredMethodDomainObjectFor: aMethod ].
-	^ aMissingLocalMethodClass methodReference: self definedBy: aMethod
+	^ aMissingLocalMethodClass method: self definedBy: aMethod
 ]
 
 { #category : #private }
@@ -296,7 +203,7 @@ GtLMethodReference >> missingMethodDomainObjectIn: aBehavior [
 				missingMethodDomainObjectFor: aBehavior >> aSelector
 				reportedAs: GtLMissingTraitMethodDomainObject ].
 	^ (aBehavior lookupSelector: aSelector)
-		ifNil: [ GtLMissingDomainObject new objectName: self methodSignature ]
+		ifNil: [ GtLMissingDomainObject new objectName: self signatureString ]
 		ifNotNil: [ :anInheritedMethod | 
 			self
 				missingMethodDomainObjectFor: anInheritedMethod
@@ -310,18 +217,10 @@ GtLMethodReference >> missingRequiredMethodDomainObjectFor: aRequirement [
 	^ (aRequirement methodClass superclass
 		ifNotNil: [ :aSuperclass | aSuperclass lookupSelector: aRequirement selector ])
 		ifNil: [ GtLMissingRequiredTraitMethodDomainObject
-				methodReference: self
+				method: self
 				definedBy: aRequirement ]
 		ifNotNil: [ :anInheritedMethod | 
 			self
 				missingMethodDomainObjectFor: anInheritedMethod
 				reportedAs: GtLMissingInheritedMethodDomainObject ]
-]
-
-{ #category : #printing }
-GtLMethodReference >> printOn: aStream [ 
-	super printOn: aStream.
-	
-	aStream parenthesize: [
-		aStream << self methodSignature]
 ]

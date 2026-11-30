@@ -42,6 +42,17 @@ GtMagriteJSONSchemaNEOJsonMapperVisitor >> addExtraMappingsForDescriptors: targe
 ]
 
 { #category : #accessing }
+GtMagriteJSONSchemaNEOJsonMapperVisitor >> addMappingDecodingStringsFor: aDescription [
+	neoJsonMapper
+		for: aDescription gtJsonSchemaTypeName
+		customDo: [ :mapping | 
+			mapping
+				reader: [ :jsonReader | aDescription decodeArgument: jsonReader parseValue ].
+			mapping
+				writer: [ :jsonWriter :object | self error: 'Writer should not be used!' ] ]
+]
+
+{ #category : #accessing }
 GtMagriteJSONSchemaNEOJsonMapperVisitor >> addMappingForArrayOfEntitiesFor: aDescription [ 
 	| itemName |
 	itemName := aDescription classes size > 1 
@@ -52,10 +63,10 @@ GtMagriteJSONSchemaNEOJsonMapperVisitor >> addMappingForArrayOfEntitiesFor: aDes
 		ifFalse: [ aDescription classes first ] .
 	
 	neoJsonMapper
-		for: aDescription gtJsonSchemaTypeName
+		for: (self listMappingNameFor: aDescription)
 		customDo: [ :mapping | 
 			mapping
-				listOfElementSchema: itemName.
+				reader: [ :jsonReader | self readListOf: itemName for: aDescription from: jsonReader ].
 			mapping
 				writer: [ :jsonWriter :object | 
 					self error: 'Writer should not be used!' ] ].
@@ -77,10 +88,10 @@ GtMagriteJSONSchemaNEOJsonMapperVisitor >> addMappingWithExplicitContainersFor: 
 		ifFalse: [ Error signal: 'Not Supported' ] .
 		
 	neoJsonMapper
-		for: aDescription gtJsonSchemaTypeName
+		for: (self listMappingNameFor: aDescription)
 		customDo: [ :mapping | 
 			mapping
-				listOfElementSchema: itemName.
+				reader: [ :jsonReader | self readListOf: itemName for: aDescription from: jsonReader ].
 			mapping
 				writer: [ :jsonWriter :object | 
 					self error: 'Writer should not be used!' ] ].
@@ -97,7 +108,9 @@ GtMagriteJSONSchemaNEOJsonMapperVisitor >> addMappingWithExplicitContainersFor: 
 						detect: [ :aDomainClass | 
 							aDomainClass jsonSchemaLabel = key ]
 						ifFound: [ :aDomainClass |
-							value := jsonReader nextAs: aDomainClass. ]
+							value := GtLStringEncodedArgumentsError
+								prefixing: {key}
+								during: [ jsonReader nextAs: aDomainClass ] ]
 						ifNone: [ Error signal: 'Schema not found: ', key ].
 					result add: value ].
 					self 
@@ -132,8 +145,58 @@ GtMagriteJSONSchemaNEOJsonMapperVisitor >> addMappingsForClasses: aCollectionOfC
 ]
 
 { #category : #accessing }
+GtMagriteJSONSchemaNEOJsonMapperVisitor >> listMappingNameFor: aDescription [
+	"One mapping per list property, named with its accessor, so that the reader puts the right property name in front of the locations of an arguments error"
+
+	^ (aDescription gtJsonSchemaTypeName asString , ' '
+		, aDescription accessor readSelector asString) asSymbol
+]
+
+{ #category : #accessing }
 GtMagriteJSONSchemaNEOJsonMapperVisitor >> neoJsonMapper: aNeoJsonMapper [ 
 	neoJsonMapper := aNeoJsonMapper 
+]
+
+{ #category : #accessing }
+GtMagriteJSONSchemaNEOJsonMapperVisitor >> readListOf: anItemName for: aDescription from: aJsonReader [
+	"Read all the entries. An arguments error of an entry gets the argument name and the 0-based index in front of its locations and is passed on: GtLStringEncodedArgumentsError class>>#signalProblemsDuring: collects it and resumes it, so that the other entries are read too"
+
+	| anIndex |
+	anIndex := 0.
+	^ aJsonReader listClass
+		streamContents: [ :aStream | 
+			aJsonReader
+				parseListDo: [ aStream
+						nextPut: (GtLStringEncodedArgumentsError
+								prefixing: {aDescription accessor readSelector asString.
+										anIndex}
+								during: [ aJsonReader nextAs: anItemName ]).
+					anIndex := anIndex + 1 ] ]
+]
+
+{ #category : #accessing }
+GtMagriteJSONSchemaNEOJsonMapperVisitor >> valueSchemaFor: aDescription [
+	"The NeoJSON mapping that reads the value of aDescription in its container. A to-one relation and a list of objects get their own mapping, named with the accessor, that puts the relation name in front of the locations of an arguments error of the nested objects"
+
+	| aSchema aName |
+	((aDescription isKindOf: MAToManyRelationDescription)
+		and: [ (aDescription isKindOf: MAToManyScalarRelationDescription) not ])
+		ifTrue: [ ^ self listMappingNameFor: aDescription ].
+	aSchema := aDescription gtJsonSchemaTypeName.
+	(aDescription isKindOf: MAToOneRelationDescription) ifFalse: [ ^ aSchema ].
+	aName := ('ToOne ' , aSchema asString , ' ' , aDescription accessor readSelector asString)
+			asSymbol.
+	neoJsonMapper
+		for: aName
+		customDo: [ :mapping | 
+			mapping
+				reader: [ :jsonReader | 
+					GtLStringEncodedArgumentsError
+						prefixing: {aDescription accessor readSelector asString}
+						during: [ jsonReader nextAs: aSchema ] ].
+			mapping
+				writer: [ :jsonWriter :object | self error: 'Writer should not be used!' ] ].
+	^ aName
 ]
 
 { #category : #'visiting-description' }
@@ -144,11 +207,21 @@ GtMagriteJSONSchemaNEOJsonMapperVisitor >> visitPriorityContainer: aContainer [
 		do: [ :mapping | 
 			aContainer children do: [ :aDescriptor |
 				(mapping mapAccessor: aDescriptor accessor readSelector) 
-					valueSchema: aDescriptor gtJsonSchemaTypeName  ] ].
+					valueSchema: (self valueSchemaFor: aDescriptor) ] ].
 			
 	aContainer children
 		do: [ :aDescription | 
 			aDescription acceptMagritte: self ].
+]
+
+{ #category : #'visiting-description' }
+GtMagriteJSONSchemaNEOJsonMapperVisitor >> visitStringEncodedValueDescription: aDescription [
+	self addMappingDecodingStringsFor: aDescription
+]
+
+{ #category : #'visiting-description' }
+GtMagriteJSONSchemaNEOJsonMapperVisitor >> visitStringEncodedValuesDescription: aDescription [
+	self addMappingDecodingStringsFor: aDescription
 ]
 
 { #category : #'visiting-description' }

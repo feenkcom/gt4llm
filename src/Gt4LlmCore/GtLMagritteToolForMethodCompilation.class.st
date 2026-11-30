@@ -23,11 +23,10 @@ GtLMagritteToolForMethodCompilation >> compileMethodFromRequest: request [
  classDescription := GtLClassDefinitionDescription fromClass: targetClass.
  [
  selector := behavior extractSelector: source.
- reference := GtLMethodReference new
- methodClassName: targetClass name asString;
- methodName: selector asString;
- classSide: request isClassSide;
- yourself.
+ reference := GtLMethodReference
+ className: targetClass name asString
+ selector: selector asString
+ classSide: request isClassSide.
  oldMethod := (behavior includesSelector: selector environmentId: 0)
  ifTrue: [ GtLMethodWithSource new
  methodReference: reference;
@@ -106,7 +105,7 @@ A method provided by a trait is defined in the trait: compile it in the trait to
 Arguments:
 - methodRequest: object with methodClassName, sourceCode, classSide and protocol
 
-Provide a protocol for a new method, including one that overrides an inherited or trait-provided method; without one the new method is not compiled. Omit the protocol when modifying an existing method: the method keeps its current protocol. Do not guess a protocol for an existing method; changing the protocol of an extension method (a protocol starting with ''*'') moves it to a different package.
+Provide a protocol for a new method, including one that overrides an inherited method or a method provided by a trait; without one the new method is not compiled. Omit the protocol when modifying an existing method: the method keeps its current protocol. Do not guess a protocol for an existing method; changing the protocol of an extension method (a protocol starting with ''*'') moves it to a different package.
 
 Example JSON arguments (modifying an existing method):
 {
@@ -129,8 +128,8 @@ Example JSON arguments (new method):
 
 Example JSON response:
 {
-  "status": "compiled",
-  "targetMethodReference": {"methodClassName": "MyClass", "methodName": "myMethod", "classSide": false}
+  "methodReference": "MyClass>>#myMethod",
+  "status": "compiled"
 }'
 ]
 

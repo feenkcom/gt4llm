@@ -108,8 +108,8 @@ GtLToolForLepiterSnippetsRemoveExamples >> missingSnippetPageUid [
 	self
 		assertMissingRequiredProperties: targetObject
 		withPropertyNames: #('pageUid')
-		path: #('snippets' 1)
-		errorMessage: '@[snippets/1] required properties missing [pageUid]'.
+		path: #('snippets' 0)
+		errorMessage: '@[snippets/0] required properties missing [pageUid]'.
 
 	^ call
 ]
@@ -129,8 +129,8 @@ GtLToolForLepiterSnippetsRemoveExamples >> missingSnippetUid [
 	self
 		assertMissingRequiredProperties: targetObject
 		withPropertyNames: #('snippetUid')
-		path: #('snippets' 1)
-		errorMessage: '@[snippets/1] required properties missing [snippetUid]'.
+		path: #('snippets' 0)
+		errorMessage: '@[snippets/0] required properties missing [snippetUid]'.
 
 	^ call
 ]

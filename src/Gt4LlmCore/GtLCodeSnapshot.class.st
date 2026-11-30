@@ -77,9 +77,9 @@ GtLCodeSnapshot >> gtEntriesFor: aView [
 		priority: 10;
 		items: [ (classes associations sorted: [ :a :b | a key <= b key ])
 				, (methods associations
-						sorted: [ :a :b | a key methodSignature <= b key methodSignature ]) ];
+						sorted: [ :a :b | a key signatureString <= b key signatureString ]) ];
 		column: 'Entity'
-			text: [ :each | each key isString ifTrue: [ each key ] ifFalse: [ each key methodSignature ] ];
+			text: [ :each | each key isString ifTrue: [ each key ] ifFalse: [ each key signatureString ] ];
 		column: 'State'
 			text: [ :each | each value ifNil: [ 'absent' ] ifNotNil: [ 'present' ] ]
 			width: 80;

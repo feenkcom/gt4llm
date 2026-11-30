@@ -129,6 +129,25 @@ GtLMagritteToolForMethodRenameExamples >> previewRenameMethod [
 ]
 
 { #category : #examples }
+GtLMagritteToolForMethodRenameExamples >> refuseInvalidReference [
+	"A methodToRename that does not parse answers the arguments error; nothing is renamed"
+
+	<gtExample>
+	| call |
+	call := self
+			performRenameWith: (Dictionary new
+					at: 'methodToRename' put: 'Collection>>#inject:into';
+					at: 'newMethodName' put: 'fold:into:';
+					yourself).
+	self
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[methodToRename] "Collection>>#inject:into" is not a method reference: inject:into is not a valid selector. Expected: '
+				, self expectedMethodReferenceForm.
+	self assert: (Collection includesSelector: #inject:into:).
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForMethodRenameExamples >> refuseRenameToSelectorOfSubclass [
 	"The subclass already defines the new selector: the renamed method of the root would be overridden by it. Nothing is renamed"
 
@@ -164,9 +183,7 @@ GtLMagritteToolForMethodRenameExamples >> removeFixtures [
 { #category : #private }
 GtLMagritteToolForMethodRenameExamples >> renameArguments [
 	^ Dictionary new
-		at: 'methodClassName' put: self rootClass name asString;
-		at: 'classSide' put: false;
-		at: 'methodNameToRename' put: self oldSelector;
+		at: 'methodToRename' put: self rootClass name asString , '>>#' , self oldSelector;
 		at: 'newMethodName' put: self newSelector;
 		yourself
 ]

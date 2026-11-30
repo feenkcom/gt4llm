@@ -145,12 +145,8 @@ GtLToolCallsSummarizerExamplesBase >> performMethodCompilationFor: aClass select
 { #category : #utilities }
 GtLToolCallsSummarizerExamplesBase >> performMethodRemovalFor: aClass selector: aSelector [
 	^ self performTool: GtLMagritteToolForMethodRemoval new withArguments: (Dictionary new
-		at: 'methodDescriptor' put: (Dictionary new
-			at: 'methodClassName' put: aClass name;
-			at: 'methodName' put: aSelector asString;
-			at: 'classSide' put: false;
-			yourself);
-		yourself)
+		at: 'methodReference' put: aClass name , '>>#' , aSelector;
+			yourself)
 ]
 
 { #category : #'utilities - refactorings' }
@@ -217,9 +213,7 @@ GtLToolCallsSummarizerExamplesBase >> pushUpMethodTransformationOf: aSelector fr
 	^ Dictionary new
 		at: 'PushUpMethod'
 			put: (Dictionary new
-					at: 'methodClassName' put: aClass name asString;
-					at: 'classSide' put: false;
-					at: 'methodNameToPushUp' put: aSelector asString;
+					at: 'methodToPushUp' put: aClass name , '>>#' , aSelector;
 					at: 'targetClassName' put: aSuperclass name asString;
 					yourself);
 		yourself
@@ -230,9 +224,7 @@ GtLToolCallsSummarizerExamplesBase >> removeMethodTransformationOf: aSelector in
 	^ Dictionary new
 		at: 'RemoveMethod'
 			put: (Dictionary new
-					at: 'methodClassName' put: aClass name asString;
-					at: 'classSide' put: false;
-					at: 'methodNameToRemove' put: aSelector asString;
+					at: 'methodToRemove' put: aClass name , '>>#' , aSelector;
 					yourself);
 		yourself
 ]

@@ -122,7 +122,7 @@ GtLToolForPreviewRefactoringExamples >> previewAddMethod [
 
 { #category : #examples }
 GtLToolForPreviewRefactoringExamples >> previewClassSideMethods [
-	"classSide names the class side of methodClassName, as in the method tools"
+	"classSide names the class side of methodClassName, as in the method tools; a method reference names its side"
 
 	<gtExample>
 	| call preview |
@@ -139,9 +139,7 @@ GtLToolForPreviewRefactoringExamples >> previewClassSideMethods [
 					Dictionary new
 						at: 'RemoveMethod'
 							put: (Dictionary new
-									at: 'methodClassName' put: 'GtLMcpServer';
-									at: 'classSide' put: true;
-									at: 'methodNameToRemove' put: 'current';
+									at: 'methodToRemove' put: 'GtLMcpServer class>>#current';
 									yourself);
 						yourself}.
 	preview := self modelOf: call.
@@ -234,7 +232,7 @@ GtLToolForPreviewRefactoringExamples >> previewRemovalOfInheritedMethod [
 	self
 		assertProblem: (self modelOf: call)
 		withErrorMessage: 'Invalid transformations: GtLToolForPreviewRefactoringExamples>>#printString is not defined in its own class: it is inherited. Its source is '
-				, definingReference methodSignature.
+				, definingReference signatureString.
 	^ call
 ]
 
@@ -267,7 +265,7 @@ GtLToolForPreviewRefactoringExamples >> previewRemovalOfTraitProvidedMethod [
 
 { #category : #examples }
 GtLToolForPreviewRefactoringExamples >> previewRemovalWithoutClassName [
-	"The class name is a required field of the transformation: the JSON schema refuses the transformation without it"
+	"The method reference names the class: a selector alone is not a method reference, and the error names the transformation and its field"
 
 	<gtExample>
 	| call |
@@ -275,13 +273,13 @@ GtLToolForPreviewRefactoringExamples >> previewRemovalWithoutClassName [
 			previewTransformations: {Dictionary new
 						at: 'RemoveMethod'
 							put: (Dictionary new
-									at: 'methodNameToRemove' put: 'printString';
+									at: 'methodToRemove' put: 'printString';
 									yourself);
 						yourself}.
 	self
-		assertJSONSchemaValidationError: (self modelOf: call)
-		withPath: #('transformations' 1)
-		errorMessage: '@[transformations/1] anyOf expected'.
+		assertArgumentsError: (self modelOf: call)
+		errorMessage: '@[transformations/0/RemoveMethod/methodToRemove] "printString" is not a method reference: >> is missing. Expected: '
+				, self expectedMethodReferenceForm.
 	^ call
 ]
 
@@ -470,8 +468,8 @@ GtLToolForPreviewRefactoringExamples >> previewWithUnknownTransformation [
 			inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new).
 	self
 		assertJSONSchemaValidationError: (self modelOf: call)
-		withPath: #('transformations' 1)
-		errorMessage: '@[transformations/1] anyOf expected'.
+		withPath: #('transformations' 0)
+		errorMessage: '@[transformations/0] anyOf expected'.
 	^ call
 ]
 
@@ -505,9 +503,7 @@ GtLToolForPreviewRefactoringExamples >> pushUpMethod: aSelectorString from: aCla
 	^ Dictionary new
 		at: 'PushUpMethod'
 			put: (Dictionary new
-					at: 'methodClassName' put: aClassName;
-					at: 'classSide' put: false;
-					at: 'methodNameToPushUp' put: aSelectorString;
+					at: 'methodToPushUp' put: aClassName , '>>#' , aSelectorString;
 					at: 'targetClassName' put: aTargetClassName;
 					yourself);
 		yourself
@@ -581,9 +577,7 @@ GtLToolForPreviewRefactoringExamples >> removeMethod: aSelectorString from: aCla
 	^ Dictionary new
 		at: 'RemoveMethod'
 			put: (Dictionary new
-					at: 'methodClassName' put: aClassName;
-					at: 'classSide' put: false;
-					at: 'methodNameToRemove' put: aSelectorString;
+					at: 'methodToRemove' put: aClassName , '>>#' , aSelectorString;
 					yourself);
 		yourself
 ]

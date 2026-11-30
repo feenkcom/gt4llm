@@ -59,18 +59,10 @@ GtLMethodsWithSourceExamples >> methodsWithSourceObjectFromCompiledMethodsDataVi
 	jsonData := dataBlock compositeJsonData.
 	self assert: (jsonData at: 'methods') size equals: 2.
 	
-	methodRefOne := NeoJSONObject new
-		at: 'methodName' put: 'fromCompiledMethod:';
-		at: 'methodClassName' put: 'GtLMethodReference';
-		at: 'classSide' put: true;
-		yourself.
+	methodRefOne := 'GtLMethodReference class>>#fromCompiledMethod:'.
 	self assert: ((jsonData at: 'methods') first at: 'methodReference') equals: methodRefOne.
 	
-	methodRefTwo := NeoJSONObject new
-		at: 'methodName' put: 'methods:';
-		at: 'methodClassName' put: 'GtLMethodsWithSource';
-		at: 'classSide' put: false;
-		yourself.
+	methodRefTwo := 'GtLMethodsWithSource>>#methods:'.
 	self assert: ((jsonData at: 'methods') second at: 'methodReference') equals: methodRefTwo.
 	
 	^ dataBlock
@@ -83,12 +75,12 @@ GtLMethodsWithSourceExamples >> methodsWithSourceObjectWithMissingEntries [
 	missingObject := GtLMissingDomainObject new
 		objectName: 'MissingMethod'.
 	missingArgument := GtLMissingArgumentDomainObject new
-		arguments: (Dictionary new at: 'methodDescriptors' put: #(); yourself);
-		missingArgument: 'methodDescriptors'.
+		arguments: (Dictionary new at: 'methodReferences' put: #(); yourself);
+		missingArgument: 'methodReferences'.
 	methodObjects := {
-		GtLMethodWithSource fromCompiledMethod: (GtLMethodsWithSource>>#methods:).
+		GtLMethodWithSource fromCompiledMethod: GtLMethodsWithSource>>#methods:.
 		missingObject.
-		missingArgument.
+		missingArgument
 	}.
 	methodsWithSourceObject := GtLMethodsWithSource new
 		methods: methodObjects.
@@ -110,7 +102,7 @@ GtLMethodsWithSourceExamples >> methodsWithSourceObjectWithMissingEntries [
 		equals: 'MissingMethod is not found'.
 	self
 		assert: missingArgument messageText
-		equals: 'Missing argument called methodDescriptors'.
+		equals: 'Missing argument called methodReferences'.
 
 	^ methodsWithSourceObject
 ]
@@ -130,14 +122,10 @@ GtLMethodsWithSourceExamples >> methodsWithSourceObjectWithMissingEntriesDataVie
 	jsonData := dataBlock compositeJsonData.
 	self assert: (jsonData at: 'methods') size equals: 3.
 	
-	methodRef := NeoJSONObject new
-		at: 'methodName' put: 'methods:';
-		at: 'methodClassName' put: 'GtLMethodsWithSource';
-		at: 'classSide' put: false;
-		yourself.
+	methodRef := 'GtLMethodsWithSource>>#methods:'.
 	self assert: ((jsonData at: 'methods') first at: 'methodReference') equals: methodRef.
 	self assert: ((jsonData at: 'methods') second at: 'missingObjectName') equals: 'MissingMethod'.
-	self assert: ((jsonData at: 'methods') third at: 'missingArgument') equals: 'methodDescriptors'.
+	self assert: ((jsonData at: 'methods') third at: 'missingArgument') equals: 'methodReferences'.
 	
 	^ dataBlock
 ]

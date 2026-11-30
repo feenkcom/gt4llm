@@ -17,111 +17,50 @@ GtLToolForExampleClassesRun >> classNamesDescription [
 
 { #category : #'llm-generated' }
 GtLToolForExampleClassesRun >> description [
-	^ 'Execute multiple gtExample methods gathered from one or more classes and report the aggregated results. The argument `classNames` is mandatory and it must be a non empty array of space separated strings holding class names.
+	^ 'Execute the gtExample methods of one or more classes and report the aggregated results. classNames is mandatory: an array of class names, one per string, without " class". The examples of a class include its class-side examples, the ones it inherits and the ones provided by a trait. A trait in classNames is not run, as its examples run in the classes that use it: each of its examples has the status error and, in errorDetails, the errorMessage that exampleMethodRun answers.
 
-Examples:
-- To run just one class, provide an array with one value as the `classNames` value:
-```
-"classNames": "SomeClassWithExamples"
-```
+It returns the counts total, successes, failures, errors and skips, the notFound class names, and details, with one entry per example:
+- exampleReference: the example reference, in the form exampleMethodRun reads, of the class that ran the example, or of the trait for an example of a trait.
+- definingMethodReference: when that class inherits the example method or the method is provided by a trait, the method that holds its source, to read with getCodeOfMethods; absent otherwise.
+- status: success, failure, error or skipped.
+- objectId: the id of the result, when the example ran; null for a skipped example, absent for an example of a trait.
+- errorDetails, for a failure or an error: errorMessage and, when the example ran, errorClass.
 
-- running multiple classes:
-```
-"classNames": "SomeClassWithExamples SomeOtherClassWithExamples"]
-```'
+Example JSON arguments:
+{"classNames": ["GtLPdfFileExamples", "GtLMethodReferenceExamples"]}
+
+Example JSON response:
+{"total": 2, "skips": 0, "notFound": [], "details": [{"exampleReference": "GtLPdfFileExamples>>#ensureTempDirectory", "definingMethodReference": "GtLFileReferenceExamples>>#ensureTempDirectory", "status": "success", "objectId": "abc123"}, {"exampleReference": "GtLMethodReferenceExamples>>#differentMethodReferences", "status": "failure", "objectId": "abc124", "errorDetails": {"errorMessage": "Assertion failed", "errorClass": "AssertionFailure"}}], "failures": 1, "errors": 0, "successes": 1}'
 ]
 
 { #category : #'as yet unclassified' }
-GtLToolForExampleClassesRun >> extractExamplesFromClassesFrom: classNames in: examplesSet reportingNotFoundIn: notFound [
+GtLToolForExampleClassesRun >> extractExamplesFromClassesFrom: classNames in: anExamplesByReference reportingNotFoundIn: notFound [
+	"Each example once, by its example reference, also when its class is listed twice"
+
 	<gsCode: '	classNames do: [ :className |
 		| targetClass factory |
 		targetClass := GsSession currentSession objectNamed: className asString asSymbol.
 		(targetClass notNil and: [ targetClass isBehavior ])
 			ifTrue: [
 				factory := GtExampleFactory new sourceClass: targetClass.
-				factory gtExamplesAllContained do: [ :example | examplesSet add: example ] ]
+				factory gtExamplesAllContained do: [ :example |
+					anExamplesByReference
+						at: (GtLExampleReference fromExample: example)
+						ifAbsentPut: [ example ] ] ]
 			ifFalse: [ notFound add: className asString ] ]'>
 	classNames
 		do: [ :className | 
-			Smalltalk globals
-				at: className asString asSymbol
-				ifPresent: [ :class | 
-					| factory |
-					factory := GtExampleFactory new.
-					factory sourceClass: class.
-					factory gtExamplesAllContained do: [ :example | examplesSet add: example ] ]
-				ifAbsent: [ notFound add: className asString ] ]
-]
-
-{ #category : #'as yet unclassified' }
-GtLToolForExampleClassesRun >> extractExamplesFromMethodsFrom: arguments in: examplesSet reportingNotFoundIn: notFound [
-	| methodSpecs |
-	methodSpecs := (arguments at: 'methods' ifAbsent: [ #() ]) asArray.
-	methodSpecs
-		do: [ :spec | 
-			| className methodName classSide class symbolName targetClass method example |
-			(spec respondsTo: #at:)
-				ifFalse: [ notFound
-						add: (Dictionary
-								newFrom: {'type' -> 'method'.
-										'reason' -> 'Invalid method specification'.
-										'spec' -> spec printString}) ].
-			className := spec
-					at: 'className'
-					ifAbsent: [ notFound
-							add: (Dictionary
-									newFrom: {'type' -> 'method'.
-											'reason' -> 'Missing className in method specification'.
-											'spec' -> spec printString}) ].
-			methodName := spec
-					at: 'methodName'
-					ifAbsent: [ notFound
-							add: (Dictionary
-									newFrom: {'type' -> 'method'.
-											'className' -> className asString.
-											'reason' -> 'Missing methodName in method specification'}).
-						nil ].
-			classSide := spec at: 'classSide' ifAbsent: [ false ].
-			symbolName := className asString asSymbol.
-			class := Smalltalk globals
-					at: symbolName
-					ifAbsent: [ notFound
-							add: (Dictionary
-									newFrom: {'type' -> 'method'.
-											'className' -> className asString.
-											'methodName' -> methodName asString.
-											'reason' -> 'Class not found'}).
-						nil ].
-			class
-				ifNotNil: [ targetClass := (classSide = true or: [ classSide asString = 'true' ])
-							ifTrue: [ class class ]
-							ifFalse: [ class ].
-					method := targetClass
-							compiledMethodAt: methodName asString asSymbol
-							ifAbsent: [ notFound
-									add: (Dictionary
-											newFrom: {'type' -> 'method'.
-													'className' -> className asString.
-													'methodName' -> methodName asString.
-													'reason' -> 'Method not found'}).
-								nil ].
-					method
-						ifNotNil: [ (method pragmas anySatisfy: [ :pragma | pragma selector = #gtExample ])
-								ifFalse: [ notFound
-										add: (Dictionary
-												newFrom: {'type' -> 'method'.
-														'className' -> className asString.
-														'methodName' -> methodName asString.
-														'reason' -> 'Method is not an example'}) ].
-							example := method gtExample.
-							example
-								ifNil: [ notFound
-										add: (Dictionary
-												newFrom: {'type' -> 'method'.
-														'className' -> className asString.
-														'methodName' -> methodName asString.
-														'reason' -> 'Could not build example'}) ].
-							examplesSet add: example ] ] ]
+			| aGlobal |
+			aGlobal := Smalltalk globals at: className asString asSymbol ifAbsent: [ nil ].
+			(aGlobal notNil and: [ aGlobal isBehavior ])
+				ifTrue: [ (GtExampleFactory new
+						sourceClass: aGlobal;
+						gtExamplesAllContained)
+						do: [ :example | 
+							anExamplesByReference
+								at: (GtLExampleReference fromExample: example)
+								ifAbsentPut: [ example ] ] ]
+				ifFalse: [ notFound add: className asString ] ]
 ]
 
 { #category : #'as yet unclassified' }
@@ -154,7 +93,7 @@ GtLToolForExampleClassesRun >> privatePerformToolCall: aToolCall inContext: anEx
 	arguments := aToolCall arguments ifNil: [ Dictionary new ].
 	classNames := arguments at: 'classNames'.
 
-	examples := IdentitySet new.
+	examples := Dictionary new.
 	notFound := OrderedCollection new.
 	self
 		extractExamplesFromClassesFrom: classNames
@@ -162,20 +101,24 @@ GtLToolForExampleClassesRun >> privatePerformToolCall: aToolCall inContext: anEx
 		reportingNotFoundIn: notFound.
 	details := OrderedCollection new.
 	examples
-		do: [ :example | 
-			[ | detail exampleWithResult objectId |
-			exampleWithResult := example asExampleWithResult.
-			exampleWithResult hasNoTestPragma
-				ifFalse: [ exampleWithResult run.
-					objectId := anExecutionContext objectStorage
-							ifNotNil: [ :aStorage | 
-								aStorage
-									addNewObject: exampleWithResult returnValue
-									reason: (GtLStoredObjectExampleMethodReason toolCall: aToolCall) ] ].
-			detail := GtLExampleWithResultStatus new
-					exampleWithResult: exampleWithResult;
-					objectId: objectId.
-			details add: detail ] on: Error do: [ :ex | ex return: nil ] ].
+		keysAndValuesDo: [ :aReference :example | 
+			(GtLExampleReference isExampleOfTrait: example)
+				ifTrue: [ details add: (GtLExampleOfTraitStatus example: example) ]
+				ifFalse: [ [ | detail exampleWithResult objectId |
+					exampleWithResult := example asExampleWithResult.
+					exampleWithResult hasNoTestPragma
+						ifFalse: [ exampleWithResult run.
+							objectId := anExecutionContext objectStorage
+									ifNotNil: [ :aStorage | 
+										aStorage
+											addNewObject: exampleWithResult returnValue
+											reason: (GtLStoredObjectExampleMethodReason
+													toolCall: aToolCall
+													exampleReference: aReference) ] ].
+					detail := GtLExampleWithResultStatus new
+							exampleWithResult: exampleWithResult;
+							objectId: objectId.
+					details add: detail ] on: Error do: [ :ex | ex return: nil ] ] ].
 
 	^ GtLExampleWithResultStatuses new
 		exampleWithStatuses: details asArray;

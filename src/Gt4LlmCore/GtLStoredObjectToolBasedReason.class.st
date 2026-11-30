@@ -15,6 +15,24 @@ GtLStoredObjectToolBasedReason class >> toolCall: aToolCall [
 	^ self new toolCall: aToolCall; yourself
 ]
 
+{ #category : #printing }
+GtLStoredObjectToolBasedReason >> asReasonString [
+	"The tool and its arguments, for a tool without a reason of its own"
+
+	| aStream anArguments |
+	aStream := WriteStream on: String new.
+	aStream nextPutAll: (self toolCall name ifNil: [ self toolCall tool name ]) asString.
+	anArguments := self toolCall arguments.
+	(anArguments keys asSortedCollection: [ :a :b | a asString <= b asString ])
+		do: [ :aKey | 
+			aStream
+				space;
+				nextPutAll: aKey asString;
+				nextPut: $=;
+				nextPutAll: (anArguments at: aKey) asString ].
+	^ aStream contents
+]
+
 { #category : #provenance }
 GtLStoredObjectToolBasedReason >> provenanceBindings [
 	^ #()

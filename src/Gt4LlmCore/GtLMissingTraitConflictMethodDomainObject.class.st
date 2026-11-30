@@ -1,5 +1,5 @@
 "
-I am an error result for a method that several traits define, so that the requested class gets an unresolved conflict instead of a method. #conflictingMethodReferences names the conflicting methods of the traits. When the traits do not conflict in the requested class itself but in a superclass or in a used trait composed of other traits, #conflictLocationReference names the method there.
+I am an error result for a method that several traits define, so that the requested class gets an unresolved conflict instead of a method. #conflictingMethodReferences names the conflicting methods of the traits. When the traits do not conflict in the requested class itself but in a superclass or in a used trait composed of other traits, #conflictLocationReference names the method there; otherwise it is nil (null in JSON).
 "
 Class {
 	#name : #GtLMissingTraitConflictMethodDomainObject,
@@ -13,8 +13,11 @@ Class {
 
 { #category : #private }
 GtLMissingTraitConflictMethodDomainObject class >> compositionElementsOf: aTraitComposition [
+	"A sequence can hold sequences, such as the one that traits: {T1 + T2} makes"
+
 	^ (aTraitComposition isKindOf: TaSequence)
-		ifTrue: [ aTraitComposition members ]
+		ifTrue: [ aTraitComposition members
+				flatCollect: [ :each | self compositionElementsOf: each ] ]
 		ifFalse: [ {aTraitComposition} ]
 ]
 
@@ -38,7 +41,7 @@ GtLMissingTraitConflictMethodDomainObject class >> conflictingMethodsOf: aSelect
 ]
 
 { #category : #'instance creation' }
-GtLMissingTraitConflictMethodDomainObject class >> methodReference: aMethodReference conflict: aConflict [
+GtLMissingTraitConflictMethodDomainObject class >> method: aMethodReference conflict: aConflict [
 	| aLocation aConflictingReferences |
 	aLocation := self conflictLocationOf: aConflict.
 	aConflictingReferences := ((self
@@ -48,7 +51,7 @@ GtLMissingTraitConflictMethodDomainObject class >> methodReference: aMethodRefer
 			asOrderedCollection.
 	aConflictingReferences removeDuplicates.
 	^ self new
-		objectName: aMethodReference methodSignature;
+		objectName: aMethodReference signatureString;
 		conflictingMethodReferences: aConflictingReferences asArray;
 		conflictLocationReference: (aLocation methodClass == aMethodReference methodClass
 				ifTrue: [ nil ]
@@ -79,10 +82,11 @@ GtLMissingTraitConflictMethodDomainObject >> conflictLocationReference: aMethodR
 { #category : #descriptions }
 GtLMissingTraitConflictMethodDomainObject >> conflictLocationReferenceDescription [
 	<magritteDescription>
-	^ MAToOneRelationDescription new
+	^ GtLStringEncodedValueDescription new
 		label: 'Where the traits conflict';
 		accessor: #conflictLocationReference;
-		classes: {GtLMethodReference}
+		valueClass: GtLMethodReference;
+		comment: 'The method where the traits conflict, or null when they conflict in the requested class itself.'
 ]
 
 { #category : #accessing }
@@ -98,26 +102,26 @@ GtLMissingTraitConflictMethodDomainObject >> conflictingMethodReferences: aColle
 { #category : #descriptions }
 GtLMissingTraitConflictMethodDomainObject >> conflictingMethodReferencesDescription [
 	<magritteDescription>
-	^ MAToManyRelationDescription new
+	^ GtLStringEncodedValuesDescription new
 		label: 'Conflicting method references';
 		accessor: #conflictingMethodReferences;
-		classes: {GtLMethodReference};
+		valueClass: GtLMethodReference;
 		beRequired
 ]
 
 { #category : #accessing }
 GtLMissingTraitConflictMethodDomainObject >> defaultErrorMessage [
-	| conflictingSignatures |
+	| conflictingReferences |
 	conflictingMethodReferences isEmptyOrNil
 		ifTrue: [ ^ super defaultErrorMessage ].
-	conflictingSignatures := ', '
-			join: (conflictingMethodReferences collect: [ :each | each methodSignature ]).
+	conflictingReferences := ', '
+			join: (conflictingMethodReferences collect: [ :each | each signatureString ]).
 	conflictLocationReference
 		ifNotNil: [ ^ '{1} is not defined in its own class: it comes from {2}, where several traits conflict ({3}). Define it in the class, or resolve the conflict at {2}.'
 				format: {self missingObjectName.
-						conflictLocationReference methodSignature.
-						conflictingSignatures} ].
+						conflictLocationReference signatureString.
+						conflictingReferences} ].
 	^ '{1} is not defined in its own class: it is provided by several traits that conflict ({2}). Define it in the class, or exclude it from all but one of the traits.'
 		format: {self missingObjectName.
-				conflictingSignatures}
+				conflictingReferences}
 ]

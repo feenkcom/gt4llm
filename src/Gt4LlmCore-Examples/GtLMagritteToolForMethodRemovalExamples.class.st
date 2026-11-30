@@ -43,10 +43,8 @@ GtLMagritteToolForMethodRemovalExamples >> removeClassSideMethod [
 	class class compile: 'temporaryClassMethod ^ 21'.
 	call := self
 			executeTool: GtLMagritteToolForMethodRemoval new
-			withArguments: {'methodDescriptor'
-						-> {'methodClassName' -> class name asString.
-								'methodName' -> methodSelector asString.
-								'classSide' -> true} asDictionary} asDictionary.
+			withArguments: {'methodReference'
+						-> (class name asString , ' class>>#' , methodSelector asString)} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLMethodRemovalResult).
 	self assert: targetObject status equals: 'removed'.
@@ -171,11 +169,7 @@ GtLMagritteToolForMethodRemovalExamples >> removeInstanceMethod [
 		call := self
 			executeTool: GtLMagritteToolForMethodRemoval new
 			withArguments: {
-				'methodDescriptor' -> {
-					'methodClassName' -> class name asString.
-					'methodName' -> methodSelector asString.
-					'classSide' -> false
-				} asDictionary
+				'methodReference' -> (class name asString , '>>#' , methodSelector asString)
 			} asDictionary.
 		targetObject := call result targetObject.
 		self assert: (targetObject isKindOf: GtLMethodRemovalResult).
@@ -192,20 +186,15 @@ GtLMagritteToolForMethodRemovalExamples >> removeInstanceMethodDataViewSerializa
 	"A removal result names the removed method, so that each result can be matched to its request"
 
 	<gtExample>
-	| dataBlock jsonData removedReference |
+	| dataBlock jsonData |
 	dataBlock := (self removeInstanceMethod result targetObject
 			llmDataViewsFor: GtLDataView new) serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 	jsonData := dataBlock compositeJsonData.
 	self assert: (jsonData at: 'status') equals: 'removed'.
-	removedReference := jsonData at: 'targetMethodReference'.
 	self
-		assert: (removedReference at: 'methodClassName')
-		equals: self subjectClassName asString.
-	self
-		assert: (removedReference at: 'methodName')
-		equals: 'temporaryInstanceMethod'.
-	self assert: (removedReference at: 'classSide') equals: false.
+		assert: (jsonData at: 'methodReference')
+		equals: self subjectClassName asString , '>>#temporaryInstanceMethod'.
 	^ dataBlock
 ]
 
@@ -243,11 +232,7 @@ GtLMagritteToolForMethodRemovalExamples >> removeMethodFromUnknownClass [
 	call := self
 		executeTool: GtLMagritteToolForMethodRemoval new
 		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'NonExistingClassName42'.
-				'methodName' -> 'someMethod'.
-				'classSide' -> false
-			} asDictionary
+			'methodReference' -> 'NonExistingClassName42>>#someMethod'
 		} asDictionary.
 	self 
 		assertMissingObject: call result targetObject 
@@ -265,9 +250,9 @@ GtLMagritteToolForMethodRemovalExamples >> removeMethodMissingArgument [
 		withArguments: Dictionary new.
 	self 
 		assertMissingRequiredProperties: call result targetObject 
-		withPropertyNames: #('methodDescriptor') 
+		withPropertyNames: #('methodReference') 
 		path: #(nil) 
-		errorMessage: 'required properties missing [methodDescriptor]'.
+		errorMessage: 'required properties missing [methodReference]'.
 	^ call
 ]
 
@@ -275,10 +260,22 @@ GtLMagritteToolForMethodRemovalExamples >> removeMethodMissingArgument [
 GtLMagritteToolForMethodRemovalExamples >> removeMethodNamed: aSelector inClassNamed: aClassName classSide: aBoolean [
 	^ self
 		executeTool: GtLMagritteToolForMethodRemoval new
-		withArguments: {'methodDescriptor'
-					-> {'methodClassName' -> aClassName asString.
-							'methodName' -> aSelector asString.
-							'classSide' -> aBoolean} asDictionary} asDictionary
+		withArguments: {'methodReference'
+					-> (aClassName asString , (aBoolean ifTrue: [ ' class>>#' ] ifFalse: [ '>>#' ]) , aSelector asString)} asDictionary
+]
+
+{ #category : #examples }
+GtLMagritteToolForMethodRemovalExamples >> removeMethodWithInvalidReference [
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLMagritteToolForMethodRemoval new
+			withArguments: {'methodReference' -> 'Foo>>#:at:'} asDictionary.
+	self
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[methodReference] "Foo>>#:at:" is not a method reference: :at: is not a valid selector. Expected: '
+				, self expectedMethodReferenceForm.
+	^ call
 ]
 
 { #category : #examples }
@@ -292,16 +289,10 @@ GtLMagritteToolForMethodRemovalExamples >> removeMethodsReportsEachMethod [
 	subclass compile: 'temporaryOwnMethod ^ 2'.
 	call := self
 			executeTool: GtLMagritteToolForMethodsRemoval new
-			withArguments: {'methods'
-						-> {{'methodClassName' -> subclass name asString.
-									'methodName' -> 'temporaryOwnMethod'.
-									'classSide' -> false} asDictionary.
-								{'methodClassName' -> subclass name asString.
-									'methodName' -> 'temporaryInheritedMethod'.
-									'classSide' -> false} asDictionary.
-								{'methodClassName' -> subclass name asString.
-									'methodName' -> 'temporaryUnknownMethod'.
-									'classSide' -> false} asDictionary} asArray} asDictionary.
+			withArguments: {'methodReferences'
+						-> {(subclass name asString , '>>#temporaryOwnMethod').
+									(subclass name asString , '>>#temporaryInheritedMethod').
+									(subclass name asString , '>>#temporaryUnknownMethod')} asArray} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLMethodsRemovalResult).
 	self assert: targetObject methods size equals: 3.
@@ -404,11 +395,7 @@ GtLMagritteToolForMethodRemovalExamples >> removeUnknownMethod [
 		call := self
 			executeTool: GtLMagritteToolForMethodRemoval new
 			withArguments: {
-				'methodDescriptor' -> {
-					'methodClassName' -> class name asString.
-					'methodName' -> methodSelector asString.
-					'classSide' -> false
-				} asDictionary
+				'methodReference' -> (class name asString , '>>#' , methodSelector asString)
 			} asDictionary.
 		expectedSignature := class name asString , '>>#' , methodSelector asString.
 		self 

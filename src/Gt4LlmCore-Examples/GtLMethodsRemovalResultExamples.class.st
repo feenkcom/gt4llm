@@ -13,22 +13,20 @@ GtLMethodsRemovalResultExamples >> methodsRemovalResultCreation [
 	| methodOne methodTwo result |
 	methodOne := GtLMethodRemovalResult new
 		removedMethod: (GtLMethodWithSource new
-			methodReference: (GtLMethodReference new
-				methodClassName: 'SampleClass';
-				methodName: 'method1';
-				classSide: false;
-				yourself);
+			methodReference: (GtLMethodReference
+				className: 'SampleClass'
+				selector: 'method1'
+				classSide: false);
 			sourceCode: 'method1 ^ 1';
 			yourself);
 		status: 'removed';
 		yourself.
 	methodTwo := GtLMethodRemovalResult new
 		removedMethod: (GtLMethodWithSource new
-			methodReference: (GtLMethodReference new
-				methodClassName: 'SampleClass';
-				methodName: 'method2';
-				classSide: true;
-				yourself);
+			methodReference: (GtLMethodReference
+				className: 'SampleClass'
+				selector: 'method2'
+				classSide: true);
 			sourceCode: 'method2 ^ 2';
 			yourself);
 		status: 'removed';
@@ -59,21 +57,13 @@ GtLMethodsRemovalResultExamples >> methodsRemovalResultDataViewSerialization [
 				put: (NeoJSONArray
 						withAll: {NeoJSONObject new
 									at: 'status' put: 'removed';
-									at: 'targetMethodReference'
-										put: (NeoJSONObject new
-												at: 'methodClassName' put: 'SampleClass';
-												at: 'methodName' put: 'method1';
-												at: 'classSide' put: false;
-												yourself);
+									at: 'methodReference'
+										put: 'SampleClass>>#method1';
 									yourself.
 								NeoJSONObject new
 									at: 'status' put: 'removed';
-									at: 'targetMethodReference'
-										put: (NeoJSONObject new
-												at: 'methodClassName' put: 'SampleClass';
-												at: 'methodName' put: 'method2';
-												at: 'classSide' put: true;
-												yourself);
+									at: 'methodReference'
+										put: 'SampleClass class>>#method2';
 									yourself});
 			yourself.
 	self assertDataBlock: dataBlock hasLlmJsonData: expected.

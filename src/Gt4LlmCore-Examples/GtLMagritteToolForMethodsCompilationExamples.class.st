@@ -84,11 +84,11 @@ GtLMagritteToolForMethodsCompilationExamples >> compileInstanceSideMethodsWithEx
 				}
 			} asDictionary.
 		self assert: (call result targetObject isKindOf: GtLMethodsCompilationResult).
-		self assert: call result targetObject methods size equals: 2.
-		self assert: call result targetObject methods first oldMethod sourceCode equals: sourceBeforeOne.
-		self assert: call result targetObject methods second oldMethod sourceCode equals: sourceBeforeTwo.
-		self assert: call result targetObject methods first newMethod sourceCode equals: ''gtMagritteCompiledExampleExistingOne ^ 11''.
-		self assert: call result targetObject methods second newMethod sourceCode equals: ''gtMagritteCompiledExampleExistingTwo ^ 21''
+		self assert: call result targetObject methodCompilationResults size equals: 2.
+		self assert: call result targetObject methodCompilationResults first oldMethod sourceCode equals: sourceBeforeOne.
+		self assert: call result targetObject methodCompilationResults second oldMethod sourceCode equals: sourceBeforeTwo.
+		self assert: call result targetObject methodCompilationResults first newMethod sourceCode equals: ''gtMagritteCompiledExampleExistingOne ^ 11''.
+		self assert: call result targetObject methodCompilationResults second newMethod sourceCode equals: ''gtMagritteCompiledExampleExistingTwo ^ 21''
 	] ensure: [
 		(targetClass includesSelector: selectorOne)
 			ifTrue: [ targetClass removeSelector: selectorOne ].
@@ -116,19 +116,19 @@ GtLMagritteToolForMethodsCompilationExamples >> compileInstanceSideMethodsWithEx
 									'protocol' -> 'examples'.
 									'classSide' -> false} asDictionary}} asDictionary.
 	self assert: (call result targetObject isKindOf: GtLMethodsCompilationResult).
-	self assert: call result targetObject methods size equals: 2.
+	self assert: call result targetObject methodCompilationResults size equals: 2.
 	self
-		assert: call result targetObject methods first oldMethod sourceCode
+		assert: call result targetObject methodCompilationResults first oldMethod sourceCode
 		equals: sourceBeforeOne.
 	self
-		assert: call result targetObject methods second oldMethod sourceCode
+		assert: call result targetObject methodCompilationResults second oldMethod sourceCode
 		equals: sourceBeforeTwo.
 	self
-		assert: call result targetObject methods first newMethod sourceCode
+		assert: call result targetObject methodCompilationResults first newMethod sourceCode
 		equals: (RBParser parseMethod: 'gtMagritteCompiledExampleExistingOne ^ 11')
 				formattedCode.
 	self
-		assert: call result targetObject methods second newMethod sourceCode
+		assert: call result targetObject methodCompilationResults second newMethod sourceCode
 		equals: (RBParser parseMethod: 'gtMagritteCompiledExampleExistingTwo ^ 21')
 				formattedCode ]
 		ensure: [ (targetClass includesSelector: selectorOne)
@@ -158,15 +158,15 @@ GtLMagritteToolForMethodsCompilationExamples >> compileMethodsForUnknownClass [
 									'classSide' -> false} asDictionary}} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLMethodsCompilationResult).
-	self assert: targetObject methods size equals: 2.
-	self assert: (targetObject methods first isKindOf: GtLMissingDomainObject).
+	self assert: targetObject methodCompilationResults size equals: 2.
+	self assert: (targetObject methodCompilationResults first isKindOf: GtLMissingDomainObject).
 	self
-		assert: targetObject methods first objectName
+		assert: targetObject methodCompilationResults first objectName
 		equals: 'ClassThatDoesNotExist'.
-	self assert: (targetObject methods second isKindOf: GtLMethodCompilationResult).
-	self assert: targetObject methods second oldMethod isNil.
+	self assert: (targetObject methodCompilationResults second isKindOf: GtLMethodCompilationResult).
+	self assert: targetObject methodCompilationResults second oldMethod isNil.
 	self
-		assert: targetObject methods second newMethod sourceCode
+		assert: targetObject methodCompilationResults second newMethod sourceCode
 		equals: (RBParser parseMethod: 'gtMagritteCompiledExampleKnown ^ 2') formattedCode ]
 		ensure: [ (targetClass includesSelector: selector)
 				ifTrue: [ targetClass removeSelector: selector ] ].
@@ -208,18 +208,18 @@ GtLMagritteToolForMethodsCompilationExamples >> compileMethodsWithSyntaxError [
 									'protocol' -> 'examples'.
 									'classSide' -> false} asDictionary}} asDictionary.
 	self assert: (call result targetObject isKindOf: GtLMethodsCompilationResult).
-	self assert: call result targetObject methods size equals: 2.
+	self assert: call result targetObject methodCompilationResults size equals: 2.
 	self
-		assert: (call result targetObject methods first
+		assert: (call result targetObject methodCompilationResults first
 				isKindOf: GtLMethodCompilationExceptionDomainObject).
 	self
-		assert: (call result targetObject methods first description beginsWith: 'Syntax error').
+		assert: (call result targetObject methodCompilationResults first description beginsWith: 'Syntax error').
 	self
-		assert: (call result targetObject methods second isKindOf: GtLMethodCompilationResult).
+		assert: (call result targetObject methodCompilationResults second isKindOf: GtLMethodCompilationResult).
 	self assert: (targetClass includesSelector: selector).
-	self assert: call result targetObject methods second oldMethod isNil.
+	self assert: call result targetObject methodCompilationResults second oldMethod isNil.
 	self
-		assert: call result targetObject methods second newMethod sourceCode
+		assert: call result targetObject methodCompilationResults second newMethod sourceCode
 		equals: (RBParser parseMethod: 'gtMagritteCompiledExampleSyntaxOkay ^ 3') formattedCode ]
 		ensure: [ (targetClass includesSelector: #gtMagritteCompiledExampleSyntaxError)
 				ifTrue: [ targetClass removeSelector: #gtMagritteCompiledExampleSyntaxError ].

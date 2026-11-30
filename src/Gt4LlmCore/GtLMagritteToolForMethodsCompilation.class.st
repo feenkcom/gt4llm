@@ -16,7 +16,7 @@ A method provided by a trait is defined in the trait: compile it in the trait to
 Arguments:
 - methods: array of method compilation requests, each with methodClassName, sourceCode, classSide and protocol
 
-Provide a protocol for a new method, including one that overrides an inherited or trait-provided method; without one the new method is not compiled. Omit the protocol when modifying an existing method: the method keeps its current protocol. Do not guess a protocol for an existing method; changing the protocol of an extension method (a protocol starting with *) moves it to a different package.
+Provide a protocol for a new method, including one that overrides an inherited method or a method provided by a trait; without one the new method is not compiled. Omit the protocol when modifying an existing method: the method keeps its current protocol. Do not guess a protocol for an existing method; changing the protocol of an extension method (a protocol starting with *) moves it to a different package.
 
 Example JSON arguments (modifying an existing method, then adding a new one):
 {
@@ -29,8 +29,8 @@ Example JSON arguments (modifying an existing method, then adding a new one):
 Example JSON response:
 {
   "methodCompilationResults": [
-    {"status": "compiled", "targetMethodReference": {"methodClassName": "MyClass", "methodName": "myMethod", "classSide": false}},
-    {"status": "compiled", "targetMethodReference": {"methodClassName": "MyClass", "methodName": "anotherMethod", "classSide": false}}
+    {"methodReference": "MyClass>>#myMethod", "status": "compiled"},
+    {"methodReference": "MyClass>>#anotherMethod", "status": "compiled"}
   ]
 }'
 ]
@@ -60,6 +60,6 @@ GtLMagritteToolForMethodsCompilation >> privatePerformToolCall: aToolCall inCont
 		compilationTool compileMethodFromRequest: request ].
 	
 	^ GtLMethodsCompilationResult new
-		methods: results asArray;
+		methodCompilationResults: results asArray;
 		yourself
 ]

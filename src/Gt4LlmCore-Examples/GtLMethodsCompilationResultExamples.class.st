@@ -16,14 +16,14 @@ GtLMethodsCompilationResultExamples >> methodsCompilationResultCreation [
 	resultOne := GtLMethodCompilationResultExamples new methodCompilationResultMethodAddition.
 	resultTwo := GtLMethodCompilationResultExamples new methodCompilationResultCreation.
 	result := GtLMethodsCompilationResult new
-		methods: { resultOne. resultTwo };
+		methodCompilationResults: { resultOne. resultTwo };
 		yourself.
-	self assert: result methods size equals: 2.
-	self assert: result methods first status equals: 'compiled'.
-	self assert: result methods first oldMethod isNil.
-	self assert: result methods first targetMethodReference methodName equals: 'addedMethod'.
-	self assert: result methods second status equals: 'compiled'.
-	self assert: result methods second targetMethodReference methodName equals: 'sampleMethod'.
+	self assert: result methodCompilationResults size equals: 2.
+	self assert: result methodCompilationResults first status equals: 'compiled'.
+	self assert: result methodCompilationResults first oldMethod isNil.
+	self assert: result methodCompilationResults first methodReference methodName equals: 'addedMethod'.
+	self assert: result methodCompilationResults second status equals: 'compiled'.
+	self assert: result methodCompilationResults second methodReference methodName equals: 'sampleMethod'.
 	^ result
 ]
 
@@ -40,23 +40,15 @@ GtLMethodsCompilationResultExamples >> methodsCompilationResultDataViewSerializa
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 
 	jsonData := dataBlock compositeJsonData.
-	methodOneTargetJson := NeoJSONObject new
-		at: 'methodName' put: 'addedMethod';
-		at: 'classSide' put: false;
-		at: 'methodClassName' put: 'SampleClass';
-		yourself.
+	methodOneTargetJson := 'SampleClass>>#addedMethod'.
 	methodOneJson := NeoJSONObject new
 		at: 'status' put: 'compiled';
-		at: 'targetMethodReference' put: methodOneTargetJson;
+		at: 'methodReference' put: methodOneTargetJson;
 		yourself.
-	methodTwoTargetJson := NeoJSONObject new
-		at: 'methodName' put: 'sampleMethod';
-		at: 'classSide' put: false;
-		at: 'methodClassName' put: 'SampleClass';
-		yourself.
+	methodTwoTargetJson := 'SampleClass>>#sampleMethod'.
 	methodTwoJson := NeoJSONObject new
 		at: 'status' put: 'compiled';
-		at: 'targetMethodReference' put: methodTwoTargetJson;
+		at: 'methodReference' put: methodTwoTargetJson;
 		yourself.
 	expected := Dictionary new
 		at: 'methodCompilationResults'
@@ -94,19 +86,17 @@ GtLMethodsCompilationResultExamples >> methodsCompilationResultWithMixedOutcomes
 	compiledResult := GtLMethodCompilationResultExamples new methodCompilationResultMethodAddition.
 	failedResult := GtLMethodCompilationResult new
 		oldMethod: (GtLMethodWithSource new
-			methodReference: (GtLMethodReference new
-				methodClassName: 'SampleClass';
-				methodName: 'failedMethod';
-				classSide: false;
-				yourself);
+			methodReference: (GtLMethodReference
+				className: 'SampleClass'
+				selector: 'failedMethod'
+				classSide: false);
 			sourceCode: 'failedMethod ^ 1';
 			yourself);
 		newMethod: (GtLMethodWithSource new
-			methodReference: (GtLMethodReference new
-				methodClassName: 'SampleClass';
-				methodName: 'failedMethod';
-				classSide: false;
-				yourself);
+			methodReference: (GtLMethodReference
+				className: 'SampleClass'
+				selector: 'failedMethod'
+				classSide: false);
 			sourceCode: 'failedMethod ^';
 			yourself);
 		status: 'failed';
@@ -123,12 +113,12 @@ GtLMethodsCompilationResultExamples >> methodsCompilationResultWithMixedOutcomes
 	self assert: result methodCompilationResults size equals: 5.
 	self assert: result methodCompilationResults first class equals: GtLMethodCompilationResult.
 	self assert: result methodCompilationResults first status equals: 'compiled'.
-	self assert: result methodCompilationResults first targetMethodReference methodName equals: 'addedMethod'.
+	self assert: result methodCompilationResults first methodReference methodName equals: 'addedMethod'.
 	self assert: result methodCompilationResults second class equals: GtLMethodCompilationResult.
 	self assert: result methodCompilationResults second status equals: 'failed'.
 	self assert: result methodCompilationResults second oldMethod sourceCode equals: 'failedMethod ^ 1'.
 	self assert: result methodCompilationResults second newMethod sourceCode equals: 'failedMethod ^'.
-	self assert: result methodCompilationResults second targetMethodReference methodName equals: 'failedMethod'.
+	self assert: result methodCompilationResults second methodReference methodName equals: 'failedMethod'.
 	self assert: result methodCompilationResults third class equals: GtLMethodCompilationExceptionDomainObject.
 	self assert: result methodCompilationResults fourth class equals: GtLMissingDomainObject.
 	self assert: result methodCompilationResults fifth class equals: GtLMissingArgumentDomainObject.
@@ -154,21 +144,13 @@ GtLMethodsCompilationResultExamples >> methodsCompilationResultWithMixedOutcomes
 
 	firstResult := NeoJSONObject new
 		at: 'status' put: 'compiled';
-		at: 'targetMethodReference' put: (NeoJSONObject new
-			at: 'classSide' put: false;
-			at: 'methodClassName' put: 'SampleClass';
-			at: 'methodName' put: 'addedMethod';
-			yourself);
+		at: 'methodReference' put: 'SampleClass>>#addedMethod';
 		yourself.
 	self assert: results first equals: firstResult.
 
 	secondResult := NeoJSONObject new
 		at: 'status' put: 'failed';
-		at: 'targetMethodReference' put: (NeoJSONObject new
-			at: 'classSide' put: false;
-			at: 'methodClassName' put: 'SampleClass';
-			at: 'methodName' put: 'failedMethod';
-			yourself);
+		at: 'methodReference' put: 'SampleClass>>#failedMethod';
 		yourself.
 	self assert: results second equals: secondResult.
 

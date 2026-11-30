@@ -1,9 +1,11 @@
+"
+I am the PushUpMethod transformation: I move methodToPushUp from its class to the superclass targetClassName.
+"
 Class {
 	#name : #GtLPushUpMethodSpecification,
-	#superclass : #GtLMethodTransformationSpecification,
+	#superclass : #GtLExistingMethodTransformationSpecification,
 	#instVars : [
-		'targetClassName',
-		'selectors'
+		'targetClassName'
 	],
 	#category : #'Gt4LlmCore-Formats'
 }
@@ -24,7 +26,7 @@ GtLPushUpMethodSpecification >> asRefactoringIn: aNamespace [
 
 	^ GtPushUpMethodRefactoring
 		model: aNamespace
-		pullUp: (selectors collect: #asSymbol)
+		pullUp: {methodReference methodName asSymbol}
 		from: self behaviorName asSymbol
 		to: (self behaviorNameOf: targetClassName) asSymbol
 ]
@@ -32,16 +34,16 @@ GtLPushUpMethodSpecification >> asRefactoringIn: aNamespace [
 { #category : #'as yet unclassified' }
 GtLPushUpMethodSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Moves the method methodNameToPushUp from the class methodClassName to targetClassName, a direct or indirect superclass; with classSide true, from and to their class sides. Equivalent copies of the method in sibling subclasses are removed too.'
+		comment: 'Moves the method methodToPushUp from its class to targetClassName, a direct or indirect superclass; a class-side method moves to the class side of targetClassName. Equivalent copies of the method in sibling subclasses are removed too.'
 ]
 
 { #category : #printing }
 GtLPushUpMethodSpecification >> gtDisplayOn: aStream [
 	aStream
 		nextPutAll: 'Push up method ';
-		nextPutAll: (', ' join: (self selectors collect: [ :each | each asString ]));
+		nextPutAll: self displayedMethodName;
 		nextPutAll: ' from ';
-		nextPutAll: self behaviorName.
+		nextPutAll: self displayedBehaviorName.
 	targetClassName
 		ifNotNil: [ :aClassName | 
 			aStream
@@ -51,71 +53,59 @@ GtLPushUpMethodSpecification >> gtDisplayOn: aStream [
 
 { #category : #validation }
 GtLPushUpMethodSpecification >> gtParameterProblems [
-	"The class is named once for all the selectors"
-
-	^ (self parameterProblemsWithClassName: methodClassName)
-		, ((selectors anySatisfy: [ :each | each isEmptyOrNil ])
-				ifTrue: [ {self parameterProblem: 'Missing method name'} ]
-				ifFalse: [ #() ]) , (self parameterProblemsWithClassName: targetClassName)
+	^ super gtParameterProblems , (self parameterProblemsWithClassName: targetClassName)
 ]
 
 { #category : #validation }
 GtLPushUpMethodSpecification >> gtPreconditionProblems [
-	"An unknown class is named once, not for each selector"
+	"An unknown target class is named also when the method has a problem"
 
-	| targetProblems |
-	targetProblems := self preconditionProblemsWithClassNamed: targetClassName.
-	(self preconditionProblemsWithClassNamed: methodClassName)
-		ifNotEmpty: [ :someProblems | ^ someProblems , targetProblems ].
-	^ (selectors
-		flatCollect: [ :each | self preconditionProblemsWithMethodNamed: each ])
-		, targetProblems
-]
-
-{ #category : #'as yet unclassified' }
-GtLPushUpMethodSpecification >> initialize [
-	super initialize.
-	selectors := OrderedCollection new
+	| aProblems |
+	aProblems := super gtPreconditionProblems
+			, (self preconditionProblemsWithClassNamed: targetClassName).
+	aProblems ifNotEmpty: [ ^ aProblems ].
+	^ self preconditionProblemsWithTarget
 ]
 
 { #category : #accessing }
-GtLPushUpMethodSpecification >> methodNameToPushUp [
-	^ selectors anyOne
+GtLPushUpMethodSpecification >> methodToPushUp [
+	^ methodReference
 ]
 
 { #category : #accessing }
-GtLPushUpMethodSpecification >> methodNameToPushUp: aString [
-	selectors := OrderedCollection with: aString
+GtLPushUpMethodSpecification >> methodToPushUp: aMethodReference [
+	methodReference := aMethodReference
 ]
 
-{ #category : #accessing }
-GtLPushUpMethodSpecification >> selector [
-	^ selectors anyOne
-]
-
-{ #category : #accessing }
-GtLPushUpMethodSpecification >> selector: aString [
-	selectors := OrderedCollection with: aString
-]
-
-{ #category : #description }
-GtLPushUpMethodSpecification >> selectorDescription [
+{ #category : #magritte }
+GtLPushUpMethodSpecification >> methodToPushUpDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Method name to push up';
-		accessor: #methodNameToPushUp;
-		comment: 'The selector of the method to push up.';
+	^ GtLStringEncodedValueDescription new
+		label: 'Method to push up';
+		accessor: #methodToPushUp;
+		valueClass: GtLMethodReference;
+		comment: 'The method reference of the method to push up, defined by its class or trait itself.';
 		beRequired
 ]
 
-{ #category : #accessing }
-GtLPushUpMethodSpecification >> selectors [
-	^ selectors
-]
+{ #category : #validation }
+GtLPushUpMethodSpecification >> preconditionProblemsWithTarget [
+	"Both classes and the method exist"
 
-{ #category : #accessing }
-GtLPushUpMethodSpecification >> selectors: anObject [
-	selectors := anObject
+	| aClass aTarget |
+	aClass := Smalltalk globals classNamed: self methodClassName.
+	aClass isTrait
+		ifTrue: [ ^ {self
+					preconditionProblem: ('{1} is a method of the trait {2}: only a method of a class can be pushed up'
+							format: {methodReference signatureString.
+									aClass name})} ].
+	aTarget := Smalltalk globals classNamed: targetClassName.
+	^ (aClass allSuperclasses includes: aTarget)
+		ifTrue: [ #() ]
+		ifFalse: [ {self
+					preconditionProblem: ('targetClassName {1} is not a superclass of {2}, the class of methodToPushUp'
+							format: {targetClassName.
+									aClass name})} ]
 ]
 
 { #category : #accessing }
@@ -133,7 +123,7 @@ GtLPushUpMethodSpecification >> targetClassNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		accessor: #targetClassName;
-		comment: 'The superclass to move the method to, without " class": classSide tells the side.';
+		comment: 'The superclass to move the method to, without " class": the method reference of methodToPushUp tells the side.';
 		beRequired
 ]
 

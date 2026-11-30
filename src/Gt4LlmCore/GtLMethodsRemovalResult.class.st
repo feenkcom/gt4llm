@@ -20,7 +20,7 @@ GtLMethodsRemovalResult >> gtMethodsFor: aView [
 		itemText: [ :each |
 			each isGtLlmErrorDomainObject
 				ifTrue: [ each printString ]
-				ifFalse: [ each removedMethod methodReference methodSignature , ' — ' , each status ] ]
+				ifFalse: [ each removedMethod methodReference signatureString , ' — ' , each status ] ]
 ]
 
 { #category : #testing }

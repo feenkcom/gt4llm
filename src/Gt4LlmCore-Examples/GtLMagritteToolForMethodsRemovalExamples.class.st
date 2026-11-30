@@ -73,13 +73,9 @@ GtLMagritteToolForMethodsRemovalExamples >> removeClassSideAndInstanceMethod [
 		call := self
 			executeTool: GtLMagritteToolForMethodsRemoval new
 			withArguments: {
-				'methods' -> {
-					{'methodClassName' -> class name asString.
-					 'methodName' -> instanceSelector asString.
-					 'classSide' -> false} asDictionary.
-					{'methodClassName' -> class name asString.
-					 'methodName' -> classSelector asString.
-					 'classSide' -> true} asDictionary
+				'methodReferences' -> {
+					(class name asString , '>>#' , instanceSelector asString).
+					 (class name asString , ' class>>#' , classSelector asString)
 				} asArray
 			} asDictionary.
 		targetObject := call result targetObject.
@@ -137,13 +133,9 @@ GtLMagritteToolForMethodsRemovalExamples >> removeInstanceSideMethods [
 		call := self
 			executeTool: GtLMagritteToolForMethodsRemoval new
 			withArguments: {
-				'methods' -> {
-					{'methodClassName' -> class name asString.
-					 'methodName' -> methodSelectorOne asString.
-					 'classSide' -> false} asDictionary.
-					{'methodClassName' -> class name asString.
-					 'methodName' -> methodSelectorTwo asString.
-					 'classSide' -> false} asDictionary
+				'methodReferences' -> {
+					(class name asString , '>>#' , methodSelectorOne asString).
+					 (class name asString , '>>#' , methodSelectorTwo asString)
 				} asArray
 			} asDictionary.
 		targetObject := call result targetObject.
@@ -166,9 +158,23 @@ GtLMagritteToolForMethodsRemovalExamples >> removeMethodsMissingArgument [
 		withArguments: Dictionary new.
 	self 
 		assertMissingRequiredProperties: call result targetObject 
-		withPropertyNames: #('methods') 
+		withPropertyNames: #('methodReferences') 
 		path: #(nil) 
-		errorMessage: 'required properties missing [methods]'.
+		errorMessage: 'required properties missing [methodReferences]'.
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForMethodsRemovalExamples >> removeMethodsWithInvalidReference [
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLMagritteToolForMethodsRemoval new
+			withArguments: {'methodReferences' -> {'Foo class class>>#bar'}} asDictionary.
+	self
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[methodReferences/0] "Foo class class>>#bar" is not a method reference: only class or classTrait may follow the class name in Foo class class. Expected: '
+				, self expectedMethodReferenceForm.
 	^ call
 ]
 
@@ -183,10 +189,8 @@ GtLMagritteToolForMethodsRemovalExamples >> removeUnknownMethod [
 		call := self
 			executeTool: GtLMagritteToolForMethodsRemoval new
 			withArguments: {
-				'methods' -> {
-					{'methodClassName' -> class name asString.
-					 'methodName' -> methodSelector asString.
-					 'classSide' -> false} asDictionary
+				'methodReferences' -> {
+					(class name asString , '>>#' , methodSelector asString)
 				} asArray
 			} asDictionary.
 		self assert: (call result targetObject isKindOf: GtLMethodsRemovalResult).

@@ -10,10 +10,7 @@ Class {
 
 { #category : #accessing }
 GtLExampleWithResultStatus >> exampleReference [
-	^ GtLExampleReference new
-		methodName: self exampleWithResult selector asString;
-		exampleClassName: self exampleWithResult methodClass name asString;
-		classSide: self exampleWithResult methodClass isClassSide
+	^ GtLExampleReference fromExample: self exampleWithResult
 ]
 
 { #category : #accessing }
@@ -104,9 +101,11 @@ GtLExampleWithResultStatus >> llmJsonObject [
 	<return: #NeoJSONObject>
 	| data |
 	
-	data := NeoJSONObject new
-		at: 'className' put: self exampleWithResult methodClass name asString;
-		at: 'selector' put: self exampleWithResult selector asString;
+	data := GtLExampleReference
+		addPropertiesOf: self exampleWithResult
+		to: NeoJSONObject new
+		.
+	data
 		at: 'status' put: self statusText;
 		at: 'objectId' put: self objectId;
 		yourself.

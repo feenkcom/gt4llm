@@ -83,8 +83,8 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassNa
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('targetClassName')
-		path: (self gtDo: [ #('classes' 1) ] gemstoneDo: [ #('classes' 1) ])
-		errorMessage: '@[classes/1] required properties missing [targetClassName]'.
+		path: (self gtDo: [ #('classes' 0) ] gemstoneDo: [ #('classes' 0) ])
+		errorMessage: '@[classes/0] required properties missing [targetClassName]'.
 		
 	^ call
 ]
@@ -293,8 +293,8 @@ GtLMagritteToolForClassesCreationExamples >> createTraitWithMissingTargetTraitNa
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('targetTraitName')
-		path: (self gtDo: [ #('traits' 1) ] gemstoneDo: [ #('traits' 1) ])
-		errorMessage: '@[traits/1] required properties missing [targetTraitName]'.
+		path: (self gtDo: [ #('traits' 0) ] gemstoneDo: [ #('traits' 0) ])
+		errorMessage: '@[traits/0] required properties missing [targetTraitName]'.
 		
 	^ call
 ]
