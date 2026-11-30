@@ -305,7 +305,7 @@ GtLClassChangeBlueprint >> isAccessorAst: aMethodNode [
 		ifTrue: [ ^ aMethodNode numArgs = 1
 				and: [ (self isFreeSlotReference: expression variable)
 						and: [ expression value isVariable
-								and: [ expression value variableName = aMethodNode argumentNames first ] ] ] ].
+								and: [ expression value variableName sameContentAs: aMethodNode argumentNames first ] ] ] ].
 	statement isReturn ifFalse: [ ^ false ].
 	^ (self isFreeSlotReference: expression)
 		or: [ expression isMessageSend

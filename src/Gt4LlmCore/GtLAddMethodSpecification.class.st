@@ -24,7 +24,7 @@ GtLAddMethodSpecification class >> jsonSchemaLabel [
 GtLAddMethodSpecification >> asRefactoringIn: aNamespace [
 	^ GtRBAddMethodRefactoring
 		model: aNamespace
-		sourceCode: sourceCode
+		sourceCode: (GtLMagritteToolForMethodCompilation formatSourceCode: sourceCode)
 		in: self behaviorName
 		withProtocol: self protocolForRefactoring
 ]
@@ -76,7 +76,7 @@ GtLAddMethodSpecification >> dataExtractor [
 { #category : #'as yet unclassified' }
 GtLAddMethodSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Adds a method to the class methodClassName, or to its class side when classSide is true, or replaces the method with the same selector. The fields are the ones of compileMethods: a replaced method keeps its protocol unless another protocol is given; a new method needs a protocol.'
+		comment: 'Adds a method to the class methodClassName, or to its class side when classSide is true, or replaces the method with the same selector. Its fields are the ones of compileMethods, and its source is formatted the same way, with CR line endings. A replaced method keeps its protocol unless another protocol is given; a new method needs a protocol.'
 ]
 
 { #category : #'as yet unclassified' }
@@ -201,6 +201,6 @@ GtLAddMethodSpecification >> sourceCodeDescription [
 	^ MAStringDescription new
 		label: 'Source code';
 		accessor: #sourceCode;
-		comment: 'The whole method: its selector, arguments and body, without the class name.';
+		comment: 'The whole method: its selector, arguments and body, without the class name. It is formatted before compiling.';
 		beRequired
 ]

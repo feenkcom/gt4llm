@@ -55,16 +55,17 @@ GtLIceClassChangeHistoryBuilder >> classDescriptionFor: anIceDefinition [
 
 { #category : #private }
 GtLIceClassChangeHistoryBuilder >> classNodesFor: anIceNode [
-	| definition className siblingKey |
+	| definition siblingKey |
 	anIceNode hasParent ifFalse: [ ^ {anIceNode} ].
 	definition := anIceNode definition.
-	className := definition basicName asString.
-	siblingKey := definition isMeta
-			ifTrue: [ className ]
-			ifFalse: [ className , ' class' ].
+	"The node keys are built by IceMethodContainerDefinition>>#key (a Symbol for a Symbol name): build the sibling key the same way"
+	siblingKey := definition basicName
+			, (definition isMeta
+					ifTrue: [ '' ]
+					ifFalse: [ ' class' ]).
 	anIceNode parent
 		childAt: siblingKey
-		ifPresent: [ :aSibling | 
+		ifPresent: [ :aSibling |
 			(self isClassChangeNode: aSibling)
 				ifTrue: [ ^ definition isMeta
 						ifTrue: [ {aSibling.

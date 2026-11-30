@@ -90,13 +90,18 @@ GtLToolForPreviewRefactoringExamples >> previewAddClassWithMethod [
 		assert: (targetObject changes collect: [ :each | each changeDescription ]) asArray
 		equals: #('Define GtLPreviewedExampleClass' 'Add GtLPreviewedExampleClass>>#first').
 	self assert: targetObject changesCount equals: 2.
-	self assert: targetObject changes last newSource equals: 'first ^ first'.
+	self
+		assert: targetObject changes last newSource
+		equals: 'first
+	^ first'.
 	self assert: (Smalltalk globals includesKey: #GtLPreviewedExampleClass) not.
 	^ call
 ]
 
 { #category : #examples }
 GtLToolForPreviewRefactoringExamples >> previewAddMethod [
+	"The source of an added method is formatted as compileMethods formats it"
+
 	<gtExample>
 	| objectStorage call targetObject |
 	objectStorage := GtLObjectStorage new.
@@ -113,10 +118,37 @@ GtLToolForPreviewRefactoringExamples >> previewAddMethod [
 		equals: 'Add GtLToolForPreviewRefactoringExamples>>#previewedMethod'.
 	self
 		assert: targetObject changes first newSource
-		equals: 'previewedMethod ^ 42'.
+		equals: 'previewedMethod
+	^ 42'.
 	self assert: targetObject isApplied not.
 	self assert: (objectStorage objectAt: targetObject objectId) == targetObject.
 	self assert: (self class includesSelector: #previewedMethod) not.
+	^ call
+]
+
+{ #category : #examples }
+GtLToolForPreviewRefactoringExamples >> previewAddMethodWithLfLineEndings [
+	"AddMethod formats the source as compileMethods does: its line endings become CR, also in strings"
+
+	<gtExample>
+	| lf call |
+	lf := String lf.
+	call := self
+			executeTool: GtLToolForPreviewRefactoring new
+			withArguments: (self
+					argumentsWithTransformations: {Dictionary new
+								at: 'AddMethod'
+									put: (Dictionary new
+											at: 'methodClassName' put: 'GtLToolForPreviewRefactoringExamples';
+											at: 'classSide' put: false;
+											at: 'protocol' put: 'examples';
+											at: 'sourceCode' put: 'previewedMethod' , lf , '^ ''a' , lf , 'b''';
+											yourself);
+								yourself})
+			inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new).
+	self
+		assert: (self modelOf: call) changes first newSource
+		equals: 'previewedMethod' , String cr , String tab , '^ ''a' , String cr , 'b'''.
 	^ call
 ]
 

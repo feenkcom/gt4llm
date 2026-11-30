@@ -190,7 +190,7 @@ GtLWrappedModel >> serializeForMCPResponseOutput [
 GtLWrappedModel >> serializeForMCPResponseOutputUsing: aDataBlockVisitor [
 	"My MCP content, built by aDataBlockVisitor from my primitive data (see GtLMcpServerCompactToolResultSerializer)"
 
-	^ self serializeToLlmPrimiteData acceptVisitor: aDataBlockVisitor
+	^ aDataBlockVisitor visitNode: self serializeToLlmPrimiteData
 ]
 
 { #category : #serialization }

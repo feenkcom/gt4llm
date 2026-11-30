@@ -112,7 +112,7 @@ GtLRenameInstanceVariableSpecification >> preconditionProblemsIn: aClass [
 	aBehavior := self classSide ifTrue: [ aClass classSide ] ifFalse: [ aClass ].
 	(aBehavior hasSlotNamed: variableNameToRename asSymbol)
 		ifFalse: [ ^ {self
-					preconditionProblem: aBehavior name , ' has no instance variable ' , variableNameToRename} ].
+					preconditionProblem: aBehavior name asString , ' has no instance variable ' , variableNameToRename} ].
 	aDefiningBehavior := (aBehavior slotNamed: variableNameToRename asSymbol)
 			definingClass.
 	aDefiningBehavior = aBehavior

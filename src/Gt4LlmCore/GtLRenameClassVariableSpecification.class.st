@@ -57,11 +57,11 @@ GtLRenameClassVariableSpecification >> preconditionProblemsIn: aClass [
 	| aDefiningClass |
 	aClass isTrait
 		ifTrue: [ ^ {self
-					preconditionProblem: aClass name , ' is a trait: rename the class variables of a class'} ].
+					preconditionProblem: aClass name asString , ' is a trait: rename the class variables of a class'} ].
 	aDefiningClass := aClass withAllSuperclasses
 			detect: [ :each | each classVarNames includes: variableNameToRename asSymbol ]
 			ifNone: [ ^ {self
-						preconditionProblem: aClass name , ' has no class variable ' , variableNameToRename} ].
+						preconditionProblem: aClass name asString , ' has no class variable ' , variableNameToRename} ].
 	aDefiningClass = aClass
 		ifFalse: [ ^ {self problemWithDefiningClass: aDefiningClass} ].
 	aClass withAllSuperclasses , aClass allSubclasses
