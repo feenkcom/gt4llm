@@ -261,6 +261,41 @@ GtLClassChangeBlueprintExamples >> blueprintWithUnchangedMethods [
 ]
 
 { #category : #examples }
+GtLClassChangeBlueprintExamples >> changedSetterAndGetterAreAccessors [
+	<gtExample>
+	<return: #GtLClassChangeBlueprint>
+	| history blueprint layers |
+	history := self classHistory.
+	self
+		addMethod: #addedSlot:
+		classSide: false
+		versions: #('addedSlot: aValue ^ 1' 'addedSlot: aValue addedSlot := aValue')
+		to: history.
+	self
+		addMethod: #addedSlot
+		classSide: false
+		versions: #('addedSlot ^ 1' 'addedSlot ^ addedSlot')
+		to: history.
+	blueprint := GtLClassChangeBlueprint on: history.
+	layers := blueprint methodLayers.
+	self
+		assert: (layers
+				at: (self
+						methodNamed: #addedSlot:
+						classSide: false
+						in: blueprint))
+		equals: #accessors.
+	self
+		assert: (layers
+				at: (self
+						methodNamed: #addedSlot
+						classSide: false
+						in: blueprint))
+		equals: #accessors.
+	^ blueprint
+]
+
+{ #category : #examples }
 GtLClassChangeBlueprintExamples >> classAdditionAndRemoval [
 	<gtExample>
 	<return: #Array>
