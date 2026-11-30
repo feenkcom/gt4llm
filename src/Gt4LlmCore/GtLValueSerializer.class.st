@@ -80,7 +80,7 @@ GtLValueSerializer >> serializeException: anException [
 
 	<gsCode: '^NeoJSONObject new
 		at: ''errorMessage'' put: anException description;
-		at: ''errorClass'' put: anException className;
+		at: ''errorClass'' put: anException class name asString;
 		at: ''stackTrace'' put: (anException signalerContext
 			ifNotNil: [ :ctx | 
 				String lf join: ((ctx stackOfSize: 30) 

@@ -63,18 +63,19 @@ GtLExampleReferenceExamples >> inheritedExampleResolvesInItsClass [
 	"The example runs in the named class, which inherits its method: GtExample>>#receiverClass is the subclass, #methodClass the superclass"
 
 	<gtExample>
-	| anExample |
+	| anExample aReference |
 	anExample := (GtLExampleReference
 			fromString: 'GtLExampleReferenceFirstFixture>>#hookedExample')
 			exampleIfPresent: [ :each | each ]
 			ifMissing: [ :anError | self error: anError errorMessage ].
 	self assert: anExample receiverClass equals: GtLExampleReferenceFirstFixture.
 	self assert: anExample methodClass equals: GtLExampleReferenceAbstractFixture.
+	aReference := GtLExampleReference fromExample: anExample.
 	self
-		assert: (GtLExampleReference fromExample: anExample) signatureString
+		assert: aReference signatureString
 		equals: 'GtLExampleReferenceFirstFixture>>#hookedExample'.
 	self
-		assert: (GtLExampleReference definingMethodReferenceOfExample: anExample) signatureString
+		assert: (aReference definingMethodReferenceOf: anExample method) signatureString
 		equals: 'GtLExampleReferenceAbstractFixture>>#hookedExample'.
 	self assert: anExample asExampleWithResult run returnValue equals: 1.
 	^ anExample
@@ -283,12 +284,15 @@ GtLExampleReferenceExamples >> runExampleOfTraitFromAnotherTrait [
 
 	<gtExample>
 	| call expected detail |
-	call := self runExample: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample'.
+	call := self
+			runExample: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample'.
 	expected := Dictionary new
 			at: 'errorMessage'
 				put: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample is an example of a trait: it runs in a class that uses the trait, such as GtLExampleReferenceUsersZFixture>>#usedExample';
-			at: 'exampleReference' put: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample';
-			at: 'definingMethodReference' put: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample';
+			at: 'exampleReference'
+				put: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample';
+			at: 'definingMethodReference'
+				put: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample';
 			yourself.
 	self assert: (self jsonOf: call) equals: expected.
 	detail := ((self
@@ -302,9 +306,7 @@ GtLExampleReferenceExamples >> runExampleOfTraitFromAnotherTrait [
 	self
 		assert: (detail at: 'definingMethodReference')
 		equals: (expected at: 'definingMethodReference').
-	self
-		assert: ((detail at: 'errorDetails') at: 'errorMessage')
-		equals: (expected at: 'errorMessage').
+	self assert: (detail at: 'reason') equals: (expected at: 'errorMessage').
 	^ call
 ]
 
@@ -315,7 +317,7 @@ GtLExampleReferenceExamples >> runExampleOfTraitNamedDirectly [
 	<gtExample>
 	| call |
 	call := self runExample: 'TGtLExampleReferenceTraitFixture>>#traitExample'.
-	self assert: (call result targetObject isKindOf: GtLExampleOfTraitDomainObject).
+	self assert: (call result targetObject isKindOf: GtLExampleCannotRunInTraitDomainObject).
 	self
 		assert: (self jsonOf: call)
 		equals: (Dictionary new
@@ -429,7 +431,7 @@ GtLExampleReferenceExamples >> runExamplesOfAClassListedTwice [
 
 { #category : #examples }
 GtLExampleReferenceExamples >> runExamplesOfAbstractClassNamedDirectly [
-	"An abstract class in classNames is not run: each of its examples is an error with the words of exampleMethodRun. Its concrete subclass runs the same examples, inherited, with its own ones"
+	"An abstract class in classNames is not run: each of its examples is notRunnable, with the reason in the words of exampleMethodRun. Its concrete subclass runs the same examples, inherited, with its own ones"
 
 	<gtExample>
 	| call json abstractDetails subclassDetails |
@@ -439,6 +441,8 @@ GtLExampleReferenceExamples >> runExamplesOfAbstractClassNamedDirectly [
 						-> {'GtLExampleReferenceAbstractFixture'.
 								'GtLExampleReferenceFirstFixture'}} asDictionary.
 	json := self jsonOf: call.
+	self assert: (json at: 'notRunnable') equals: 2.
+	self assert: (json at: 'errors') equals: 0.
 	abstractDetails := (json at: 'details')
 			select: [ :each | (each at: 'exampleReference') beginsWith: 'GtLExampleReferenceAbstractFixture' ].
 	subclassDetails := (json at: 'details')
@@ -451,10 +455,10 @@ GtLExampleReferenceExamples >> runExamplesOfAbstractClassNamedDirectly [
 		do: [ :each | 
 			self
 				assert: each keys asSet
-				equals: #('exampleReference' 'status' 'errorDetails') asSet.
-			self assert: (each at: 'status') equals: 'error'.
+				equals: #('exampleReference' 'status' 'reason') asSet.
+			self assert: (each at: 'status') equals: 'notRunnable'.
 			self
-				assert: ((each at: 'errorDetails') at: 'errorMessage')
+				assert: (each at: 'reason')
 				equals: ((self jsonOf: (self runExample: (each at: 'exampleReference')))
 						at: 'errorMessage') ].
 	self
@@ -491,7 +495,7 @@ GtLExampleReferenceExamples >> runExamplesOfOneClassListsLocalExamplesWithoutDef
 
 { #category : #'examples - traits' }
 GtLExampleReferenceExamples >> runExamplesOfTraitNamedDirectly [
-	"A trait in classNames is not run: each of its examples is an error with the words of exampleMethodRun"
+	"A trait in classNames is not run: each of its examples is notRunnable, with the reason in the words of exampleMethodRun"
 
 	<gtExample>
 	| call json |
@@ -500,24 +504,23 @@ GtLExampleReferenceExamples >> runExamplesOfTraitNamedDirectly [
 			withArguments: {'classNames' -> {'TGtLExampleReferenceTraitFixture'}} asDictionary.
 	json := self jsonOf: call.
 	self assert: (json at: 'total') equals: 2.
-	self assert: (json at: 'errors') equals: 2.
+	self assert: (json at: 'notRunnable') equals: 2.
+	self assert: (json at: 'errors') equals: 0.
 	self assert: (json at: 'successes') equals: 0.
 	self assert: (json at: 'notFound') isEmpty.
 	(json at: 'details')
-		do: [ :each |
+		do: [ :each | 
 			self
 				assert: each keys asSet
-				equals: #('exampleReference' 'status' 'errorDetails') asSet.
-			self assert: (each at: 'status') equals: 'error'.
+				equals: #('exampleReference' 'status' 'reason') asSet.
+			self assert: (each at: 'status') equals: 'notRunnable'.
 			self
-				assert: (each at: 'errorDetails')
-				equals: (Dictionary new
-						at: 'errorMessage'
-							put: ((self jsonOf: (self runExample: (each at: 'exampleReference')))
-									at: 'errorMessage');
-						yourself) ].
+				assert: (each at: 'reason')
+				equals: ((self jsonOf: (self runExample: (each at: 'exampleReference')))
+						at: 'errorMessage') ].
 	self
-		assert: ((json at: 'details') collect: [ :each | each at: 'exampleReference' ]) asArray sorted
+		assert: ((json at: 'details') collect: [ :each | each at: 'exampleReference' ]) asArray
+				sorted
 		equals: #('TGtLExampleReferenceTraitFixture class>>#traitClassSideExample' 'TGtLExampleReferenceTraitFixture>>#traitExample').
 	^ call
 ]

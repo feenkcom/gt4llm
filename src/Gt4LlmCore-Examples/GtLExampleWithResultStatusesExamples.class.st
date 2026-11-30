@@ -38,30 +38,33 @@ GtLExampleWithResultStatusesExamples >> assertExampleStatus: anExampleStatus isS
 ]
 
 { #category : #assertions }
-GtLExampleWithResultStatusesExamples >> assertLlmJsonObject: jsonData hasTotal: totalCount successes: successCount failures: failureCount errors: errorCount skips: skippedCount notFound: notFoundClassNames detailsCount: detailsCount [
+GtLExampleWithResultStatusesExamples >> assertLlmJsonObject: jsonData hasTotal: totalCount successes: successCount failures: failureCount errors: errorCount skipped: skippedCount notFound: notFoundClassNames detailsCount: detailsCount [
 	"Assert the JSON object representation."
 	
 	self assert: (jsonData at: 'total') equals: totalCount.
 	self assert: (jsonData at: 'successes') equals: successCount.
 	self assert: (jsonData at: 'failures') equals: failureCount.
 	self assert: (jsonData at: 'errors') equals: errorCount.
-	self assert: (jsonData at: 'skips') equals: skippedCount.
+	self assert: (jsonData at: 'skipped') equals: skippedCount.
 	self assert: (jsonData at: 'notFound') equals: notFoundClassNames.
 	self assert: (jsonData at: 'details') size equals: detailsCount.
 ]
 
 { #category : #assertions }
 GtLExampleWithResultStatusesExamples >> assertStatusesDomainObject: aDomainObject total: totalCount skipped: skippedCount success: successCount failure: failureCount error: errorCount notFound: notFoundClassNames [
-	"Assert all counts and properties on a GtLExampleWithResultStatusesDomainObject."
-	
+	"Assert all counts and properties on a GtLExampleWithResultStatusesDomainObject; the examples that are not counted otherwise are notRunnable"
+
 	self assert: (aDomainObject isKindOf: GtLExampleWithResultStatuses).
 	self assert: aDomainObject totalCount equals: totalCount.
 	self assert: aDomainObject skippedCount equals: skippedCount.
 	self assert: aDomainObject successResultCount equals: successCount.
 	self assert: aDomainObject failureResultCount equals: failureCount.
 	self assert: aDomainObject errorResultCount equals: errorCount.
+	self
+		assert: aDomainObject notRunnableCount
+		equals: totalCount - skippedCount - successCount - failureCount - errorCount.
 	self assert: aDomainObject exampleWithStatuses size equals: totalCount.
-	self assert: aDomainObject notFoundClassNames equals: notFoundClassNames.
+	self assert: aDomainObject notFoundClassNames equals: notFoundClassNames
 ]
 
 { #category : #private }
@@ -168,7 +171,7 @@ GtLExampleWithResultStatusesExamples >> domainObjectWithErrorExample [
 		successes: 0 
 		failures: 0 
 		errors: 1 
-		skips: 0 
+		skipped: 0 
 		notFound: #() 
 		detailsCount: 1.
 	
@@ -217,7 +220,7 @@ GtLExampleWithResultStatusesExamples >> domainObjectWithFailingExample [
 		successes: 0 
 		failures: 1 
 		errors: 0 
-		skips: 0 
+		skipped: 0 
 		notFound: #() 
 		detailsCount: 1.
 	
@@ -261,7 +264,7 @@ GtLExampleWithResultStatusesExamples >> domainObjectWithMixedStatuses [
 		successes: 1 
 		failures: 1 
 		errors: 1 
-		skips: 1 
+		skipped: 1 
 		notFound: #() 
 		detailsCount: 4.
 	
@@ -297,10 +300,87 @@ GtLExampleWithResultStatusesExamples >> domainObjectWithNotFoundClasses [
 		successes: 1 
 		failures: 0 
 		errors: 0 
-		skips: 0 
+		skipped: 0 
 		notFound: notFoundClasses 
 		detailsCount: 1.
 	
+	^ domainObject
+]
+
+{ #category : #examples }
+GtLExampleWithResultStatusesExamples >> domainObjectWithProblemAndErrorExample [
+	"An example with problems that also raises an exception is an error: it has errorDetails and lists its problems, which may explain the exception"
+
+	<gtExample>
+	<return: #GtLExampleWithResultStatuses>
+	| domainObject status detail |
+	status := self
+			createExampleStatusFor: GtLExampleRunProblemDummyExamples >> #problemWithErrorExample
+			withObjectId: nil.
+	self assert: status isProblemResult not.
+	domainObject := GtLExampleWithResultStatuses new
+			exampleWithStatuses: {status};
+			notFoundClassNames: #().
+	self
+		assertStatusesDomainObject: domainObject
+		total: 1
+		skipped: 0
+		success: 0
+		failure: 0
+		error: 1
+		notFound: #().
+	detail := domainObject llmJsonObject details first.
+	self assert: (detail at: 'status') equals: 'error'.
+	self
+		assert: (detail at: 'errorDetails')
+		equals: (NeoJSONObject new
+				at: 'errorMessage' put: 'Error: Intentional example error';
+				at: 'errorClass' put: 'Error';
+				yourself).
+	self
+		assert: ((detail at: 'problems') first beginsWith: '<after: nil>: GtExamplePragmaError').
+	^ domainObject
+]
+
+{ #category : #examples }
+GtLExampleWithResultStatusesExamples >> domainObjectWithProblemExample [
+	"Like GT, an example whose definition has problems is not a success even when it runs without an exception: its status is problem, it counts in errors and it lists the problems instead of errorDetails"
+
+	<gtExample>
+	<return: #GtLExampleWithResultStatuses>
+	| domainObject status json detail |
+	status := self
+			createExampleStatusFor: GtLExampleRunProblemDummyExamples >> #problemExample
+			withObjectId: 'problem-id'.
+	self assert: status isProblemResult.
+	self
+		assertExampleStatus: status
+		isSuccess: false
+		isFailure: false
+		isError: true
+		isSkipped: false.
+	domainObject := GtLExampleWithResultStatuses new
+			exampleWithStatuses: {status};
+			notFoundClassNames: #().
+	self
+		assertStatusesDomainObject: domainObject
+		total: 1
+		skipped: 0
+		success: 0
+		failure: 0
+		error: 1
+		notFound: #().
+	json := domainObject llmJsonObject.
+	self assert: (json at: 'errors') equals: 1.
+	detail := (json at: 'details') first.
+	self
+		assert: detail keys asSet
+		equals: #('exampleReference' 'status' 'objectId' 'problems') asSet.
+	self assert: (detail at: 'status') equals: 'problem'.
+	self assert: (detail at: 'objectId') equals: 'problem-id'.
+	self assert: (detail at: 'problems') size equals: 1.
+	self
+		assert: ((detail at: 'problems') first beginsWith: '<after: nil>: GtExamplePragmaError').
 	^ domainObject
 ]
 
@@ -346,7 +426,7 @@ GtLExampleWithResultStatusesExamples >> domainObjectWithSkippedExample [
 		successes: 0 
 		failures: 0 
 		errors: 0 
-		skips: 1 
+		skipped: 1 
 		notFound: #() 
 		detailsCount: 1.
 	
@@ -358,48 +438,47 @@ GtLExampleWithResultStatusesExamples >> domainObjectWithSuccessfulExample [
 	<gtExample>
 	<return: #GtLExampleWithResultStatuses>
 	| domainObject successStatus jsonData |
-	
-	successStatus := self createExampleStatusFor: (GtLExampleRunDummyExamples >> #successfulExample) withObjectId: 'test-obj-id'.
-	
+	successStatus := self
+			createExampleStatusFor: GtLExampleRunDummyExamples >> #successfulExample
+			withObjectId: 'test-obj-id'.
+
 	domainObject := GtLExampleWithResultStatuses new
-		exampleWithStatuses: { successStatus };
-		notFoundClassNames: #().
-	
-	"GtLExampleRunDummyExamples has <noTest> pragma, so it's skipped but still has a result"
-	self 
-		assertStatusesDomainObject: domainObject 
-		total: 1 
-		skipped: 0 
-		success: 1 
-		failure: 0 
-		error: 0 
+			exampleWithStatuses: {successStatus};
+			notFoundClassNames: #().	"createExampleStatusFor:withObjectId: runs the example, so it is a success although it has a noTest pragma"
+	self
+		assertStatusesDomainObject: domainObject
+		total: 1
+		skipped: 0
+		success: 1
+		failure: 0
+		error: 0
 		notFound: #().
-	
-	self 
-		assertExampleStatus: successStatus 
-		isSuccess: true 
-		isFailure: false 
-		isError: false 
+
+	self
+		assertExampleStatus: successStatus
+		isSuccess: true
+		isFailure: false
+		isError: false
 		isSkipped: false.
-	
-	self 
-		assertExampleStatus: successStatus 
-		hasClassName: 'GtLExampleRunDummyExamples' 
-		selector: 'successfulExample' 
-		status: 'success' 
+
+	self
+		assertExampleStatus: successStatus
+		hasClassName: 'GtLExampleRunDummyExamples'
+		selector: 'successfulExample'
+		status: 'success'
 		objectId: 'test-obj-id'.
-	
+
 	jsonData := domainObject llmJsonObject.
-	self 
-		assertLlmJsonObject: jsonData 
-		hasTotal: 1 
-		successes: 1 
-		failures: 0 
-		errors: 0 
-		skips: 0 
-		notFound: #() 
+	self
+		assertLlmJsonObject: jsonData
+		hasTotal: 1
+		successes: 1
+		failures: 0
+		errors: 0
+		skipped: 0
+		notFound: #()
 		detailsCount: 1.
-	
+
 	^ domainObject
 ]
 
@@ -424,7 +503,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForEmptyStatuses [
 		at: 'successes' put: 0;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #();
 		at: 'details' put: #();
 		yourself.
@@ -444,7 +524,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForErrorExample [
 	jsonData := domainObject llmJsonObject.
 	
 	errorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Intentional example error';
+		at: 'errorMessage' put: 'Error: Intentional example error';
 		at: 'errorClass' put: 'Error';
 		yourself.
 	
@@ -460,7 +540,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForErrorExample [
 		at: 'successes' put: 0;
 		at: 'failures' put: 0;
 		at: 'errors' put: 1;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #();
 		at: 'details' put: { expectedDetail };
 		yourself.
@@ -480,7 +561,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForFailingExample [
 	jsonData := domainObject llmJsonObject.
 	
 	errorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Assertion failed';
+		at: 'errorMessage' put: 'AssertionFailure: Assertion failed';
 		at: 'errorClass' put: 'AssertionFailure';
 		yourself.
 	
@@ -496,7 +577,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForFailingExample [
 		at: 'successes' put: 0;
 		at: 'failures' put: 1;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #();
 		at: 'details' put: { expectedDetail };
 		yourself.
@@ -522,7 +604,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForMixedStatuses [
 		yourself.
 	
 	failureErrorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Assertion failed';
+		at: 'errorMessage' put: 'AssertionFailure: Assertion failed';
 		at: 'errorClass' put: 'AssertionFailure';
 		yourself.
 	
@@ -534,7 +616,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForMixedStatuses [
 		yourself.
 	
 	errorErrorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Intentional example error';
+		at: 'errorMessage' put: 'Error: Intentional example error';
 		at: 'errorClass' put: 'Error';
 		yourself.
 	
@@ -556,7 +638,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForMixedStatuses [
 		at: 'successes' put: 1;
 		at: 'failures' put: 1;
 		at: 'errors' put: 1;
-		at: 'skips' put: 1;
+		at: 'skipped' put: 1;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #();
 		at: 'details' put: { successDetail. failureDetail. errorDetail. skippedDetail };
 		yourself.
@@ -586,7 +669,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForNotFoundClasses [
 		at: 'successes' put: 1;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #('NonExistentClass1' 'NonExistentClass2');
 		at: 'details' put: { expectedDetail };
 		yourself.
@@ -616,7 +700,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForSkippedExample [
 		at: 'successes' put: 0;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 1;
+		at: 'skipped' put: 1;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #();
 		at: 'details' put: { expectedDetail };
 		yourself.
@@ -646,7 +731,8 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForSuccessfulExample [
 		at: 'successes' put: 1;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
+		at: 'notRunnable' put: 0;
 		at: 'notFound' put: #();
 		at: 'details' put: { expectedDetail };
 		yourself.
@@ -707,7 +793,7 @@ GtLExampleWithResultStatusesExamples >> searchExamplesByName [
 	self assert: results first == statuses skippedResults first.
 	self
 		assert: (search itemNameFor: results first)
-		equals: 'GtLExampleRunDummyExamples>>successfulExampleWithObjectWithADataJsonView'.
+		equals: 'GtLExampleRunDummyExamples>>#successfulExampleWithObjectWithADataJsonView'.
 	^ statuses
 ]
 

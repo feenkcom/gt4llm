@@ -1,14 +1,14 @@
 "
-Examples for GtLExampleOfTraitDomainObject: the class its errorMessage names, its definingMethodReference and its data view, with the fixture {{gtClass:TGtLExampleReferenceUsersTraitFixture}} and the classes that use it.
+Examples for {{gtClass:GtLExampleCannotRunInTraitDomainObject}}: the class its errorMessage names, its definingMethodReference and its data view, with the fixture {{gtClass:TGtLExampleReferenceUsersTraitFixture}} and the classes that use it.
 "
 Class {
-	#name : #GtLExampleOfTraitDomainObjectExamples,
+	#name : #GtLExampleCannotRunInTraitDomainObjectExamples,
 	#superclass : #GtLErroneousConditionDomainObjectExamples,
 	#category : #'Gt4LlmCore-Examples-Domain Objects'
 }
 
 { #category : #private }
-GtLExampleOfTraitDomainObjectExamples >> assertJsonOf: aDomainObject equals: aDictionary [
+GtLExampleCannotRunInTraitDomainObjectExamples >> assertJsonOf: aDomainObject equals: aDictionary [
 	| compositeView dataBlock |
 	compositeView := aDomainObject llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
@@ -18,13 +18,13 @@ GtLExampleOfTraitDomainObjectExamples >> assertJsonOf: aDomainObject equals: aDi
 ]
 
 { #category : #examples }
-GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObject [
+GtLExampleCannotRunInTraitDomainObjectExamples >> exampleOfTraitDomainObject [
 	"The classes that exclude the example, override it without the pragma or are abstract are not named"
 
 	<gtExample>
-	<return: #GtLExampleOfTraitDomainObject>
+	<return: #GtLExampleCannotRunInTraitDomainObject>
 	| domainObject |
-	domainObject := GtLExampleOfTraitDomainObject
+	domainObject := GtLExampleCannotRunInTraitDomainObject
 			example: (self exampleOfTraitNamed: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample').
 	self assert: domainObject trait equals: TGtLExampleReferenceUsersTraitFixture.
 	self assert: (domainObject runsExampleIn: GtLExampleReferenceUsersAExcludingFixture) not.
@@ -44,13 +44,13 @@ GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObject [
 ]
 
 { #category : #examples }
-GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObjectFromAnotherTrait [
+GtLExampleCannotRunInTraitDomainObjectExamples >> exampleOfTraitDomainObjectFromAnotherTrait [
 	"A trait that gets the example from another trait: definingMethodReference names the method of that trait"
 
 	<gtExample>
-	<return: #GtLExampleOfTraitDomainObject>
+	<return: #GtLExampleCannotRunInTraitDomainObject>
 	| domainObject |
-	domainObject := GtLExampleOfTraitDomainObject
+	domainObject := GtLExampleCannotRunInTraitDomainObject
 			example: (self exampleOfTraitNamed: 'TGtLExampleReferenceUsersComposedTraitFixture>>#usedExample').
 	self
 		assert: domainObject definingMethodReference
@@ -67,11 +67,11 @@ GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObjectFromAnotherTr
 ]
 
 { #category : #examples }
-GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObjectOfClassSide [
+GtLExampleCannotRunInTraitDomainObjectExamples >> exampleOfTraitDomainObjectOfClassSide [
 	<gtExample>
-	<return: #GtLExampleOfTraitDomainObject>
+	<return: #GtLExampleCannotRunInTraitDomainObject>
 	| domainObject |
-	domainObject := GtLExampleOfTraitDomainObject
+	domainObject := GtLExampleCannotRunInTraitDomainObject
 			example: (self exampleOfTraitNamed: 'TGtLExampleReferenceTraitFixture class>>#traitClassSideExample').
 	self assert: domainObject trait equals: TGtLExampleReferenceTraitFixture.
 	self
@@ -81,13 +81,13 @@ GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObjectOfClassSide [
 ]
 
 { #category : #examples }
-GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObjectWithoutClassThatRunsIt [
+GtLExampleCannotRunInTraitDomainObjectExamples >> exampleOfTraitDomainObjectWithoutClassThatRunsIt [
 	"Every class that uses the trait excludes the example, overrides it without the pragma or is abstract"
 
 	<gtExample>
-	<return: #GtLExampleOfTraitDomainObject>
+	<return: #GtLExampleCannotRunInTraitDomainObject>
 	| domainObject |
-	domainObject := GtLExampleOfTraitDomainObject
+	domainObject := GtLExampleCannotRunInTraitDomainObject
 			example: (self exampleOfTraitNamed: 'TGtLExampleReferenceUsersTraitFixture>>#unrunExample').
 	self assert: domainObject classUsingTrait isNil.
 	self
@@ -99,7 +99,7 @@ GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitDomainObjectWithoutClassT
 ]
 
 { #category : #accessing }
-GtLExampleOfTraitDomainObjectExamples >> exampleOfTraitNamed: anExampleReferenceString [
+GtLExampleCannotRunInTraitDomainObjectExamples >> exampleOfTraitNamed: anExampleReferenceString [
 	"The example of a trait, as GT collects it from the trait"
 
 	| aReference |

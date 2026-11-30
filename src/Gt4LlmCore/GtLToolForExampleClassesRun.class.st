@@ -17,22 +17,26 @@ GtLToolForExampleClassesRun >> classNamesDescription [
 
 { #category : #'llm-generated' }
 GtLToolForExampleClassesRun >> description [
-	^ 'Execute the gtExample methods of one or more classes and report the aggregated results. classNames is mandatory: an array of class names, one per string, without " class". The examples of a class include its instance-side and class-side examples, the ones it inherits and the ones provided by a trait; they run on an instance of that class (on the class itself for a class-side example), so its overrides of the methods they use apply.
+	^ 'Run the gtExample methods of one or more classes and report the results. classNames is mandatory: an array of class names, one per string, without " class": the class-side examples are included.
 
-Like GT runs the examples of a package, a trait or an abstract class (one whose class-side isAbstract answers true) in classNames is not run: the examples of a trait run in the classes that use it, and the examples of an abstract class, its own and the inherited ones, in its concrete subclasses, so name those instead. Each example that is not run has the status error, no objectId and, in errorDetails, no errorClass and the errorMessage that exampleMethodRun answers: it names the same example in one class that runs it, the first by name, while others may run it too, or says that none has the example. It counts in total and errors.
+The examples of a class are its instance-side and class-side examples, including the ones it inherits and the ones from its traits. They run on an instance of that class (on the class itself for a class-side example), so its overrides apply.
 
-It returns the counts total, successes, failures, errors and skips, the notFound class names, and details, with one entry per example:
-- exampleReference: the example reference, in the form exampleMethodRun reads, of the class that ran the example, or of the trait or abstract class for an example that is not run.
-- definingMethodReference: when that class inherits the example method or the method is provided by a trait, the method that holds its source, to read with getCodeOfMethods; absent otherwise.
-- status: success, failure, error or skipped.
-- objectId: the id of the result, when the example ran; null for a skipped example, absent for an example that is not run.
-- errorDetails, for a failure or an error: errorMessage and, when the example ran, errorClass.
+The examples of a trait or of an abstract class (one whose class-side isAbstract answers true) are not run: they run in the classes that use the trait and in the concrete subclasses; name those to run them. Such an example has the status notRunnable and a reason that names one class that runs it, the first by name, or says that no class has it.
+
+It returns the counts total, successes, failures, errors, skipped and notRunnable (total is their sum; errors counts the error and the problem entries), the notFound class names, and details, with one entry per example, sorted by exampleReference:
+- exampleReference: the example in the form exampleMethodRun reads, in the class that ran it, or in the trait or abstract class for a notRunnable example.
+- definingMethodReference: present only when the method that holds the source is in another class or trait; read it with getCodeOfMethods.
+- status: success, failure, error, problem, skipped (a noTest pragma: not run) or notRunnable. A problem is an example that ran without an exception but whose definition GT finds invalid, such as a pragma that GT cannot apply: it is not a success.
+- objectId: the id of the result when the example ran: the returned object, or the exception of a failure or an error; null when skipped or when the result could not be stored; absent for notRunnable.
+- errorDetails, for a failure or an error: the errorMessage and errorClass of the exception.
+- problems, for any status but notRunnable, when GT finds the definition of the example invalid: one description per problem; they may explain an exception.
+- reason, for notRunnable.
 
 Example JSON arguments:
 {"classNames": ["GtLPdfFileExamples", "GtLMethodReferenceExamples"]}
 
 Example JSON response:
-{"total": 2, "skips": 0, "notFound": [], "details": [{"exampleReference": "GtLPdfFileExamples>>#ensureTempDirectory", "definingMethodReference": "GtLFileReferenceExamples>>#ensureTempDirectory", "status": "success", "objectId": "abc123"}, {"exampleReference": "GtLMethodReferenceExamples>>#differentMethodReferences", "status": "failure", "objectId": "abc124", "errorDetails": {"errorMessage": "Assertion failed", "errorClass": "AssertionFailure"}}], "failures": 1, "errors": 0, "successes": 1}'
+{"total": 2, "successes": 1, "failures": 1, "errors": 0, "skipped": 0, "notRunnable": 0, "notFound": [], "details": [{"exampleReference": "GtLMethodReferenceExamples>>#differentMethodReferences", "status": "failure", "objectId": "abc124", "errorDetails": {"errorMessage": "AssertionFailure: Assertion failed", "errorClass": "AssertionFailure"}}, {"exampleReference": "GtLPdfFileExamples>>#ensureTempDirectory", "definingMethodReference": "GtLFileReferenceExamples>>#ensureTempDirectory", "status": "success", "objectId": "abc123"}]}'
 ]
 
 { #category : #'as yet unclassified' }
@@ -65,25 +69,6 @@ GtLToolForExampleClassesRun >> extractExamplesFromClassesFrom: classNames in: an
 				ifFalse: [ notFound add: className asString ] ]
 ]
 
-{ #category : #'as yet unclassified' }
-GtLToolForExampleClassesRun >> extractExamplesFromPackagesFrom: arguments in: examplesSet reportingNotFoundIn: notFound [
-	| packageNames |
-	packageNames := (arguments at: 'packageNames' ifAbsent: [ #() ]) asArray.
-	packageNames
-		do: [ :packageName | 
-			| package |
-			package := self packageOrganizer
-					packageNamed: packageName asString
-					ifAbsent: [ notFound
-							add: (Dictionary
-									newFrom: {'type' -> 'package'.
-											'name' -> packageName asString.
-											'reason' -> 'Package not found'}).
-						nil ].
-			package
-				ifNotNil: [ package gtExamplesAllContained do: [ :example | examplesSet add: example ] ] ]
-]
-
 { #category : #'llm-generated' }
 GtLToolForExampleClassesRun >> name [
 	^ 'examplesInClassesRun'
@@ -101,28 +86,64 @@ GtLToolForExampleClassesRun >> privatePerformToolCall: aToolCall inContext: anEx
 		extractExamplesFromClassesFrom: classNames
 		in: examples
 		reportingNotFoundIn: notFound.
-	details := OrderedCollection new.
-	examples
-		keysAndValuesDo: [ :aReference :example | 
-			(GtLExampleReference refusalOf: example)
-				ifNotNil: [ :aRefusal | details add: (GtLExampleRefusalStatus example: example refusal: aRefusal) ]
-				ifNil: [ [ | detail exampleWithResult objectId |
-					exampleWithResult := example asExampleWithResult.
-					exampleWithResult hasNoTestPragma
-						ifFalse: [ exampleWithResult run.
-							objectId := anExecutionContext objectStorage
-									ifNotNil: [ :aStorage | 
-										aStorage
-											addNewObject: exampleWithResult returnValue
-											reason: (GtLStoredObjectExampleMethodReason
-													toolCall: aToolCall
-													exampleReference: aReference) ] ].
-					detail := GtLExampleWithResultStatus new
-							exampleWithResult: exampleWithResult;
-							objectId: objectId.
-					details add: detail ] on: Error do: [ :ex | ex return: nil ] ] ].
+	details := (examples keys
+			asSortedCollection: [ :a :b | a signatureString <= b signatureString ])
+			asArray
+			collect: [ :aReference | 
+				self
+					statusOfExample: (examples at: aReference)
+					withReference: aReference
+					toolCall: aToolCall
+					inContext: anExecutionContext ].
 
 	^ GtLExampleWithResultStatuses new
-		exampleWithStatuses: details asArray;
+		exampleWithStatuses: details;
 		notFoundClassNames: notFound asArray
+]
+
+{ #category : #private }
+GtLToolForExampleClassesRun >> statusOfExample: aGtExample withReference: anExampleReference toolCall: aToolCall inContext: anExecutionContext [
+	"An exception raised outside the example itself, while running or recording it, makes it an error entry, so that each example has an entry"
+
+	| exampleWithResult objectIdOf |
+	exampleWithResult := aGtExample asExampleWithResult.
+	objectIdOf := [ :anObject | 
+		self
+			storeObject: anObject
+			ofExample: anExampleReference
+			toolCall: aToolCall
+			inContext: anExecutionContext ].
+	^ [ 
+		(GtLExampleCannotRunDomainObject refusalOfExample: aGtExample)
+			ifNil: [ 
+				exampleWithResult hasNoTestPragma ifFalse: [ exampleWithResult run ].
+				GtLExampleWithResultStatus
+					exampleWithResult: exampleWithResult
+					objectId: (exampleWithResult hasResult
+						ifTrue: [ objectIdOf value: exampleWithResult returnValue ]) ]
+			ifNotNil: [ :aRefusal | 
+				GtLExampleRefusalStatus example: aGtExample refusal: aRefusal ] ]
+		on: Error
+		do: [ :anError | 
+			| aFrozenError |
+			aFrozenError := GtSystemUtility freeze: anError.
+			exampleWithResult
+				result: (GtExampleResult new
+						example: aGtExample;
+						exampleException: aFrozenError;
+						yourself).
+			GtLExampleWithResultStatus
+				exampleWithResult: exampleWithResult
+				objectId: ([ objectIdOf value: aFrozenError ] on: Error do: [ :aStoreError | nil ]) ]
+]
+
+{ #category : #private }
+GtLToolForExampleClassesRun >> storeObject: anObject ofExample: anExampleReference toolCall: aToolCall inContext: anExecutionContext [
+	^ anExecutionContext objectStorage
+		ifNotNil: [ :aStorage | 
+			aStorage
+				addNewObject: anObject
+				reason: (GtLStoredObjectExampleMethodReason
+						toolCall: aToolCall
+						exampleReference: anExampleReference) ]
 ]

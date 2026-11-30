@@ -79,19 +79,6 @@ GtLTestCaseWithResultStatus >> messageText [
 	^ 'Unknown status'
 ]
 
-{ #category : #private }
-GtLTestCaseWithResultStatus >> normalizedErrorMessage [
-	"Return the exception description with the class name prefix stripped if present
-	to allow for cases when #description is overriden to remove the class name."
-	| description exceptionClassName prefix |
-	description := self result exception description.
-	exceptionClassName := self result exception className.
-	prefix := exceptionClassName, ': '.
-	(description beginsWith: prefix)
-		ifTrue: [ ^ description allButFirst: prefix size ].
-	^ description
-]
-
 { #category : #accessing }
 GtLTestCaseWithResultStatus >> result [
 	^ testCaseWithResult result
@@ -119,8 +106,8 @@ GtLTestCaseWithResultStatus >> serializeToLlmJsonObject [
 		ifTrue: [ data
 				at: 'errorDetails'
 				put: (NeoJSONObject new
-						at: 'errorMessage' put: self normalizedErrorMessage;
-						at: 'errorClass' put: self result exception className;
+						at: 'errorMessage' put: self result exception description;
+						at: 'errorClass' put: self result exception class name asString;
 						yourself) ].
 
 	^ data

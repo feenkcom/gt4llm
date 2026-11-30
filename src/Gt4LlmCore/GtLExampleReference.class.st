@@ -3,7 +3,7 @@ I name an example as the example tools receive and return it: ExampleClass>>#sel
 
 I am a value written like {{gtClass:GtLMethodReference}}, parsed by {{gtClass:GtLMethodReferenceParser}} and printed by {{gtClass:GtLAbstractMethodReference}}; unlike a method reference, I reject classTrait, because I name the class that runs the example, not a trait.
 
-{{gtMethod:GtLExampleReference>>#exampleIfPresent:ifMissing:}} resolves me to a GtExample whose receiver class is my class, also for an inherited example method or one from a trait; an example of a trait itself resolves to a {{gtClass:GtLExampleOfTraitDomainObject}}, since it runs in a class that uses the trait. {{gtMethod:GtLExampleReference class>>#addPropertiesOf:to:}} writes the exampleReference and, only when my class does not define the example method itself, its definingMethodReference: the superclass or trait method that holds the source ({{gtMethod:GtLExampleReference>>#definingMethodReferenceOf:}}).
+{{gtMethod:GtLExampleReference>>#exampleIfPresent:ifMissing:}} resolves me to a GtExample whose receiver class is my class, also for an inherited example method or one from a trait; an example of a trait itself resolves to a {{gtClass:GtLExampleCannotRunInTraitDomainObject}}, since it runs in a class that uses the trait. {{gtMethod:GtLExampleReference>>#definingMethodReferenceOf:}} names the superclass or trait method that holds the source of an example method that my class does not define itself; {{gtMethod:GtLAbstractExampleResult>>#addExampleReferenceTo:}} writes both to the example tools' answers.
 "
 Class {
 	#name : #GtLExampleReference,
@@ -11,26 +11,9 @@ Class {
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
-{ #category : #converting }
-GtLExampleReference class >> addPropertiesOf: aGtExample to: aJsonObject [
-	"The example as its class runs it and, only when its class does not define the example method itself, the definingMethodReference: the key is absent otherwise"
-
-	aJsonObject at: 'exampleReference' put: (self fromExample: aGtExample) signatureString.
-	(self definingMethodReferenceOfExample: aGtExample)
-		ifNotNil: [ :aReference | aJsonObject at: 'definingMethodReference' put: aReference signatureString ].
-	^ aJsonObject
-]
-
 { #category : #parsing }
 GtLExampleReference class >> classTraitReason [
 	^ 'write class, not classTrait, for a class-side example'
-]
-
-{ #category : #converting }
-GtLExampleReference class >> definingMethodReferenceOfExample: aGtExample [
-	"The method reference of the superclass or trait method that holds the source of the example method, nil for a method that the class that runs the example defines itself"
-
-	^ (self fromExample: aGtExample) definingMethodReferenceOf: aGtExample method
 ]
 
 { #category : #'string encoding' }
@@ -61,24 +44,6 @@ GtLExampleReference class >> fromExample: aGtExample [
 		classSide: aReceiverClass isClassSide
 ]
 
-{ #category : #testing }
-GtLExampleReference class >> isExampleOfAbstractClass: aGtExample [
-	"An example collected from an abstract class itself, which runs only in its concrete subclasses, as GT runs the examples of a package. GemStone classes do not answer isAbstract"
-
-	<gsCode: '	^ false'>
-	| aClass |
-	aClass := (self receiverClassOf: aGtExample) instanceSide.
-	^ aClass isTrait not and: [ aClass isAbstract ]
-]
-
-{ #category : #testing }
-GtLExampleReference class >> isExampleOfTrait: aGtExample [
-	"An example collected from a trait itself, which runs only in a class that uses the trait. GemStone has no traits"
-
-	<gsCode: '	^ false'>
-	^ (self receiverClassOf: aGtExample) instanceSide isTrait
-]
-
 { #category : #private }
 GtLExampleReference class >> receiverClassOf: aGtExample [
 	"The class that runs the example"
@@ -88,17 +53,6 @@ GtLExampleReference class >> receiverClassOf: aGtExample [
 		ifTrue: [ aGtExample receiverClass ]
 		ifFalse: [ aGtExample methodClass ]'>
 	^ aGtExample receiverClass
-]
-
-{ #category : #accessing }
-GtLExampleReference class >> refusalOf: aGtExample [
-	"The error that the example answers instead of running, or nil when it runs: an example of a trait runs in the classes that use the trait, an example of an abstract class in its concrete subclasses"
-
-	(self isExampleOfTrait: aGtExample)
-		ifTrue: [ ^ GtLExampleOfTraitDomainObject example: aGtExample ].
-	(self isExampleOfAbstractClass: aGtExample)
-		ifTrue: [ ^ GtLExampleOfAbstractClassDomainObject example: aGtExample ].
-	^ nil
 ]
 
 { #category : #converting }
@@ -130,7 +84,7 @@ GtLExampleReference >> exampleIfPresent: aPresentBlock ifMissing: anErrorBlock [
 				gtExamplesAllContained)
 				detect: [ :each | (self class fromExample: each) = self ]
 				ifFound: [ :anExample | 
-					(self class refusalOf: anExample)
+					(GtLExampleCannotRunDomainObject refusalOfExample: anExample)
 						ifNil: [ aPresentBlock value: anExample ]
 						ifNotNil: [ :aRefusal | anErrorBlock value: aRefusal ] ]
 				ifNone: [ (aBehavior lookupSelector: self methodName asSymbol)

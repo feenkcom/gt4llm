@@ -29,15 +29,18 @@ GtLToolForExampleClassesRunExamples >> assertExampleStatus: anExampleStatus isSu
 
 { #category : #assertions }
 GtLToolForExampleClassesRunExamples >> assertResultStatusesCounts: aDomainObject total: totalCount skipped: skippedCount success: successCount failure: failureCount error: errorCount [
-	"Assert all counts on a GtLExampleWithResultStatusesDomainObject."
-	
+	"Assert all counts on a GtLExampleWithResultStatusesDomainObject; the examples that are not counted otherwise are notRunnable"
+
 	self assert: (aDomainObject isKindOf: GtLExampleWithResultStatuses).
 	self assert: aDomainObject totalCount equals: totalCount.
 	self assert: aDomainObject skippedCount equals: skippedCount.
 	self assert: aDomainObject successResultCount equals: successCount.
 	self assert: aDomainObject failureResultCount equals: failureCount.
 	self assert: aDomainObject errorResultCount equals: errorCount.
-	self assert: aDomainObject exampleWithStatuses size equals: totalCount.
+	self
+		assert: aDomainObject notRunnableCount
+		equals: totalCount - skippedCount - successCount - failureCount - errorCount.
+	self assert: aDomainObject exampleWithStatuses size equals: totalCount
 ]
 
 { #category : #private }
@@ -240,16 +243,15 @@ GtLToolForExampleClassesRunExamples >> runExamplesForMissingClassNames [
 
 { #category : #examples }
 GtLToolForExampleClassesRunExamples >> runExamplesForMultipleClasses [
+	"The details are sorted by example reference, whatever the order of the class names"
+
 	<gtExample>
-	| call targetObject |
+	| call targetObject references |
 	call := self
-		executeTool: GtLToolForExampleClassesRun new
-		withArguments: {
-			'classNames' -> {
-				'GtLExampleRunDummyExamples'.
-				'GtLToolForExampleMethodRunExamples'
-			}
-		} asDictionary.
+			executeTool: GtLToolForExampleClassesRun new
+			withArguments: {'classNames'
+						-> {'GtLToolForExampleMethodRunExamples'.
+								'GtLExampleRunDummyExamples'}} asDictionary.
 	targetObject := call result targetObject.
 	self
 		assertResultStatusesCounts: targetObject
@@ -258,6 +260,14 @@ GtLToolForExampleClassesRunExamples >> runExamplesForMultipleClasses [
 		success: 11
 		failure: 0
 		error: 0.
+	references := targetObject exampleWithStatuses
+			collect: [ :each | each exampleReference signatureString ].
+	self
+		assert: references asArray
+		equals: (references asSortedCollection: [ :a :b | a <= b ]) asArray.
+	self
+		assert: references first
+		equals: 'GtLExampleRunDummyExamples>>#errorExample'.
 	^ call
 ]
 
@@ -286,23 +296,28 @@ GtLToolForExampleClassesRunExamples >> runExamplesSerializesForMcp [
 	self assert: content size equals: 1.
 	data := NeoJSONReader fromString: (content first at: 'text').
 	self assert: (data at: 'total') equals: 4.
-	#('successes' 'failures' 'errors' 'skips') do: [ :key |
-		self assert: (data at: key) equals: 1 ].
+	#('successes' 'failures' 'errors' 'skipped')
+		do: [ :key | self assert: (data at: key) equals: 1 ].
 	self assert: (data at: 'details') size equals: 4.
 	self
 		assert: ((data at: 'details')
-				collect: [ :each | ((each at: 'exampleReference') substrings: '#') last ]) asSet
-		equals: #('successfulExample' 'failingExample' 'errorExample' 'skippedExample') asSet.
-	(data at: 'details') do: [ :detail |
-		self assert: detail notNil.
-		self assert: ((detail at: 'exampleReference') includesSubstring: 'ExampleRunDummyExamples_Test').
-		self assert: (detail includesKey: 'definingMethodReference') not.
-		(detail at: 'status') = 'skipped'
-			ifTrue: [ self assert: (detail at: 'objectId') isNil ]
-			ifFalse: [ self assert: (detail at: 'objectId') isString ].
-		(#('failure' 'error') includes: (detail at: 'status')) ifTrue: [
-			self assert: ((detail at: 'errorDetails') at: 'errorMessage') isString.
-			self assert: ((detail at: 'errorDetails') at: 'errorClass') isString ] ].
+				collect: [ :each | ((each at: 'exampleReference') substrings: '#') last ])
+				asSet
+		equals: #('successfulExample' 'failingExample' 'errorExample' 'skippedExample')
+				asSet.
+	(data at: 'details')
+		do: [ :detail | 
+			self assert: detail notNil.
+			self
+				assert: ((detail at: 'exampleReference')
+						includesSubstring: 'ExampleRunDummyExamples_Test').
+			self assert: (detail includesKey: 'definingMethodReference') not.
+			(detail at: 'status') = 'skipped'
+				ifTrue: [ self assert: (detail at: 'objectId') isNil ]
+				ifFalse: [ self assert: (detail at: 'objectId') isString ].
+			(#('failure' 'error') includes: (detail at: 'status'))
+				ifTrue: [ self assert: ((detail at: 'errorDetails') at: 'errorMessage') isString.
+					self assert: ((detail at: 'errorDetails') at: 'errorClass') isString ] ].
 	^ call
 ]
 
@@ -335,28 +350,33 @@ GtLToolForExampleClassesRunExamples >> runExamplesStoresExecutedObjectIds [
 ]
 
 { #category : #examples }
-GtLToolForExampleClassesRunExamples >> runExamplesStoresObjectIds [
+GtLToolForExampleClassesRunExamples >> runExamplesWhenStoringTheResultFails [
+	"An exception outside the example, here from an object storage that cannot store, makes the example an error entry instead of dropping it from the answer"
+
 	<gtExample>
-	"Examples with <noTest> pragma are now skipped and not stored in object storage.
-	GtLlmExampleRunDummyExamples has 3 examples all with <noTest>, so all are skipped."
-	| objectStorage call |
-	objectStorage := GtLObjectStorage new.
+	| call target status |
 	call := self
-		executeTool: GtLToolForExampleClassesRun new
-		withArguments: {
-			'classNames' -> {'GtLExampleRunDummyExamples'}
-		} asDictionary
-		inContext: (GtLToolExecutionContext new objectStorage: objectStorage).
+			executeTool: GtLToolForExampleClassesRun new
+			withArguments: {'classNames' -> {'GtLExampleReferenceFirstFixture'}}
+					asDictionary
+			inContext: (GtLToolExecutionContext new objectStorage: Object new).
+	target := call result targetObject.
 	self
-		assertResultStatusesCounts: call result targetObject
-		total: 5
-		skipped: 5
+		assertResultStatusesCounts: target
+		total: 4
+		skipped: 0
 		success: 0
 		failure: 0
-		error: 0.
-	call result targetObject exampleWithStatuses do: [ :exampleStatus |
-		exampleStatus objectId ifNotNil: [ :objectId |
-			self assert: (objectStorage storedObjectAt: objectId) reason class equals: GtLStoredObjectExampleMethodReason ] ].
+		error: 4.
+	status := target exampleWithStatuses first.
+	self assert: status objectId isNil.
+	self
+		assert: (status llmJsonObject at: 'errorDetails')
+		equals: (NeoJSONObject new
+				at: 'errorMessage'
+					put: 'Instance of Object did not understand #addNewObject:reason:';
+				at: 'errorClass' put: 'MessageNotUnderstood';
+				yourself).
 	^ call
 ]
 
@@ -378,26 +398,5 @@ GtLToolForExampleClassesRunExamples >> runExamplesWithMixedExistingAndNonExistin
 		error: 0.
 	self assert: call result targetObject notFoundClassNames size equals: 1.
 	self assert: (call result targetObject notFoundClassNames includes: 'NonExistingClass123').
-	^ call
-]
-
-{ #category : #examples }
-GtLToolForExampleClassesRunExamples >> runExamplesWithUnknownInputs [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLToolForExampleClassesRun new
-		withArguments: {
-			'classNames' -> {'NonExistingExampleClass'}
-		} asDictionary.
-	self
-		assertResultStatusesCounts: call result targetObject
-		total: 0
-		skipped: 0
-		success: 0
-		failure: 0
-		error: 0.
-	self assert: call result targetObject notFoundClassNames size equals: 1.
-	self assert: call result targetObject notFoundClassNames anyOne equals: 'NonExistingExampleClass'.
 	^ call
 ]

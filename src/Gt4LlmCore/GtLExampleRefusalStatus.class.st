@@ -1,5 +1,5 @@
 "
-I am the status of an example that examplesInClassesRun does not run: an example of a trait runs in a class that uses the trait, and an example of an abstract class in its concrete subclasses ({{gtMethod:GtLExampleReference class>>#refusalOf:}}). I answer the status error and, in errorDetails, the errorMessage of my refusal, a {{gtClass:GtLExampleRunsInOtherClassesDomainObject}}, which exampleMethodRun answers for the same example.
+I am the status of an example that examplesInClassesRun does not run: an example of a trait runs in a class that uses the trait, and an example of an abstract class in its concrete subclasses ({{gtMethod:GtLExampleCannotRunDomainObject class>>#refusalOfExample:}}). I answer the status notRunnable, which is counted apart from errors, and, as reason, the errorMessage of my refusal, a {{gtClass:GtLExampleCannotRunDomainObject}}, which exampleMethodRun answers for the same example.
 "
 Class {
 	#name : #GtLExampleRefusalStatus,
@@ -20,12 +20,17 @@ GtLExampleRefusalStatus class >> example: aGtExample refusal: aRefusal [
 
 { #category : #'api - testing' }
 GtLExampleRefusalStatus >> isErrorResult [
-	^ true
+	^ false
 ]
 
 { #category : #'api - testing' }
 GtLExampleRefusalStatus >> isFailureResult [
 	^ false
+]
+
+{ #category : #'api - testing' }
+GtLExampleRefusalStatus >> isNotRunnableResult [
+	^ true
 ]
 
 { #category : #'api - testing' }
@@ -40,12 +45,9 @@ GtLExampleRefusalStatus >> isSuccessResult [
 
 { #category : #serialization }
 GtLExampleRefusalStatus >> llmJsonObject [
-	^ (GtLExampleReference addPropertiesOf: self exampleWithResult to: NeoJSONObject new)
+	^ (self addExampleReferenceTo: NeoJSONObject new)
 		at: 'status' put: self statusText;
-		at: 'errorDetails'
-			put: (NeoJSONObject new
-					at: 'errorMessage' put: refusal errorMessage;
-					yourself);
+		at: 'reason' put: refusal errorMessage;
 		yourself
 ]
 
@@ -55,11 +57,11 @@ GtLExampleRefusalStatus >> refusal [
 ]
 
 { #category : #accessing }
-GtLExampleRefusalStatus >> refusal: anExampleOfTraitDomainObject [
-	refusal := anExampleOfTraitDomainObject
+GtLExampleRefusalStatus >> refusal: aRefusal [
+	refusal := aRefusal
 ]
 
 { #category : #accessing }
 GtLExampleRefusalStatus >> statusText [
-	^ 'error'
+	^ 'notRunnable'
 ]

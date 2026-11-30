@@ -15,6 +15,7 @@ GtLExampleWithResultStatuses >> asExampleExecutionSummary [
 		failures: self failureResults;
 		errors: self errorResults;
 		skipped: self skippedResults;
+		notRunnable: self notRunnableResults;
 		result: self
 ]
 
@@ -55,7 +56,7 @@ GtLExampleWithResultStatuses >> gtExampleDependenciesFor: aView [
 	^ aView forward
 		title: 'Dependencies';
 		priority: 30;
-		object: [ GtExampleGroup withAll: (exampleWithStatuses collect: #exampleWithResult) ];
+		object: [ GtExampleGroup withAll: (self exampleWithStatuses collect: #exampleWithResult) ];
 		view: #gtDependenciesFor:
 ]
 
@@ -74,8 +75,7 @@ GtLExampleWithResultStatuses >> gtExampleWithStatusesFor: aView [
 					background: each exampleWithResult color;
 					size: 16 @ 16 ]
 			width: 50;
-		column: 'Class' text: [ :each | each exampleWithResult methodClass ];
-		column: 'Method' text: [ :each | each exampleWithResult selector ];
+		column: 'Example' text: [ :each | each exampleReference signatureString ];
 		actionStencil: [ GtSpotterDropdownButtonStencil new
 					object: self;
 					tooltip: 'Search examples by name';
@@ -87,16 +87,14 @@ GtLExampleWithResultStatuses >> gtExampleWithStatusesFor: aView [
 
 { #category : #'gt - extensions' }
 GtLExampleWithResultStatuses >> gtSearchExamplesFor: aSearch [
-	"Find example statuses by class and method name, preserving the status as the result."
+	"Find example statuses by their example reference, preserving the status as the result."
 
 	<gtSearch>
 	^ aSearch list
 		title: 'Examples';
 		priority: 1;
 		items: [ self exampleWithStatuses ];
-		itemName: [ :each | 
-			each exampleWithResult methodClass name asString , '>>'
-				, each exampleWithResult selector asString ];
+		itemName: [ :each | each exampleReference signatureString ];
 		filterBySubstring
 ]
 
@@ -105,17 +103,16 @@ GtLExampleWithResultStatuses >> llmJsonObject [
 	"Return a JSON dictionary that represents the domain object."
 
 	<return: #NeoJSONObject>
-	
 	^ NeoJSONObject new
 		at: 'total' put: self totalCount;
 		at: 'successes' put: self successResultCount;
 		at: 'failures' put: self failureResultCount;
 		at: 'errors' put: self errorResultCount;
-		at: 'skips' put: self skippedCount;
+		at: 'skipped' put: self skippedCount;
+		at: 'notRunnable' put: self notRunnableCount;
 		at: 'notFound' put: self notFoundClassNames;
 		at: 'details'
-			put: (self exampleWithStatuses 
-				collect: [ :each | each llmJsonObject ] as: Array);
+			put: (self exampleWithStatuses collect: [ :each | each llmJsonObject ] as: Array);
 		yourself
 ]
 
@@ -136,6 +133,16 @@ GtLExampleWithResultStatuses >> notFoundClassNames [
 { #category : #accessing }
 GtLExampleWithResultStatuses >> notFoundClassNames: anObject [
 	notFoundClassNames := anObject
+]
+
+{ #category : #'api - accessing' }
+GtLExampleWithResultStatuses >> notRunnableCount [
+	^ self exampleWithStatuses count: #isNotRunnableResult
+]
+
+{ #category : #'api - accessing' }
+GtLExampleWithResultStatuses >> notRunnableResults [
+	^ self exampleWithStatuses select: #isNotRunnableResult
 ]
 
 { #category : #'api - accessing' }

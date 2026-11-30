@@ -6,6 +6,7 @@ Class {
 		'failures',
 		'errors',
 		'skipped',
+		'notRunnable',
 		'result'
 	],
 	#category : #'Gt4LlmCore-Summaries'
@@ -29,6 +30,26 @@ GtLExampleExecutionSummary >> failureCount [
 { #category : #'as yet unclassified' }
 GtLExampleExecutionSummary >> failures: aCollection [ 
 	failures := aCollection
+]
+
+{ #category : #initialization }
+GtLExampleExecutionSummary >> initialize [
+	super initialize.
+	successes := #().
+	failures := #().
+	errors := #().
+	skipped := #().
+	notRunnable := #()
+]
+
+{ #category : #'as yet unclassified' }
+GtLExampleExecutionSummary >> notRunnable: aCollection [
+	notRunnable := aCollection
+]
+
+{ #category : #'as yet unclassified' }
+GtLExampleExecutionSummary >> notRunnableCount [
+	^ notRunnable size
 ]
 
 { #category : #'as yet unclassified' }
@@ -64,4 +85,5 @@ GtLExampleExecutionSummary >> successes: aCollection [
 { #category : #'as yet unclassified' }
 GtLExampleExecutionSummary >> totalCount [
 	^ successes size + failures size + skipped size + errors size
+		+ notRunnable size
 ]

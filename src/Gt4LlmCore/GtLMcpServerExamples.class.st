@@ -673,7 +673,7 @@ GtLMcpServerExamples >> serverWithExamplesRunTool [
 	skipped := runOf value: #('GtLExampleRunDummyExamples') value: 3.
 	self assert: (skipped at: 'isError') not.
 	self
-		assert: ((STONJSON fromString: ((skipped at: 'content') first at: 'text')) at: 'skips')
+		assert: ((STONJSON fromString: ((skipped at: 'content') first at: 'text')) at: 'skipped')
 				> 0.
 	^ server
 ]

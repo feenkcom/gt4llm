@@ -160,6 +160,36 @@ GtLExampleWithResultExamples >> exampleWithResultForFailingExample [
 ]
 
 { #category : #examples }
+GtLExampleWithResultExamples >> exampleWithResultForProblemExample [
+	"exampleMethodRun answers the problem status and the problems; the result is the object that the example returned"
+
+	<gtExample>
+	<return: #GtLExampleWithResult>
+	| method domainObject jsonData |
+	method := GtLExampleRunProblemDummyExamples >> #problemExample.
+	domainObject := GtLExampleWithResult new
+			exampleWithResult: (self runExampleMethod: method);
+			objectId: nil.
+	self assert: domainObject statusText equals: 'problem'.
+	self assert: domainObject isErrorResult.
+	self assert: domainObject isSuccessResult not.
+	self assert: domainObject asExampleExecutionSummary errorCount equals: 1.
+	jsonData := (domainObject llmDataViewsFor: GtLDataView new)
+			serializeToLlmPrimiteData compositeJsonData.
+	self
+		assertJsonData: jsonData
+		hasExpectedKeys: #('exampleReference' 'exampleStatus' 'problems' 'result').
+	self assert: (jsonData at: 'exampleStatus') equals: 'problem'.
+	self
+		assert: ((jsonData at: 'problems') first
+				beginsWith: '<after: nil>: GtExamplePragmaError').
+	self
+		assert: (((jsonData at: 'result') at: 'objectValue') at: 'objectPrintString')
+		equals: '42'.
+	^ domainObject
+]
+
+{ #category : #examples }
 GtLExampleWithResultExamples >> exampleWithResultForSuccessfulExample [
 	<gtExample>
 	<return: #GtLExampleWithResult>

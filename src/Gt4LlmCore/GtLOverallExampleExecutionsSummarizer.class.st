@@ -19,17 +19,18 @@ GtLOverallExampleExecutionsSummarizer class >> isActive [
 
 { #category : #accessing }
 GtLOverallExampleExecutionsSummarizer >> exampleRunSummaries [
-	^ runsByExample associations collect: [ :eachAssociation |
-		| statuses |
-		statuses := eachAssociation value.
-		{ 
-			#exampleReference -> eachAssociation key.
-			#runs -> statuses.
-			#passes -> (statuses select: [ :each | each isSuccessResult ]).
-			#failures -> (statuses select: [ :each | each isFailureResult ]).
-			#errors -> (statuses select: [ :each | each isErrorResult ]).
-			#skipped -> (statuses select: [ :each | each isSkippedResult ])
-		} asDictionary ]
+	^ runsByExample associations
+		collect: [ :eachAssociation | 
+			| statuses |
+			statuses := eachAssociation value.
+			{#exampleReference -> eachAssociation key.
+				#runs -> statuses.
+				#passes -> (statuses select: [ :each | each isSuccessResult ]).
+				#failures -> (statuses select: [ :each | each isFailureResult ]).
+				#errors -> (statuses select: [ :each | each isErrorResult ]).
+				#skipped -> (statuses select: [ :each | each isSkippedResult ]).
+				#notRunnable -> (statuses select: [ :each | each isNotRunnableResult ])}
+				asDictionary ]
 ]
 
 { #category : #private }
@@ -175,6 +176,15 @@ GtLOverallExampleExecutionsSummarizer >> gtRunsAndExamplesFor: aView [
 					width: 80;
 					background: [ :each | 
 						each skippedCount isZero
+							ifTrue: [ Color transparent ]
+							ifFalse: [ BrGlamorousColors neutralBackgroundColor ] ] ];
+		column: 'Not runnable'
+			textDo: [ :aColumn | 
+				aColumn
+					format: [ :each | each notRunnableCount gtDisplayStringIfNotZero ];
+					width: 80;
+					background: [ :each | 
+						each notRunnableCount isZero
 							ifTrue: [ Color transparent ]
 							ifFalse: [ BrGlamorousColors neutralBackgroundColor ] ] ];
 		actionButtonIcon: BrGlamorousVectorIcons inspect 
