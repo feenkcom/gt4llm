@@ -1,5 +1,5 @@
 "
-Reference to a test method, used as a parameter for the Magritte-based test method run tool. Unlike GtLExampleReference, tests cannot be on the class side.
+Reference to a test method, used as a parameter for the Magritte-based test method run tool. Tests cannot be on the class side.
 "
 Class {
 	#name : #GtLTestReference,

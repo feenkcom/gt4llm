@@ -12,7 +12,7 @@ GtLSmaCCParserReferenceExamples >> basicParserReference [
 		parserClass: 'MyParser'.
 	
 	self assert: reference parserClass equals: 'MyParser'.
-	self assert: reference isErrorDomainObject not.
+	self assert: reference isGtLlmErrorDomainObject not.
 	^ reference
 ]
 

@@ -33,6 +33,16 @@ GtLMethodsWithSource >> gtViewMethodsListFor: aView [
 		view: #gtItemsFor:
 ]
 
+{ #category : #testing }
+GtLMethodsWithSource >> isGtLlmErrorDomainObject [
+	"I am an error only when no method source was found: with some sources I am a result, and each failure is one of my methods"
+
+	| results |
+	results := self methods ifNil: [ ^ false ].
+	^ results notEmpty
+		and: [ results allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
+]
+
 { #category : #'llm views' }
 GtLMethodsWithSource >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>

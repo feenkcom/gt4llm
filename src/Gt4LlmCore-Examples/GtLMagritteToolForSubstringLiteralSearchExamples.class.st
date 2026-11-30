@@ -17,7 +17,7 @@ GtLMagritteToolForSubstringLiteralSearchExamples >> searchOnlyStringLiteralsCase
 		call := self executeTool: GtLMagritteToolForSubstringLiteralSearch new
 			withArguments: { 'query' -> query } asDictionary.
 		self assert: (call result targetObject foundMethods anySatisfy: [ :each |
-			each methodSignature = 'GtLMagritteToolForSubstringLiteralSearchExamples>>#searchOnlyStringLiteralsCaseInsensitively' ]) ].
+			each signatureString = 'GtLMagritteToolForSubstringLiteralSearchExamples>>#searchOnlyStringLiteralsCaseInsensitively' ]) ].
 	{ 'GtLSubstringSymbol', 'OnlyFixture'. 'GtLSubstringComment', 'OnlyFixture' } do: [ :query |
 		call := self executeTool: GtLMagritteToolForSubstringLiteralSearch new
 			withArguments: { 'query' -> query } asDictionary.
@@ -53,7 +53,7 @@ GtLMagritteToolForSubstringLiteralSearchExamples >> searchWithMatches [
 		} asDictionary.
 	self assert: (call result targetObject isKindOf: GtLMethodsSearchResult).
 	self assert: (call result targetObject foundMethods anySatisfy: [ :each |
-		each methodSignature = 'GtLMagritteToolForSubstringLiteralSearchExamples>>#searchWithMatches' ]).
+		each signatureString = 'GtLMagritteToolForSubstringLiteralSearchExamples>>#searchWithMatches' ]).
 	self assert: call result targetObject mayHaveMore not.
 	^ call
 ]

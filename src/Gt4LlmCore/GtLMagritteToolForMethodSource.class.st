@@ -6,30 +6,35 @@ Class {
 
 { #category : #accessing }
 GtLMagritteToolForMethodSource >> description [
-	^ 'Gets source code for a method. Arguments must provide a methodDescriptor object with methodClassName, methodName, and classSide values.
+	^ 'Gets the source code of a method.
 
-methodClassName may name a class or a trait; classSide true means its class side. Only a method defined by that class or trait itself is returned. For an inherited method or a copy provided by a trait, the result is an error whose definingMethodReference names the method that holds the source; ask for that method instead. For a method that a trait requires, definingMethodReference names the requirement in the trait. For a trait conflict, conflictingMethodReferences lists the conflicting methods, and conflictLocationReference, when present, names where they conflict.
+Arguments:
+- methodReference: the method reference of the method whose source code to get. '
+		, GtLMethodReference encodedStringFormDescription
+		, '
+
+Only a method defined by the class or trait itself is returned. For an inherited method or a method provided by a trait, the result is an error whose definingMethodReference names the method that holds the source; ask for that method instead. For a method that a trait requires, definingMethodReference names the requirement in the trait. For a trait conflict, conflictingMethodReferences lists the conflicting methods, and conflictLocationReference names the method where they conflict, or is null when they conflict in the requested class itself. If the method reference does not parse, no method is read: the answer is a single errorMessage that names the argument by its path, @[methodReference], with the value and the reason. An unknown class or method answers an error with the errorMessage "X is not found" and the missingObjectName X, where X is the class name or the reference that is not found.
 
 Example JSON arguments:
 {
-  "methodDescriptor": {"methodClassName": "Collection", "methodName": "withAll:", "classSide": true}
+  "methodReference": "Collection class>>#withAll:"
 }
 
 Example JSON response:
 {
-  "methodReference": {"methodName": "withAll:", "methodClassName": "Collection", "classSide": true},
+  "methodReference": "Collection class>>#withAll:",
   "sourceCode": "..."
 }'
 ]
 
 { #category : #descriptions }
-GtLMagritteToolForMethodSource >> methodDescriptorDescription [
+GtLMagritteToolForMethodSource >> methodReferenceDescription [
 	<magritteDescription>
-	
-	^ MAToOneRelationDescription new
-			accessor: #methodDescriptor;
-			classes: {GtLMethodReference};
-			beRequired
+	^ GtLStringEncodedValueDescription new
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		comment: 'The method reference of the method whose source code to get.';
+		beRequired
 ]
 
 { #category : #accessing }
@@ -39,11 +44,6 @@ GtLMagritteToolForMethodSource >> name [
 
 { #category : #execution }
 GtLMagritteToolForMethodSource >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	| arguments methodDescriptor |
-	arguments := aToolCall arguments ifNil: [ Dictionary new ].
-	
-	methodDescriptor := arguments at: 'methodDescriptor'.
-	
-	^ methodDescriptor 
-			methodObjectIfMissing: [ :anErrorResult | anErrorResult ]
+	^ (aToolCall arguments at: 'methodReference')
+		methodObjectIfMissing: [ :anErrorResult | anErrorResult ]
 ]

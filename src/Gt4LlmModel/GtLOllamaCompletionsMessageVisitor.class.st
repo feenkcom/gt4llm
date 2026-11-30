@@ -1,6 +1,6 @@
 Class {
 	#name : #GtLOllamaCompletionsMessageVisitor,
-	#superclass : #Object,
+	#superclass : #GtLPrimitiveDataBlockVisitor,
 	#category : #'Gt4LlmModel-Visitors'
 }
 
@@ -106,10 +106,4 @@ GtLOllamaCompletionsMessageVisitor >> visitGtLPrimitiveMessageDataBlock: aDataBl
 							-> ('data:image/' , dataBlock imageType , ';base64,' , dataBlock encodedBytes)}
 						asDictionary ].
 	^ content asArray
-]
-
-{ #category : #visiting }
-GtLOllamaCompletionsMessageVisitor >> visitNode: aUserMessage [
-
-	^ aUserMessage acceptVisitor: self
 ]

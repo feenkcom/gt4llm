@@ -92,7 +92,8 @@ GtLResponseMagritteFormat >> readGenericDomainObjectsFrom: aString [
 	arguments := OrderedDictionary new.
 	
 	"Answer the top-level properties as an OrderedDictionary with String keys, the keys that the JSON readers (and GtLFunctionToolCall>>#arguments) give and that the tools read. NeoJSONObject has Symbol keys; the nested values are mapped to domain objects, so only the top level is converted."
-	(neoJsonMapper nextAs: #GenericEntity)
+	(GtLStringEncodedArgumentsError
+		signalProblemsDuring: [ neoJsonMapper nextAs: #GenericEntity ])
 		keysAndValuesDo: [ :aKey :aValue | arguments at: aKey asString put: aValue ].
 	^ arguments
 ]

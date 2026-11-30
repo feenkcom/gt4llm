@@ -67,7 +67,7 @@ GtLMagritteToolForObjectStorageSlotValue >> privatePerformToolCall: aToolCall in
 	
 	slotId := anExecutionContext objectStorage
 			addNewObject:slotValue
-			reason: (GtLStoredObjectExampleMethodReason toolCall: aToolCall).
+			reason: (GtLStoredObjectToolBasedReason toolCall: aToolCall).
 			
 	^ GtLObjectStorageValueResult 
 			forObject:  slotValue

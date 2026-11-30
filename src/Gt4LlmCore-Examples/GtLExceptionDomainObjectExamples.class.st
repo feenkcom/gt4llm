@@ -217,3 +217,24 @@ GtLExceptionDomainObjectExamples >> zeroDivideExceptionDataViewSerialization [
 	
 	^ jsonData
 ]
+
+{ #category : #examples }
+GtLExceptionDomainObjectExamples >> zeroDivideFromFrozenException [
+	"An exception domain object made from an exception frozen before its stack unwound serializes as one made while the exception is signalled"
+
+	<gtExample>
+	<return: #GtLExceptionDomainObject>
+	| frozenException domainObject liveDomainObject |
+	liveDomainObject := [ 1 / 0 ]
+			on: ZeroDivide
+			do: [ :anException | 
+				frozenException := GtSystemUtility freeze: anException.
+				GtLExceptionDomainObject freeze: anException ].
+	domainObject := GtLExceptionDomainObject forFrozenException: frozenException.
+	self assert: domainObject exception == frozenException.
+	self
+		assert: (GtLWrappedObjectModel new model: domainObject) serializeForMCPResponseOutput
+		equals: (GtLWrappedObjectModel new model: liveDomainObject)
+				serializeForMCPResponseOutput.
+	^ domainObject
+]

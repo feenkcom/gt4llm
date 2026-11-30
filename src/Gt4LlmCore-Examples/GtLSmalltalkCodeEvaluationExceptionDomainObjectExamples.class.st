@@ -96,7 +96,7 @@ GtLSmalltalkCodeEvaluationExceptionDomainObjectExamples >> simpleExceptionDomain
 	self assert: domainObject code equals: '1 / 0'.
 	self assert: domainObject exception class equals: ZeroDivide.
 	self assert: domainObject errorReason equals: 'Error while evaluating smalltalk code'.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	self assert: domainObject objectValue notNil.
 	self assert: domainObject playgroundPageReference notNil.
 	

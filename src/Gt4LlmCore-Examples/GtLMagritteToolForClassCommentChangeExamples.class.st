@@ -157,6 +157,26 @@ GtLMagritteToolForClassCommentChangeExamples >> changeCommentUnknownClass [
 	^ call
 ]
 
+{ #category : #examples }
+GtLMagritteToolForClassCommentChangeExamples >> changeCommentWithLfLineEndings [
+	"The line endings of the comment become CR, as the image stores them"
+
+	<gtExample>
+	| call className environment |
+	environment := GtPharoDummiesGenerator withPackages: 1 classes: 1.
+	className := environment anyDummyClass className.
+	[ call := self
+			executeTool: GtLMagritteToolForClassCommentChange new
+			withArguments: {'className' -> className asString.
+					'classComment' -> ('First line' , String lf , 'second line')} asDictionary.
+	self assert: call result targetObject status equals: 'changed'.
+	self
+		assert: (Smalltalk globals at: className) comment
+		equals: 'First line' , String cr , 'second line' ]
+		ensure: [ environment removeFromSystem ].
+	^ call
+]
+
 { #category : #comment }
 GtLMagritteToolForClassCommentChangeExamples >> comment [
 	^ 'Examples for GtLMagritteToolForClassCommentChange.'

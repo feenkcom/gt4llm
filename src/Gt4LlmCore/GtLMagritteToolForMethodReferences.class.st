@@ -9,13 +9,13 @@ Class {
 
 { #category : #accessing }
 GtLMagritteToolForMethodReferences >> description [
-	^ 'Search the image for the senders of the given selector. Each method is listed once, at the class or trait that defines it; classes that get it from a trait are not listed.
+	^ 'Finds the senders of a selector: the methods that send it or name it as a symbol. Each method is listed once, at the class or trait that defines it: a method provided by a trait is listed only at the trait.
 
 Arguments:
-- methodName: string
+- methodName: a selector, such as at:put:, not a method reference. A method reference, such as Foo>>#bar, answers an errorMessage.
 
 Return values:
-- foundMethods: array of method references
+- foundMethods: array of method references, such as Foo>>#bar or Foo class>>#bar
 - mayHaveMore: boolean indicating if there are more matches than returned
 
 Example JSON arguments:
@@ -25,13 +25,7 @@ Example JSON arguments:
 
 Example JSON response:
 {
-  "foundMethods": [
-    {
-      "methodClassName": "GtLAbstractMagritteFunctionTool",
-      "methodName": "performToolCall:inContext:",
-      "classSide": false
-    }
-  ],
+  "foundMethods": ["GtLAbstractMagritteFunctionTool>>#performToolCall:inContext:"],
   "mayHaveMore": false
 }'
 ]
@@ -43,6 +37,7 @@ GtLMagritteToolForMethodReferences >> methodNameDescription [
 	^ MAStringDescription new
 		label: 'Method name';
 		accessor: #methodName;
+		comment: 'A selector, such as at:put:, not a method reference.';
 		beRequired
 ]
 
@@ -61,6 +56,8 @@ GtLMagritteToolForMethodReferences >> privatePerformToolCall: aToolCall inContex
 		ifTrue: [ ^ GtLMissingArgumentDomainObject new
 				arguments: arguments;
 				missingArgument: 'methodName' ].
+	(self selectorArgumentProblemOf: 'methodName' in: arguments)
+		ifNotNil: [ :aProblem | ^ aProblem ].
 
 	selector := methodName asSymbol.
 	references := self

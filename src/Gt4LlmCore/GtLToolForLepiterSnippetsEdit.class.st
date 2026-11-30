@@ -58,7 +58,7 @@ GtLToolForLepiterSnippetsEdit >> problemOfEditedEarlier: anEditRequest in: theEa
 
 	theEarlierResults
 		do: [ :each | 
-			(each isErrorDomainObject not
+			(each isGtLlmErrorDomainObject not
 				and: [ self isReference: each targetSnippetReference requestedBy: anEditRequest ])
 				ifTrue: [ ^ GtLProblemDomainObject new
 						errorMessage: 'The snippet ' , anEditRequest snippetUid asString trimBoth

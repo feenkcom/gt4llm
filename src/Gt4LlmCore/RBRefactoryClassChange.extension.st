@@ -27,12 +27,16 @@ RBRefactoryClassChange >> gtLlmMatchesCodeChangeResult: aCodeChangeResult [
 RBRefactoryClassChange >> gtLlmMatchesMethodChangeResult: aCodeChangeResult selector: aSelector [
 	"Return true if aCodeChangeResult describes the method named aSelector of the class I change"
 
-	| aReference |
-	aCodeChangeResult isMethodChangeResult ifFalse: [ ^ false ].
-	aReference := aCodeChangeResult targetMethodReference.
-	^ aReference methodClassName asString = self changeClassName asString
-		and: [ aReference isClassSide = self isMeta
-				and: [ aReference methodName asString = aSelector asString ] ]
+	^ aCodeChangeResult isMethodChangeResult
+		and: [ aCodeChangeResult methodReference = (self gtLlmMethodReferenceFor: aSelector) ]
+]
+
+{ #category : #'*Gt4LlmCore' }
+RBRefactoryClassChange >> gtLlmMethodReferenceFor: aSelector [
+	^ GtLMethodReference
+		className: self changeClassName
+		selector: aSelector
+		classSide: self isMeta = true
 ]
 
 { #category : #'*Gt4LlmCore' }

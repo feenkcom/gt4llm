@@ -89,7 +89,8 @@ GtLToolForLepiterPageContentsExamples >> markdownFormat [
 			self assert: ((json at: 'markdown') includesSubstring: 'Some **bold** text').
 			self assert: ((json at: 'markdown') includesSubstring: '```pharo').
 			self
-				assert: ((json at: 'markdown') includesSubstring: 'https://example.com/picture.png').
+				assert: ((json at: 'markdown')
+						includesSubstring: '![](<https://example.com/picture.png>)').
 			self assert: ((json at: 'markdown') includes: Character cr) not.
 			self
 				assert: (json at: 'markdown')
@@ -98,6 +99,32 @@ GtLToolForLepiterPageContentsExamples >> markdownFormat [
 						page: page;
 						export) withUnixLineEndings.
 			content ]
+]
+
+{ #category : #examples }
+GtLToolForLepiterPageContentsExamples >> markdownWritesAPictureAsAnImage [
+	"A picture snippet is a markdown image: its caption, on one line and with brackets and backslashes escaped, is the label; its URL, with angle brackets percent-encoded, is the destination"
+
+	<gtExample>
+	| page markdown |
+	page := LePage named: 'Pictures'.
+	page
+		addSnippet: (LePictureSnippet new
+				urlString: ' https://example.com/a picture (1).png ';
+				caption: 'A [small]' , String cr , 'picture \ here';
+				yourself).
+	page
+		addSnippet: (LePictureSnippet new
+				urlString: 'https://example.com/<b>.png';
+				yourself).
+	markdown := (GtLLepiterPageMarkdownContent new page: page) markdown.
+	self
+		assert: markdown lines asArray
+		equals: {'![A \[small\] picture \\ here](<https://example.com/a picture (1).png>)'.
+				''.
+				'![](<https://example.com/%3Cb%3E.png>)'.
+				''}.
+	^ markdown
 ]
 
 { #category : #'examples - data views' }
@@ -135,7 +162,7 @@ GtLToolForLepiterPageContentsExamples >> pageSerializationForMissingKnowledgeBas
 			withArguments: {'pageUid' -> UUID new asString36.
 					'databaseId' -> unknownDbId.
 					'format' -> 'markdown'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self assert: (call result targetObject isKindOf: GtLProblemDomainObject).
 	self
 		assert: (call result targetObject description includesSubstring: unknownDbId).
@@ -186,7 +213,7 @@ GtLToolForLepiterPageContentsExamples >> pageSerializationForUnknownPage [
 			withArguments: {'pageUid' -> unknownUid.
 					'databaseId' -> database uuidString.
 					'format' -> 'markdown'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: (call result targetObject errorMessage
 				beginsWith: 'Could not locate page with id ' , unknownUid , ' in ' , database databaseName).
@@ -216,7 +243,7 @@ GtLToolForLepiterPageContentsExamples >> pageSerializationWithMissingDatabaseId 
 					executeTool: tool
 					withArguments: {'pageUid' -> pageUid.
 							'format' -> 'markdown'} asDictionary) result targetObject.
-			self assert: ambiguous isErrorDomainObject.
+			self assert: ambiguous isGtLlmErrorDomainObject.
 			self
 				assert: (ambiguous errorMessage includesSubstring: 'is in several databases').
 			self
@@ -331,7 +358,7 @@ GtLToolForLepiterPageContentsExamples >> structureFormat [
 			self
 				assert: example keys asArray
 				equals: #('snippetUid' 'type' 'exampleBehaviorName' 'exampleSelector').
-			self assert: (example at: 'exampleBehaviorName') equals: self class name.
+			self assert: (example at: 'exampleBehaviorName') equals: self class name asString.
 			picture := snippets third.
 			self assert: picture keys asArray equals: #('snippetUid' 'type' 'url').
 			self assert: (picture at: 'url') equals: 'https://example.com/picture.png'.
@@ -368,14 +395,14 @@ GtLToolForLepiterPageContentsExamples >> unknownFormatIsRefused [
 					contentOfPage: page
 					inFormat: 'html'
 					with: tool.
-			self assert: call result targetObject isErrorDomainObject.
+			self assert: call result targetObject isGtLlmErrorDomainObject.
 			self
 				assert: call result targetObject errorMessage
 				equals: '@[format] "html" not part of enum ["markdown","structure","storage"]'.
 			problem := GtLLepiterPageContent
 					forFormat: 'html'
 					ifUnknown: [ :aProblem | aProblem ].
-			self assert: problem isErrorDomainObject.
+			self assert: problem isGtLlmErrorDomainObject.
 			self
 				assert: problem errorMessage
 				equals: 'Unknown format html: the format is one of markdown, structure, storage'.

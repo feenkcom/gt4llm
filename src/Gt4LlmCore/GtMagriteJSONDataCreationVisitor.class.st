@@ -73,6 +73,19 @@ GtMagriteJSONDataCreationVisitor >> visitStringDescription: aStringDescription [
 ]
 
 { #category : #'visiting-description' }
+GtMagriteJSONDataCreationVisitor >> visitStringEncodedValueDescription: aDescription [
+	^ jsonResult := aDescription
+			encodeValue: (self currentObject perform: aDescription accessor readSelector)
+]
+
+{ #category : #'visiting-description' }
+GtMagriteJSONDataCreationVisitor >> visitStringEncodedValuesDescription: aDescription [
+	^ jsonResult := (aDescription
+			encodeValue: (self currentObject perform: aDescription accessor readSelector))
+			ifNotNil: [ :anArray | NeoJSONArray withAll: anArray ]
+]
+
+{ #category : #'visiting-description' }
 GtMagriteJSONDataCreationVisitor >> visitToManyRelationDescription: aDescription [
 	| result all |
 	result := self currentObject perform: aDescription accessor readSelector.

@@ -31,7 +31,7 @@ GtLRenameMethodSpecificationExamples >> parameterProblems [
 				value: 'Object class'
 				value: 'foo:'
 				value: 'bar:')
-		equals: #('Object class is the class side of Object: name Object and set classSide to true').
+		equals: #('Object class is the class side of Object: name Object and give the side in the method reference, such as Foo class>>#bar').
 	self
 		assert: (problemsOf
 				value: 'Object'
@@ -124,10 +124,14 @@ GtLRenameMethodSpecificationExamples >> problemDescriptionsOf: aSpecification [
 
 { #category : #private }
 GtLRenameMethodSpecificationExamples >> specificationOf: aClassName classSide: aBoolean renaming: aName to: aNewName [
+	"The method reference is built with its setters, so that the specification finds the problems of the class names that the parser rejects, such as Object class"
+
 	^ GtLRenameMethodSpecification new
-		methodClassName: aClassName;
-		classSide: aBoolean;
-		methodNameToRename: aName;
+		methodToRename: (GtLMethodReference new
+				methodClassName: aClassName;
+				methodName: aName;
+				classSide: aBoolean;
+				yourself);
 		newMethodName: aNewName;
 		yourself
 ]

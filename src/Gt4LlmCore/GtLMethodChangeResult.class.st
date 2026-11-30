@@ -87,9 +87,7 @@ GtLMethodChangeResult >> isMethodRemovalResult [
 { #category : #refactoring }
 GtLMethodChangeResult >> llmChangeEntry [
 	^ GtLRefactoringMethodChangeEntry new
-		methodClassName: self targetMethodReference methodClassName asString;
-		methodName: self targetMethodReference methodName asString;
-		classSide: self targetMethodReference isClassSide;
+		methodReference: self methodReference;
 		kind: self llmChangeKind;
 		newSource: (self isMethodRemovalResult ifFalse: [ self newStateMethodSourceCode ]);
 		yourself
@@ -104,7 +102,12 @@ GtLMethodChangeResult >> llmChangeKind [
 
 { #category : #refactoring }
 GtLMethodChangeResult >> llmChangeTarget [
-	^ self targetMethodReference methodSignature
+	^ self methodReference signatureString
+]
+
+{ #category : #accessing }
+GtLMethodChangeResult >> methodReference [
+	^ self targetMethod methodReference
 ]
 
 { #category : #accessing }
@@ -131,9 +134,4 @@ GtLMethodChangeResult >> targetClass: anObject [
 GtLMethodChangeResult >> targetMethod [
 
 	^ self subclassResponsibility
-]
-
-{ #category : #accessing }
-GtLMethodChangeResult >> targetMethodReference [
-	^ self targetMethod methodReference
 ]

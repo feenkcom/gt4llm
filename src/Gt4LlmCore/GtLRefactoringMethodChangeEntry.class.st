@@ -1,33 +1,18 @@
 "
-I list a changed method by its class, side and selector.
+I list a changed method by its {{gtClass:GtLMethodReference}}, in JSON as {""kind"": ..., ""methodReference"": ""Foo>>#bar""}.
 "
 Class {
 	#name : #GtLRefactoringMethodChangeEntry,
 	#superclass : #GtLRefactoringChangeEntry,
 	#instVars : [
-		'methodClassName',
-		'methodName',
-		'classSide'
+		'methodReference'
 	],
 	#category : #'Gt4LlmCore-Refactorings'
 }
 
 { #category : #converting }
 GtLRefactoringMethodChangeEntry >> addTargetPropertiesTo: aJsonObject [
-	aJsonObject
-		at: 'methodClassName' put: methodClassName;
-		at: 'methodName' put: methodName;
-		at: 'classSide' put: self classSide
-]
-
-{ #category : #accessing }
-GtLRefactoringMethodChangeEntry >> classSide [
-	^ classSide ifNil: [ false ]
-]
-
-{ #category : #accessing }
-GtLRefactoringMethodChangeEntry >> classSide: aBoolean [
-	classSide := aBoolean
+	aJsonObject at: 'methodReference' put: methodReference encodedString
 ]
 
 { #category : #accessing }
@@ -36,34 +21,26 @@ GtLRefactoringMethodChangeEntry >> groupKind [
 ]
 
 { #category : #accessing }
-GtLRefactoringMethodChangeEntry >> methodClassName [
-	^ methodClassName
+GtLRefactoringMethodChangeEntry >> methodReference [
+	^ methodReference
 ]
 
 { #category : #accessing }
-GtLRefactoringMethodChangeEntry >> methodClassName: aString [
-	methodClassName := aString
-]
-
-{ #category : #accessing }
-GtLRefactoringMethodChangeEntry >> methodName [
-	^ methodName
-]
-
-{ #category : #accessing }
-GtLRefactoringMethodChangeEntry >> methodName: aString [
-	methodName := aString
+GtLRefactoringMethodChangeEntry >> methodReference: aMethodReference [
+	methodReference := aMethodReference
 ]
 
 { #category : #accessing }
 GtLRefactoringMethodChangeEntry >> target [
-	^ methodClassName , (self classSide ifTrue: [ ' class' ] ifFalse: [ '' ])
-		, '>>#' , methodName
+	^ methodReference signatureString
 ]
 
 { #category : #accessing }
 GtLRefactoringMethodChangeEntry >> useNewClassNames: aDictionary [
 	aDictionary
-		at: methodClassName
-		ifPresent: [ :aNewName | methodClassName := aNewName ]
+		at: methodReference methodClassName
+		ifPresent: [ :aNewName | methodReference := GtLMethodReference
+					className: aNewName
+					selector: methodReference methodName
+					classSide: methodReference isClassSide ]
 ]

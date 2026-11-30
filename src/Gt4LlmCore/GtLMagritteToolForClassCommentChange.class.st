@@ -28,7 +28,7 @@ GtLMagritteToolForClassCommentChange >> classNameDescription [
 
 { #category : #magritte }
 GtLMagritteToolForClassCommentChange >> description [
-	^ 'Change the class or trait comment. Both, class and trait use the same argument names and response structure.
+	^ 'Changes the comment of a class or trait; both take the same arguments and answer the same response. The comment is trimmed and its line endings become CR, as the image stores them; its text is not otherwise changed.
 
 Example JSON arguments:
 {
@@ -38,7 +38,7 @@ Example JSON arguments:
 
 Example JSON response:
 {
-  "className": "MyClass",
+  "changedClassName": "MyClass",
   "status": "changed"
 }'
 ]
@@ -78,13 +78,12 @@ GtLMagritteToolForClassCommentChange >> privatePerformToolCall: aToolCall inCont
 
 	classComment := arguments
 			at: 'classComment'
-			ifPresent: [ :aString | aString trimBoth ].
-			
-	originalDescription := GtLClassDefinitionDescription
-		fromClass: class.
+			ifPresent: [ :aString | aString trimBoth withInternalLineEndings ].
+
+	originalDescription := GtLClassDefinitionDescription fromClass: class.
 
 	class comment: classComment.
-	
+
 	^ GtLClassCommentChangeResult new
 		updatedClass: (GtLClassDefinitionDescription fromClass: class);
 		originalClass: originalDescription;

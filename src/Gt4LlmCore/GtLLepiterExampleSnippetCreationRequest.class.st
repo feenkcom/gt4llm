@@ -65,13 +65,7 @@ GtLLepiterExampleSnippetCreationRequest >> exampleMethodNameDescription [
 
 { #category : #validation }
 GtLLepiterExampleSnippetCreationRequest >> validateSnippetArgumentsFor: aTool ifCorrect: aBlock [
-	(exampleClassName isNil or: [ exampleClassName trimBoth isEmpty ])
-		ifTrue: [ ^ GtLMissingArgumentDomainObject new
-				arguments: self;
-				missingArgument: 'exampleClassName' ].
-	(exampleMethodName isNil or: [ exampleMethodName trimBoth isEmpty ])
-		ifTrue: [ ^ GtLMissingArgumentDomainObject new
-				arguments: self;
-				missingArgument: 'exampleMethodName' ].
-	^ aBlock value
+	^ (aTool
+		missingArgumentAmong: #('exampleClassName' 'exampleMethodName')
+		in: self) ifNil: aBlock
 ]

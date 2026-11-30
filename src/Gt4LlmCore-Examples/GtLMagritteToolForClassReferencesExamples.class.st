@@ -26,7 +26,7 @@ GtLMagritteToolForClassReferencesExamples >> classReferencesDataViewSerializatio
 	self assert: (jsonData at: 'references') isNotEmpty.
 	self 
 		assert: ((jsonData at: 'references') anySatisfy: [ :each |
-			(each at: 'methodClassName') = 'GtLMagritteToolForClassReferencesExamples' ]).
+			(GtLMethodReference fromString:each) methodClassName = 'GtLMagritteToolForClassReferencesExamples' ]).
 	
 	^ dataBlock
 ]

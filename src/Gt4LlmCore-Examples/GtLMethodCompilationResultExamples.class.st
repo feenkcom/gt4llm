@@ -10,28 +10,25 @@ Class {
 { #category : #examples }
 GtLMethodCompilationResultExamples >> methodCompilationResultCreation [
 	<gtExample>
-	| oldMethod newMethod targetMethodReference result |
+	| oldMethod newMethod method result |
 	oldMethod := GtLMethodWithSource new
-		methodReference: (GtLMethodReference new
-			methodClassName: 'SampleClass';
-			methodName: 'sampleMethod';
-			classSide: false;
-			yourself);
+		methodReference: (GtLMethodReference
+			className: 'SampleClass'
+			selector: 'sampleMethod'
+			classSide: false);
 		sourceCode: 'sampleMethod ^ 1';
 		yourself.
 	newMethod := GtLMethodWithSource new
-		methodReference: (GtLMethodReference new
-			methodClassName: 'SampleClass';
-			methodName: 'sampleMethod';
-			classSide: false;
-			yourself);
+		methodReference: (GtLMethodReference
+			className: 'SampleClass'
+			selector: 'sampleMethod'
+			classSide: false);
 		sourceCode: 'sampleMethod ^ 2';
 		yourself.
-	targetMethodReference := GtLMethodReference new
-		methodClassName: 'SampleClass';
-		methodName: 'sampleMethod';
-		classSide: false;
-		yourself.
+	method := GtLMethodReference
+		className: 'SampleClass'
+		selector: 'sampleMethod'
+		classSide: false.
 	result := GtLMethodCompilationResult new
 		oldMethod: oldMethod;
 		newMethod: newMethod;
@@ -40,7 +37,7 @@ GtLMethodCompilationResultExamples >> methodCompilationResultCreation [
 	self assert: result status equals: 'compiled'.
 	self assert: result oldMethod sourceCode equals: 'sampleMethod ^ 1'.
 	self assert: result newMethod sourceCode equals: 'sampleMethod ^ 2'.
-	self assert: result targetMethodReference equals: targetMethodReference.
+	self assert: result methodReference equals: method.
 	self assertResultIsMethod: result.
 	self assertResultIsMethodModification: result.
 	^ result
@@ -50,7 +47,7 @@ GtLMethodCompilationResultExamples >> methodCompilationResultCreation [
 GtLMethodCompilationResultExamples >> methodCompilationResultDataViewSerialization [
 	<gtExample>
 	<return: #GtLPrimitiveMessageDataBlock>
-	| domainObject compositeView dataBlock jsonData targetMethodReference expectedJson expectedTargetMethodReference |
+	| domainObject compositeView dataBlock jsonData method expectedJson expectedTargetMethodReference |
 	domainObject := self methodCompilationResultCreation.
 
 	compositeView := domainObject llmDataViewsFor: GtLDataView new.
@@ -60,15 +57,11 @@ GtLMethodCompilationResultExamples >> methodCompilationResultDataViewSerializati
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 
 	jsonData := dataBlock compositeJsonData.
-	targetMethodReference := jsonData at: 'targetMethodReference'.
-	expectedTargetMethodReference := targetMethodReference class new
-		at: 'methodName' put: 'sampleMethod';
-		at: 'methodClassName' put: 'SampleClass';
-		at: 'classSide' put: false;
-		yourself.
+	method := jsonData at: 'methodReference'.
+	expectedTargetMethodReference := 'SampleClass>>#sampleMethod'.
 	expectedJson := jsonData class new
 		at: 'status' put: 'compiled';
-		at: 'targetMethodReference' put: expectedTargetMethodReference;
+		at: 'methodReference' put: expectedTargetMethodReference;
 		yourself.
 	self assert: jsonData equals: expectedJson.
 
@@ -78,20 +71,18 @@ GtLMethodCompilationResultExamples >> methodCompilationResultDataViewSerializati
 { #category : #examples }
 GtLMethodCompilationResultExamples >> methodCompilationResultMethodAddition [
 	<gtExample>
-	| newMethod targetMethodReference result |
+	| newMethod method result |
 	newMethod := GtLMethodWithSource new
-		methodReference: (GtLMethodReference new
-			methodClassName: 'SampleClass';
-			methodName: 'addedMethod';
-			classSide: false;
-			yourself);
+		methodReference: (GtLMethodReference
+			className: 'SampleClass'
+			selector: 'addedMethod'
+			classSide: false);
 		sourceCode: 'addedMethod ^ 42';
 		yourself.
-	targetMethodReference := GtLMethodReference new
-		methodClassName: 'SampleClass';
-		methodName: 'addedMethod';
-		classSide: false;
-		yourself.
+	method := GtLMethodReference
+		className: 'SampleClass'
+		selector: 'addedMethod'
+		classSide: false.
 	result := GtLMethodCompilationResult new
 		oldMethod: nil;
 		newMethod: newMethod;
@@ -99,7 +90,7 @@ GtLMethodCompilationResultExamples >> methodCompilationResultMethodAddition [
 		yourself.
 	self assert: result oldMethod isNil.
 	self assert: result newMethod sourceCode equals: 'addedMethod ^ 42'.
-	self assert: result targetMethodReference equals: targetMethodReference.
+	self assert: result methodReference equals: method.
 	self assert: result status equals: 'compiled'.
 	self assertResultIsMethod: result.
 	self assertResultIsMethodAddition: result.
@@ -110,7 +101,7 @@ GtLMethodCompilationResultExamples >> methodCompilationResultMethodAddition [
 GtLMethodCompilationResultExamples >> methodCompilationResultMethodAdditionDataViewSerialization [
 	<gtExample>
 	<return: #GtLPrimitiveMessageDataBlock>
-	| domainObject compositeView dataBlock jsonData targetMethodReference expectedJson expectedTargetMethodReference |
+	| domainObject compositeView dataBlock jsonData method expectedJson expectedTargetMethodReference |
 	domainObject := self methodCompilationResultMethodAddition.
 
 	compositeView := domainObject llmDataViewsFor: GtLDataView new.
@@ -120,15 +111,11 @@ GtLMethodCompilationResultExamples >> methodCompilationResultMethodAdditionDataV
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 
 	jsonData := dataBlock compositeJsonData.
-	targetMethodReference := jsonData at: 'targetMethodReference'.
-	expectedTargetMethodReference := targetMethodReference class new
-		at: 'methodName' put: 'addedMethod';
-		at: 'methodClassName' put: 'SampleClass';
-		at: 'classSide' put: false;
-		yourself.
+	method := jsonData at: 'methodReference'.
+	expectedTargetMethodReference := 'SampleClass>>#addedMethod'.
 	expectedJson := jsonData class new
 		at: 'status' put: 'compiled';
-		at: 'targetMethodReference' put: expectedTargetMethodReference;
+		at: 'methodReference' put: expectedTargetMethodReference;
 		yourself.
 	self assert: jsonData equals: expectedJson.
 

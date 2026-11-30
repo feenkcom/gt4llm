@@ -13,7 +13,7 @@ GtLMissingRequiredTraitMethodDomainObject >> defaultErrorMessage [
 	^ '{1} is not defined in its own class: it is {2}. The requirement is declared in {3}; implement it in the class.'
 		format: {self missingObjectName.
 				self reasonDescription.
-				self definingMethodReference methodSignature}
+				self definingMethodReference signatureString}
 ]
 
 { #category : #accessing }

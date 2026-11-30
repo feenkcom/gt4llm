@@ -47,7 +47,7 @@ GtLOverallExampleExecutionsSummarizer >> gtExampleRunCountsFor: aView [
 		title: 'Examples & runs';
 		priority: 15;
 		items: [ self exampleRunSummaries ];
-		column: 'Class' text: [ :each | (each at: #exampleReference) exampleClassName ];
+		column: 'Class' text: [ :each | (each at: #exampleReference) methodClassName ];
 		column: 'Method' text: [ :each | (each at: #exampleReference) methodName ];
 		column: 'Runs' text: [ :each | (each at: #runs) size ] width: 60;
 		column: 'Successes'
@@ -101,7 +101,7 @@ GtLOverallExampleExecutionsSummarizer >> gtLatestStatusesFor: aView [
 		title: 'Last examples status';
 		priority: 39;
 		items: [ self latestStatuses ];
-		column: 'Class' text: [ :each | each exampleReference exampleClassName ];
+		column: 'Class' text: [ :each | each exampleReference methodClassName ];
 		column: 'Method' text: [ :each | each exampleReference methodName ];
 		column: 'Status' text: [ :each | each statusText ];
 		send: [ :each | each exampleWithResult ]
@@ -254,10 +254,10 @@ GtLOverallExampleExecutionsSummarizer >> processToolCall: aToolCall [
 	| model |
 	model := aToolCall result ifNotNil: [ :aResult | aResult model ].
 	self exampleStatusesFromModel: model do: [ :eachStatus |
-		| exampleReference |
-		exampleReference := eachStatus exampleReference.
-		(runsByExample at: exampleReference ifAbsentPut: [ OrderedCollection new ]) add: eachStatus.
-		latestStatusesByExample at: exampleReference put: eachStatus ]
+		| anExample |
+		anExample := eachStatus exampleReference.
+		(runsByExample at: anExample ifAbsentPut: [ OrderedCollection new ]) add: eachStatus.
+		latestStatusesByExample at: anExample put: eachStatus ]
 ]
 
 { #category : #private }

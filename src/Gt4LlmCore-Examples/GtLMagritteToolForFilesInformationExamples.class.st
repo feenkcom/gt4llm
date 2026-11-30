@@ -89,21 +89,43 @@ GtLMagritteToolForFilesInformationExamples >> filesInformationForMissingFile [
 	<gtExample>
 	| missingPath existingFile |
 	missingPath := (FileLocator temp / 'gt-llm-missing-file-info.txt') pathString.
-	existingFile := FileReference newTempFilePrefix: 'GtLMagritteToolForFilesInformation' suffix: '.txt'.
+	existingFile := FileReference
+			newTempFilePrefix: 'GtLMagritteToolForFilesInformation'
+			suffix: '.txt'.
 	[ | tool call targetObject |
-		existingFile writeStreamDo: [ :stream | stream nextPutAll: 'Existing file' ].
-		tool := GtLMagritteToolForFilesInformation new.
-		call := self
+	existingFile writeStreamDo: [ :stream | stream nextPutAll: 'Existing file' ].
+	tool := GtLMagritteToolForFilesInformation new.
+	call := self
 			executeTool: tool
-			withArguments: { 'filePaths' -> { {'pathString' -> missingPath} asDictionary.
-				{'pathString' -> existingFile pathString} asDictionary } asArray } asDictionary.
-		targetObject := call result targetObject.
-		self assert: targetObject files size equals: 2.
-		self assert: targetObject files first isErrorDomainObject.
-		self assert: targetObject files first objectName equals: missingPath.
-		self assert: targetObject files second path equals: existingFile pathString.
-		^ call ]
-		ensure: [ existingFile exists ifTrue: [ existingFile delete ] ]
+			withArguments: {'filePaths'
+						-> {{'pathString' -> missingPath} asDictionary.
+								{'pathString' -> existingFile pathString} asDictionary} asArray}
+					asDictionary.
+	targetObject := call result targetObject.
+	self assert: targetObject files size equals: 2.
+	self assert: targetObject isGtLlmErrorDomainObject not.
+	self assert: targetObject files first isGtLlmErrorDomainObject.
+	self assert: targetObject files first objectName equals: missingPath.
+	self assert: targetObject files second path equals: existingFile pathString.
+	^ call ] ensure: [ existingFile exists ifTrue: [ existingFile delete ] ]
+]
+
+{ #category : #examples }
+GtLMagritteToolForFilesInformationExamples >> filesInformationIsAnErrorOnlyWhenEveryFileFailed [
+	"Files in which every file failed are an error; with a read file, or without files, they are not"
+
+	<gtExample>
+	| result |
+	result := GtLFilesInformation new
+			files: {GtLMissingDomainObject new objectName: ''}.
+	self assert: result isGtLlmErrorDomainObject.
+	self
+		assert: (GtLFilesInformation new
+				files: {GtLMissingDomainObject new objectName: ''.
+						Object new}) isGtLlmErrorDomainObject not.
+	self assert: (GtLFilesInformation new files: #()) isGtLlmErrorDomainObject not.
+	self assert: GtLFilesInformation new isGtLlmErrorDomainObject not.
+	^ result
 ]
 
 { #category : #examples }
@@ -112,11 +134,12 @@ GtLMagritteToolForFilesInformationExamples >> filesInformationWithEmptyPath [
 	| tool call targetObject |
 	tool := GtLMagritteToolForFilesInformation new.
 	call := self
-		executeTool: tool
-		withArguments: { 'filePaths' -> { { 'pathString' -> '' } asDictionary } asArray } asDictionary.
+			executeTool: tool
+			withArguments: {'filePaths' -> {{'pathString' -> ''} asDictionary} asArray} asDictionary.
 	targetObject := call result targetObject.
 	self assert: targetObject files size equals: 1.
-	self assert: targetObject files first isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
+	self assert: targetObject files first isGtLlmErrorDomainObject.
 	self assert: (targetObject files first isKindOf: GtLMissingDomainObject).
 	self assert: targetObject files first objectName equals: ''.
 	^ call
@@ -132,8 +155,8 @@ GtLMagritteToolForFilesInformationExamples >> filesInformationWithNilPath [
 		withArguments: { 'filePaths' -> { nil } asArray } asDictionary.
 	self 
 		assertJSONSchemaValidationError: call result targetObject 
-		withPath: #('filePaths' 1) 
-		errorMessage: '@[filePaths/1] object expected'.
+		withPath: #('filePaths' 0) 
+		errorMessage: '@[filePaths/0] object expected'.
 	^ call
 ]
 

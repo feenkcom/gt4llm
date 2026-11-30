@@ -13,15 +13,13 @@ GtLToolForLepiterPageCreateExamples >> emptyDatabaseId [
 	tool := GtLToolForLepiterPageCreate new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'title' -> 'New Page'.
-			'databaseId' -> ''
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'title' -> 'New Page'.
+					'databaseId' -> ''} asDictionary.
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'databaseId'
-		errorMessage: 'Missing argument called databaseId'.
+		errorMessage: 'The argument databaseId must not be blank'.
 	^ call
 ]
 
@@ -34,15 +32,13 @@ GtLToolForLepiterPageCreateExamples >> emptyTitle [
 	tool := GtLToolForLepiterPageCreate new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'title' -> ''.
-			'databaseId' -> db uuidString
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'title' -> ''.
+					'databaseId' -> db uuidString} asDictionary.
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'title'
-		errorMessage: 'Missing argument called title'.
+		errorMessage: 'The argument title must not be blank'.
 	^ call
 ]
 
@@ -62,7 +58,7 @@ GtLToolForLepiterPageCreateExamples >> existingTitleIsRefused [
 			executeTool: tool
 			withArguments: {'title' -> 'Existing Page'.
 					'databaseId' -> db uuidString} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: (call result targetObject errorMessage
 				beginsWith: 'A page titled ''Existing Page'' is already in').
@@ -211,7 +207,7 @@ GtLToolForLepiterPageCreateExamples >> unknownDatabaseIsReported [
 			executeTool: tool
 			withArguments: {'title' -> 'New Page'.
 					'databaseId' -> 'missing-uuid-42'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: call result targetObject errorMessage
 		equals: 'Could not locate the database with id missing-uuid-42. The lepiterKnowledgeBases tool lists the databases and their ids.'.

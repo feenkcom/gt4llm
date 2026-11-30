@@ -29,7 +29,7 @@ GtLLepiterSnippetLocator class >> database: aDatabase [
 { #category : #parsing }
 GtLLepiterSnippetLocator class >> pageUuidFrom: aPageUidString ifInvalid: anInvalidBlock [
 	"Return the uuid of a page id that an agent gives: base 36, as the Lepiter tools give it, or the dashed form of a UUID, as the stored page JSON shows it. Both are accepted, whatever form the tools answer, as an agent can take an id from either.
-	anInvalidBlock gets an error domain object for a missing or invalid id. UUID class>>#fromString36: does not refuse other characters (it answers an unrelated uuid), so they are checked first"
+	anInvalidBlock gets an error domain object for a missing or invalid id. UUID class>>#fromString36: does not refuse other characters (it answers an unrelated uuid) and keeps only the low 16 bytes of a larger number, so both are checked first"
 
 	| aString |
 	aString := aPageUidString
@@ -44,8 +44,10 @@ GtLLepiterSnippetLocator class >> pageUuidFrom: aPageUidString ifInvalid: anInva
 		ifTrue: [ ^ [ UUID fromString: aString ]
 				on: Error
 				do: [ :anError | anInvalidBlock value: (self problemOfInvalidPageUid: aString) ] ].
-	(aString
+	((aString
 		allSatisfy: [ :each | each isDigit or: [ each asLowercase between: $a and: $z ] ])
+		and: [ (Integer readFrom: aString asUppercase readStream base: 36)
+				< (1 bitShift: 128) ])
 		ifFalse: [ ^ anInvalidBlock value: (self problemOfInvalidPageUid: aString) ].
 	^ [ UUID fromString36: aString ]
 		on: Error
@@ -56,7 +58,7 @@ GtLLepiterSnippetLocator class >> pageUuidFrom: aPageUidString ifInvalid: anInva
 GtLLepiterSnippetLocator class >> problemOfInvalidPageUid: aString [
 	^ GtLProblemDomainObject new
 		errorMessage: 'Invalid page uid ' , aString
-				, ': a page id is base 36, as getLepiterPageContents and searchForLepiterPages give it, or the dashed form of the page UUID';
+				, ': a page id is base 36, as searchForLepiterPages, createLepiterPage and getLepiterPageContents give it';
 		yourself
 ]
 
@@ -180,16 +182,20 @@ GtLLepiterSnippetLocator >> problemOfSnippetUid: aLeUid twiceIn: aPage [
 
 { #category : #resolving }
 GtLLepiterSnippetLocator >> snippetUidFrom: aSnippetUidString ifInvalid: anInvalidBlock [
+	"Return the LeUID of a snippet uid string. LeUID>>uidString: silently reads some invalid strings as another id (such as % characters, extra characters or a dashed UUID), so a string is valid only when the id it gives is written as that same string"
+
 	| aString anUid |
 	aString := aSnippetUidString
 			ifNil: [ '' ]
 			ifNotNil: [ aSnippetUidString asString trimBoth ].
 	aString isEmpty
 		ifTrue: [ ^ anInvalidBlock value: (self problem: 'Missing snippet uid') ].
-	anUid := LeUID new.
-	[ anUid uidString: aString ]
-		on: Error
-		do: [ :anError | ^ anInvalidBlock value: (self problem: 'Invalid snippet uid ' , aString) ].
+	anUid := [ LeUID new uidString: aString ] on: Error do: [ :anError | nil ].
+	(anUid notNil and: [ anUid uidString = aString ])
+		ifFalse: [ ^ anInvalidBlock
+				value: (self
+						problem: 'Invalid snippet uid ' , aString
+								, ': a snippet id is base 64, as getLepiterPageContents with format structure and createLepiterSnippets give it') ].
 	^ anUid
 ]
 

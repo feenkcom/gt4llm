@@ -40,6 +40,16 @@ GtLFilesContents >> gtFilesFor: aView [
 			(each contents first: (100 min: each contents size)) ]
 ]
 
+{ #category : #testing }
+GtLFilesContents >> isGtLlmErrorDomainObject [
+	"I am an error only when no file contents was read: with some files I am a result, and each failure is one of my files"
+
+	| results |
+	results := self files ifNil: [ ^ false ].
+	^ results notEmpty
+		and: [ results allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
+]
+
 { #category : #'llm views' }
 GtLFilesContents >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>

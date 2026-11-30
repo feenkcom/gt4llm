@@ -73,6 +73,6 @@ GtLSmaCCToolForParserCompilationExamples >> invalidParserClass [
 		executeTool: tool
 		withArguments: {'compileParser' -> {'parserClass' -> 'AbcParser'} asDictionary} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	^ call
 ]

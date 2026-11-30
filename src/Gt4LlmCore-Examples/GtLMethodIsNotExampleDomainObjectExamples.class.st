@@ -14,9 +14,10 @@ GtLMethodIsNotExampleDomainObjectExamples >> methodIsNotExampleDomainObject [
 	| domainObject compositeView dataBlock jsonData expectedJson |
 	
 	domainObject := GtLMethodIsNotExampleDomainObject new
+		exampleReference: (GtLExampleReference fromString: 'GtLExampleRunDummyExamples>>#regularMethod');
 		method: (GtLExampleRunDummyExamples >> #regularMethod).
-	self assert: domainObject methodName equals: 'GtLExampleRunDummyExamples>>#regularMethod'.
-	self assert: domainObject errorMessage equals: 'Method is not an example: GtLExampleRunDummyExamples>>#regularMethod'.
+	self assert: domainObject definingMethodReference isNil.
+	self assert: domainObject errorMessage equals: 'GtLExampleRunDummyExamples>>#regularMethod is not an example'.
 	
 	compositeView := domainObject llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
@@ -26,8 +27,8 @@ GtLMethodIsNotExampleDomainObjectExamples >> methodIsNotExampleDomainObject [
 	
 	jsonData := dataBlock compositeJsonData.
 	expectedJson := {
-		'methodName' -> 'GtLExampleRunDummyExamples>>#regularMethod'.
-		'errorMessage' -> 'Method is not an example: GtLExampleRunDummyExamples>>#regularMethod'
+		'errorMessage' -> 'GtLExampleRunDummyExamples>>#regularMethod is not an example'.
+		'exampleReference' -> 'GtLExampleRunDummyExamples>>#regularMethod'
 	} asDictionary.
 	self assert: jsonData equals: expectedJson.
 	
@@ -41,9 +42,10 @@ GtLMethodIsNotExampleDomainObjectExamples >> methodIsNotExampleDomainObjectFromC
 	| domainObject compositeView dataBlock jsonData expectedJson |
 	
 	domainObject := GtLMethodIsNotExampleDomainObject new
-		method: (GtLExampleReference class >> #fromCompiledMethod:).
-	self assert: domainObject methodName equals: 'GtLExampleReference class>>#fromCompiledMethod:'.
-	self assert: domainObject errorMessage equals: 'Method is not an example: GtLExampleReference class>>#fromCompiledMethod:'.
+		exampleReference: (GtLExampleReference fromString: 'GtLMethodReference class>>#fromCompiledMethod:');
+		method: (GtLMethodReference class >> #fromCompiledMethod:).
+	self assert: domainObject definingMethodReference isNil.
+	self assert: domainObject errorMessage equals: 'GtLMethodReference class>>#fromCompiledMethod: is not an example'.
 	
 	compositeView := domainObject llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
@@ -53,8 +55,8 @@ GtLMethodIsNotExampleDomainObjectExamples >> methodIsNotExampleDomainObjectFromC
 	
 	jsonData := dataBlock compositeJsonData.
 	expectedJson := {
-		'methodName' -> 'GtLExampleReference class>>#fromCompiledMethod:'.
-		'errorMessage' -> 'Method is not an example: GtLExampleReference class>>#fromCompiledMethod:'
+		'errorMessage' -> 'GtLMethodReference class>>#fromCompiledMethod: is not an example'.
+		'exampleReference' -> 'GtLMethodReference class>>#fromCompiledMethod:'
 	} asDictionary.
 	self assert: jsonData equals: expectedJson.
 	

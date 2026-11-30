@@ -99,11 +99,9 @@ GtLMethodCompilationDataExtractor >> missingProtocolDomainObject [
 		arguments: nil;
 		missingArgument: 'protocol';
 		errorMessage: ('{1} is a new method: provide a protocol for it'
-				format: {(GtLMethodReference new
-							methodClassName: targetClass instanceSide name;
-							methodName: selector;
-							classSide: targetClass isClassSide;
-							yourself) methodSignature});
+				format: {(GtLMethodReference className: targetClass instanceSide name
+							selector: selector
+							classSide: targetClass isClassSide) signatureString});
 		yourself
 ]
 

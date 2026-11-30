@@ -17,9 +17,13 @@ GtLRefactoringMethodChangesReport >> sortBlock [
 	"By class, instance side first, then by selector"
 
 	^ [ :a :b | 
-	a methodClassName = b methodClassName
-		ifTrue: [ a classSide = b classSide
-				ifTrue: [ a methodName <= b methodName ]
-				ifFalse: [ b classSide ] ]
-		ifFalse: [ a methodClassName <= b methodClassName ] ]
+	| aReference bReference |
+	aReference := 
+	a methodReference.
+	bReference := b methodReference.
+	aReference methodClassName = bReference methodClassName
+		ifTrue: [ aReference isClassSide = bReference isClassSide
+				ifTrue: [ aReference methodName <= bReference methodName ]
+				ifFalse: [ bReference isClassSide ] ]
+		ifFalse: [ aReference methodClassName <= bReference methodClassName ] ]
 ]

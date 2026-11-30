@@ -14,7 +14,7 @@ GtLToolForSearchForLepiterPagesExamples >> blankQueryIsRefused [
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'query'
-		errorMessage: 'Missing argument called query'.
+		errorMessage: 'The argument query must not be blank'.
 	^ call
 ]
 
@@ -104,7 +104,7 @@ GtLToolForSearchForLepiterPagesExamples >> documentationLookupForWrongKnowledgeB
 			executeTool: GtLToolForSearchForLepiterPages new
 			withArguments: {'query' -> 'Warmup: understanding the Money classes'.
 					'databaseIds' -> {'missing-uuid-42'}} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: call result targetObject errorMessage
 		equals: 'Could not locate the database with id missing-uuid-42. The lepiterKnowledgeBases tool lists the databases and their ids.'.

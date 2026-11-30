@@ -8,3 +8,8 @@ Class {
 GtLErroneousConditionDomainObject >> isErrorDomainObject [
 	^ true
 ]
+
+{ #category : #testing }
+GtLErroneousConditionDomainObject >> isGtLlmErrorDomainObject [
+	^ true
+]

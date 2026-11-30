@@ -13,7 +13,7 @@ GtLRefactoringToolForClassLookupExamples >> classLookupForExistingClass [
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'GtLRefactoringToolForClassLookupExampleClass'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject targetClass name equals: #GtLRefactoringToolForClassLookupExampleClass.
 	^ call
 ]
@@ -26,7 +26,7 @@ GtLRefactoringToolForClassLookupExamples >> classLookupForUnknownClass [
 	call := self
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'NonExistentClass'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

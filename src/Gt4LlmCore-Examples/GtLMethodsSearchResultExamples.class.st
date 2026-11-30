@@ -33,8 +33,8 @@ GtLMethodsSearchResultExamples >> methodGroupStreamDataViewPreservesStream [
 	data := (stream llmDataViewsFor: GtLDataView new) serializeToLlmPrimiteData
 			llmJsonData at: 'methodMatches'.
 	self
-		assert: ((data at: 'foundMethods') collect: [ :each | each at: 'classSide' ]) asArray
-		equals: #(false true).
+		assert: (data at: 'foundMethods') asArray
+		equals: #('GtSearchFilter>>#result' 'GtSearchMethodsFilter class>>#resultType').
 	self assert: (data at: 'mayHaveMore') equals: false.
 	self assert: stream toArray wait equals: methods.
 	^ stream asyncSimilarCopy
@@ -64,11 +64,7 @@ GtLMethodsSearchResultExamples >> methodsSearchResultDataViewSerialization [
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 	
-	referenceJson := NeoJSONObject new
-		at: 'classSide' put: false;
-		at: 'methodClassName' put: 'GtLMagritteToolForMethodReferences';
-		at: 'methodName' put: 'name';
-		yourself.
+	referenceJson := 'GtLMagritteToolForMethodReferences>>#name'.
 	expected := Dictionary new
 		at: 'foundMethods' put: (NeoJSONArray with: referenceJson);
 		at: 'mayHaveMore' put: false;

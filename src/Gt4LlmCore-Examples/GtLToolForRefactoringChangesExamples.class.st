@@ -99,7 +99,7 @@ GtLToolForRefactoringChangesExamples >> listChangesPageByPage [
 			calls := calls + 1.
 			names
 				addAll: (((json at: 'methodChanges') at: 'methods')
-						collect: [ :each | each at: 'methodName' ]).
+						collect: [ :each | (GtLMethodReference fromString: (each at: 'methodReference')) methodName ]).
 			offset := (json at: 'methodChanges') at: 'nextOffset' ifAbsent: [ nil ] ].
 	self assert: ((json at: 'methodChanges') at: 'totalCount') > 3.
 	self assert: names size equals: ((json at: 'methodChanges') at: 'totalCount').

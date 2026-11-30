@@ -663,7 +663,7 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingMissingNa
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #(''name'')
 		path: #(''bindings'' 1)
-		errorMessage: ''@[bindings/1] required properties missing [name]''.
+		errorMessage: ''@[bindings/0] required properties missing [name]''.
 	^ call'>
 	<gtExample>
 	<return: #GtLFunctionToolCall>
@@ -685,8 +685,8 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingMissingNa
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('name')
-		path: #('bindings' 1)
-		errorMessage: '@[bindings/1] required properties missing [name]'.
+		path: #('bindings' 0)
+		errorMessage: '@[bindings/0] required properties missing [name]'.
 	^ call
 ]
 
@@ -711,7 +711,7 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingMissingOb
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #(''objectId'')
 		path: #(''bindings'' 1)
-		errorMessage: ''@[bindings/1] required properties missing [objectId]''.
+		errorMessage: ''@[bindings/0] required properties missing [objectId]''.
 	^ call'>
 	<gtExample>
 	<return: #GtLFunctionToolCall>
@@ -732,8 +732,8 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingMissingOb
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('objectId')
-		path: #('bindings' 1)
-		errorMessage: '@[bindings/1] required properties missing [objectId]'.
+		path: #('bindings' 0)
+		errorMessage: '@[bindings/0] required properties missing [objectId]'.
 	^ call
 ]
 
@@ -758,7 +758,7 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingNilName [
 	self
 		assertJSONSchemaValidationError: call result targetObject
 		withPath: #(''bindings'' 1 ''name'')
-		errorMessage: ''@[bindings/1/name] string expected''.
+		errorMessage: ''@[bindings/0/name] string expected''.
 	^ call'>
 	<gtExample>
 	<return: #GtLFunctionToolCall>
@@ -779,8 +779,8 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingNilName [
 			lepiterDatabase: self theDatabase).
 	self
 		assertJSONSchemaValidationError: call result targetObject
-		withPath: #('bindings' 1 'name')
-		errorMessage: '@[bindings/1/name] string expected'.
+		withPath: #('bindings' 0 'name')
+		errorMessage: '@[bindings/0/name] string expected'.
 	^ call
 ]
 
@@ -805,7 +805,7 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingNilObject
 	self
 		assertJSONSchemaValidationError: call result targetObject
 		withPath: #(''bindings'' 1 ''objectId'')
-		errorMessage: ''@[bindings/1/objectId] string expected''.
+		errorMessage: ''@[bindings/0/objectId] string expected''.
 	^ call'>
 	<gtExample>
 	<return: #GtLFunctionToolCall>
@@ -826,8 +826,8 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> executeWithBindingNilObject
 			lepiterDatabase: self theDatabase).
 	self
 		assertJSONSchemaValidationError: call result targetObject
-		withPath: #('bindings' 1 'objectId')
-		errorMessage: '@[bindings/1/objectId] string expected'.
+		withPath: #('bindings' 0 'objectId')
+		errorMessage: '@[bindings/0/objectId] string expected'.
 	^ call
 ]
 

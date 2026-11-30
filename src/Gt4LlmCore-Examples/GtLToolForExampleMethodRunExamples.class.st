@@ -30,11 +30,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunError [
 	call := self
 		executeTool: tool
 		withArguments: {
-			'exampleReference' -> {
-					'exampleClassName' -> 'GtLExampleRunDummyExamples'.
-					'methodName' -> 'errorExample'.
-					'classSide' -> false
-				} asDictionary
+			'exampleReference' -> 'GtLExampleRunDummyExamples>>#errorExample'
 			} asDictionary
 		inContext: (GtLToolExecutionContext new 
 			lepiterDatabase: self theDatabase).
@@ -53,11 +49,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunFailure [
 	call := self
 		executeTool: tool
 		withArguments: {
-			'exampleReference' -> {
-					'exampleClassName' -> 'GtLExampleRunDummyExamples'.
-					'methodName' -> 'failingExample'.
-					'classSide' -> false
-				} asDictionary
+			'exampleReference' -> 'GtLExampleRunDummyExamples>>#failingExample'
 			} asDictionary
 		inContext: (GtLToolExecutionContext new 
 			lepiterDatabase: self theDatabase).
@@ -69,97 +61,31 @@ GtLToolForExampleMethodRunExamples >> exampleRunFailure [
 ]
 
 { #category : #examples }
-GtLToolForExampleMethodRunExamples >> exampleRunForMissingExampleClassName [
+GtLToolForExampleMethodRunExamples >> exampleRunForInvalidReference [
 	<gtExample>
 	| call |
 	call := self
-		executeTool: GtLToolForExampleMethodRun new
-		withArguments: {
-			'exampleReference' -> {
-				'methodName' -> 'someMethod'.
-				'classSide' -> false
-			} asDictionary
-		} asDictionary.
+			executeTool: GtLToolForExampleMethodRun new
+			withArguments: {'exampleReference' -> 'GtTMoneyExamples'} asDictionary.
 	self
-		assertMissingRequiredProperties: call result targetObject
-		withPropertyNames: #('exampleClassName')
-		path: #('exampleReference')
-		errorMessage: '@[exampleReference] required properties missing [exampleClassName]'.
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[exampleReference] "GtTMoneyExamples" is not an example reference: >> is missing. Expected: '
+				, (GtLStringEncodedValueParseError expectedFormDescriptionOf: GtLExampleReference).
 	^ call
 ]
 
 { #category : #examples }
-GtLToolForExampleMethodRunExamples >> exampleRunForMissingExampleReference [
+GtLToolForExampleMethodRunExamples >> exampleRunForMissingExample [
 	<gtExample>
 	| call |
 	call := self
-		executeTool: GtLToolForExampleMethodRun new
-		withArguments: Dictionary new.
+			executeTool: GtLToolForExampleMethodRun new
+			withArguments: Dictionary new.
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('exampleReference')
 		path: #(nil)
 		errorMessage: 'required properties missing [exampleReference]'.
-	^ call
-]
-
-{ #category : #examples }
-GtLToolForExampleMethodRunExamples >> exampleRunForMissingMethodName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLToolForExampleMethodRun new
-		withArguments: {
-			'exampleReference' -> {
-				'exampleClassName' -> 'GtTMoneyExamples'.
-				'classSide' -> false
-			} asDictionary
-		} asDictionary.
-	self
-		assertMissingRequiredProperties: call result targetObject
-		withPropertyNames: #('methodName')
-		path: #('exampleReference')
-		errorMessage: '@[exampleReference] required properties missing [methodName]'.
-	^ call
-]
-
-{ #category : #examples }
-GtLToolForExampleMethodRunExamples >> exampleRunForNilExampleClassName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLToolForExampleMethodRun new
-		withArguments: {
-			'exampleReference' -> {
-				'exampleClassName' -> nil.
-				'methodName' -> 'someMethod'.
-				'classSide' -> false
-			} asDictionary
-		} asDictionary.
-	self
-		assertJSONSchemaValidationError: call result targetObject
-		withPath: #('exampleReference' 'exampleClassName')
-		errorMessage: '@[exampleReference/exampleClassName] string expected'.
-	^ call
-]
-
-{ #category : #examples }
-GtLToolForExampleMethodRunExamples >> exampleRunForNilMethodName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLToolForExampleMethodRun new
-		withArguments: {
-			'exampleReference' -> {
-				'exampleClassName' -> 'GtTMoneyExamples'.
-				'methodName' -> nil.
-				'classSide' -> false
-			} asDictionary
-		} asDictionary.
-	self
-		assertJSONSchemaValidationError: call result targetObject
-		withPath: #('exampleReference' 'methodName')
-		errorMessage: '@[exampleReference/methodName] string expected'.
 	^ call
 ]
 
@@ -170,11 +96,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunForNonExampleMethod [
 	call := self
 		executeTool: GtLToolForExampleMethodRun new
 		withArguments: {
-			'exampleReference' -> {
-				'exampleClassName' -> 'GtLExampleRunDummyExamples'.
-				'methodName' -> 'regularMethod'.
-				'classSide' -> false
-			} asDictionary
+			'exampleReference' -> 'GtLExampleRunDummyExamples>>#regularMethod'
 		} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLMethodIsNotExampleDomainObject).
@@ -189,11 +111,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunForUnknownClass [
 	call := self
 		executeTool: GtLToolForExampleMethodRun new
 		withArguments: {
-			'exampleReference' -> {
-				'exampleClassName' -> 'NonExistentClassXYZ123'.
-				'methodName' -> 'someMethod'.
-				'classSide' -> false
-			} asDictionary
+			'exampleReference' -> 'NonExistentClassXYZ123>>#someMethod'
 		} asDictionary.
 	self
 		assertMissingObject: call result targetObject
@@ -209,16 +127,32 @@ GtLToolForExampleMethodRunExamples >> exampleRunForUnknownMethod [
 	call := self
 		executeTool: GtLToolForExampleMethodRun new
 		withArguments: {
-			'exampleReference' -> {
-				'exampleClassName' -> 'GtTMoneyExamples'.
-				'methodName' -> 'nonExistentMethodXYZ123'.
-				'classSide' -> false
-			} asDictionary
+			'exampleReference' -> 'GtTMoneyExamples>>#nonExistentMethodXYZ123'
 		} asDictionary.
 	self
 		assertMissingObject: call result targetObject
 		withObjectName: 'GtTMoneyExamples>>#nonExistentMethodXYZ123'
 		errorMessage: 'GtTMoneyExamples>>#nonExistentMethodXYZ123 is not found'.
+	^ call
+]
+
+{ #category : #examples }
+GtLToolForExampleMethodRunExamples >> exampleRunOfInheritedExample [
+	"Example methods are often inherited: the example is looked up from the named class"
+
+	<gtExample>
+	| call targetObject |
+	call := self
+			executeTool: GtLToolForExampleMethodRun new
+			withArguments: {'exampleReference' -> 'GtLTextFileExamples>>#fromFileReferenceForPdf'} asDictionary.
+	targetObject := call result targetObject.
+	self assert: (targetObject isKindOf: GtLExampleWithResult).
+	self
+		assert: targetObject exampleReference signatureString
+		equals: 'GtLTextFileExamples>>#fromFileReferenceForPdf'.
+	self
+		assert: targetObject definingMethodReference signatureString
+		equals: 'GtLFileReferenceExamples>>#fromFileReferenceForPdf'.
 	^ call
 ]
 
@@ -230,7 +164,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunSerializesForMcp [
 	data := NeoJSONReader fromString:
 		(GtMagritteJSONDataExporter forObject: call result targetObject) exportObjectAsJsonString.
 	self assert: (data at: 'statusText') equals: 'success'.
-	self assert: ((data at: 'exampleReference') at: 'methodName') equals: 'successfulExample'.
+	self assert: (data at: 'exampleReference') equals: 'GtLExampleRunDummyExamples>>#successfulExample'.
 	self assert: (data at: 'objectId') isString.
 	self assert: ((data at: 'result') at: 'objectId') equals: (data at: 'objectId').
 	self assert: (((data at: 'result') at: 'objectValue') at: 'objectPrintString') equals: '42'.
@@ -249,9 +183,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunSuccess [
 	call := self
 			executeTool: tool
 			withArguments: {'exampleReference'
-						-> {'exampleClassName' -> 'GtLExampleRunDummyExamples'.
-								'methodName' -> 'successfulExample'.
-								'classSide' -> false} asDictionary} asDictionary
+						-> 'GtLExampleRunDummyExamples>>#successfulExample'} asDictionary
 			inContext: (GtLToolExecutionContext new lepiterDatabase: self theDatabase).
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLExampleWithResult).
@@ -282,9 +214,7 @@ GtLToolForExampleMethodRunExamples >> exampleRunSuccessStoresObjectId [
 	call := self
 			executeTool: tool
 			withArguments: {'exampleReference'
-						-> {'exampleClassName' -> 'GtLExampleRunDummyExamples'.
-								'methodName' -> 'successfulExample'.
-								'classSide' -> false} asDictionary} asDictionary
+						-> 'GtLExampleRunDummyExamples>>#successfulExample'} asDictionary
 			inContext: (GtLToolExecutionContext new
 					objectStorage: objectStorage;
 					lepiterDatabase: self theDatabase).
@@ -307,6 +237,9 @@ GtLToolForExampleMethodRunExamples >> exampleRunSuccessStoresObjectId [
 	self
 		assert: storedObject reason class
 		equals: GtLStoredObjectExampleMethodReason.
+	self
+		assert: storedObject reason asReasonString
+		equals: 'GtLExampleRunDummyExamples>>#successfulExample'.
 	^ call
 ]
 

@@ -104,6 +104,28 @@ GtLToolForExampleClassesRunExamples >> removeDynamicExampleClass: testClass [
 ]
 
 { #category : #examples }
+GtLToolForExampleClassesRunExamples >> runExamplesForAGlobalThatIsNotAClass [
+	"A global that is not a class is not found, as an unknown name is"
+
+	<gtExample>
+	| call |
+	call := self
+		executeTool: GtLToolForExampleClassesRun new
+		withArguments: {
+			'classNames' -> {'GtLExampleRunDummyExamples'. 'Smalltalk'}
+		} asDictionary.
+	self
+		assertResultStatusesCounts: call result targetObject
+		total: 5
+		skipped: 5
+		success: 0
+		failure: 0
+		error: 0.
+	self assert: call result targetObject notFoundClassNames asArray equals: #('Smalltalk').
+	^ call
+]
+
+{ #category : #examples }
 GtLToolForExampleClassesRunExamples >> runExamplesForClass [
 	<gtExample>
 	| call |
@@ -231,9 +253,9 @@ GtLToolForExampleClassesRunExamples >> runExamplesForMultipleClasses [
 	targetObject := call result targetObject.
 	self
 		assertResultStatusesCounts: targetObject
-		total: 18
+		total: 16
 		skipped: 5
-		success: 13
+		success: 11
 		failure: 0
 		error: 0.
 	^ call
@@ -267,9 +289,14 @@ GtLToolForExampleClassesRunExamples >> runExamplesSerializesForMcp [
 	#('successes' 'failures' 'errors' 'skips') do: [ :key |
 		self assert: (data at: key) equals: 1 ].
 	self assert: (data at: 'details') size equals: 4.
+	self
+		assert: ((data at: 'details')
+				collect: [ :each | ((each at: 'exampleReference') substrings: '#') last ]) asSet
+		equals: #('successfulExample' 'failingExample' 'errorExample' 'skippedExample') asSet.
 	(data at: 'details') do: [ :detail |
 		self assert: detail notNil.
-		self assert: (detail at: 'className') isString.
+		self assert: ((detail at: 'exampleReference') includesSubstring: 'ExampleRunDummyExamples_Test').
+		self assert: (detail includesKey: 'definingMethodReference') not.
 		(detail at: 'status') = 'skipped'
 			ifTrue: [ self assert: (detail at: 'objectId') isNil ]
 			ifFalse: [ self assert: (detail at: 'objectId') isString ].
@@ -294,6 +321,9 @@ GtLToolForExampleClassesRunExamples >> runExamplesStoresExecutedObjectIds [
 		successful := self findExampleStatusFor: #successfulExample in: target.
 		self assert: successful objectId isString.
 		self assert: (storage objectAt: successful objectId) equals: 42.
+		self
+			assert: (storage storedObjectAt: successful objectId) reason asReasonString
+			equals: testClass name asString , '>>#successfulExample'.
 		skipped := self findExampleStatusFor: #skippedExample in: target.
 		self assert: skipped objectId isNil.
 		target exampleWithStatuses do: [ :status |

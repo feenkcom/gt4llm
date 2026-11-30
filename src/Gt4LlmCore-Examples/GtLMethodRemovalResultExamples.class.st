@@ -10,20 +10,18 @@ Class {
 { #category : #examples }
 GtLMethodRemovalResultExamples >> methodRemovalResultCreation [
 	<gtExample>
-	| methodWithSource targetMethodReference result |
+	| methodWithSource method result |
 	methodWithSource := GtLMethodWithSource new
-		methodReference: (GtLMethodReference new
-			methodClassName: 'SampleClass';
-			methodName: 'sampleMethod';
-			classSide: false;
-			yourself);
+		methodReference: (GtLMethodReference
+			className: 'SampleClass'
+			selector: 'sampleMethod'
+			classSide: false);
 		sourceCode: 'sampleMethod ^ 42';
 		yourself.
-	targetMethodReference := GtLMethodReference new
-		methodClassName: 'SampleClass';
-		methodName: 'sampleMethod';
-		classSide: false;
-		yourself.
+	method := GtLMethodReference
+		className: 'SampleClass'
+		selector: 'sampleMethod'
+		classSide: false.
 	result := GtLMethodRemovalResult new
 		removedMethod: methodWithSource;
 		status: 'removed';
@@ -32,7 +30,7 @@ GtLMethodRemovalResultExamples >> methodRemovalResultCreation [
 	self assert: result removedMethod methodName equals: 'sampleMethod'.
 	self assert: result removedMethod methodClassName equals: 'SampleClass'.
 	self assert: result removedMethod sourceCode equals: 'sampleMethod ^ 42'.
-	self assert: result targetMethodReference equals: targetMethodReference.
+	self assert: result methodReference equals: method.
 	self assertResultIsMethod: result.
 	self assertResultIsMethodRemoval: result.
 	^ result
@@ -52,12 +50,8 @@ GtLMethodRemovalResultExamples >> methodRemovalResultDataViewSerialization [
 
 	expected := Dictionary new
 			at: 'status' put: 'removed';
-			at: 'targetMethodReference'
-				put: (NeoJSONObject new
-						at: 'methodClassName' put: 'SampleClass';
-						at: 'methodName' put: 'sampleMethod';
-						at: 'classSide' put: false;
-						yourself);
+			at: 'methodReference'
+				put: 'SampleClass>>#sampleMethod';
 			yourself.
 	self assertDataBlock: dataBlock hasLlmJsonData: expected.
 

@@ -9,12 +9,12 @@ Class {
 
 { #category : #assertions }
 GtLExampleWithResultStatusesExamples >> assertDetailJson: detailJson hasClassName: className selector: selector status: status objectId: objectId [
-	"Assert the JSON detail structure from llmJsonObject details."
+	"Assert the JSON detail structure from llmJsonObject details: the example is named by its example reference"
 	
-	self assert: (detailJson at: 'className') equals: className.
-	self assert: (detailJson at: 'selector') equals: selector.
+	self assert: (detailJson at: 'exampleReference') equals: className , '>>#' , selector.
+	self assert: (detailJson includesKey: 'className') not.
 	self assert: (detailJson at: 'status') equals: status.
-	self assert: (detailJson at: 'objectId') equals: objectId.
+	self assert: (detailJson at: 'objectId') equals: objectId
 ]
 
 { #category : #assertions }
@@ -449,8 +449,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForErrorExample [
 		yourself.
 	
 	expectedDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'errorExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#errorExample';
 		at: 'status' put: 'error';
 		at: 'objectId' put: nil;
 		at: 'errorDetails' put: errorDetails;
@@ -486,8 +485,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForFailingExample [
 		yourself.
 	
 	expectedDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'failingExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#failingExample';
 		at: 'status' put: 'failure';
 		at: 'objectId' put: nil;
 		at: 'errorDetails' put: errorDetails;
@@ -518,8 +516,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForMixedStatuses [
 	jsonData := domainObject llmJsonObject.
 	
 	successDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'successfulExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#successfulExample';
 		at: 'status' put: 'success';
 		at: 'objectId' put: 'success-id';
 		yourself.
@@ -530,8 +527,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForMixedStatuses [
 		yourself.
 	
 	failureDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'failingExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#failingExample';
 		at: 'status' put: 'failure';
 		at: 'objectId' put: nil;
 		at: 'errorDetails' put: failureErrorDetails;
@@ -543,16 +539,14 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForMixedStatuses [
 		yourself.
 	
 	errorDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'errorExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#errorExample';
 		at: 'status' put: 'error';
 		at: 'objectId' put: nil;
 		at: 'errorDetails' put: errorErrorDetails;
 		yourself.
 	
 	skippedDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'successfulExampleWithObjectWithADataJsonView';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#successfulExampleWithObjectWithADataJsonView';
 		at: 'status' put: 'skipped';
 		at: 'objectId' put: nil;
 		yourself.
@@ -582,8 +576,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForNotFoundClasses [
 	jsonData := domainObject llmJsonObject.
 	
 	expectedDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'successfulExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#successfulExample';
 		at: 'status' put: 'success';
 		at: 'objectId' put: 'test-id';
 		yourself.
@@ -613,8 +606,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForSkippedExample [
 	jsonData := domainObject llmJsonObject.
 	
 	expectedDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'successfulExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#successfulExample';
 		at: 'status' put: 'skipped';
 		at: 'objectId' put: nil;
 		yourself.
@@ -644,8 +636,7 @@ GtLExampleWithResultStatusesExamples >> jsonSerializationForSuccessfulExample [
 	jsonData := domainObject llmJsonObject.
 	
 	expectedDetail := NeoJSONObject new
-		at: 'className' put: 'GtLExampleRunDummyExamples';
-		at: 'selector' put: 'successfulExample';
+		at: 'exampleReference' put: 'GtLExampleRunDummyExamples>>#successfulExample';
 		at: 'status' put: 'success';
 		at: 'objectId' put: 'test-obj-id';
 		yourself.

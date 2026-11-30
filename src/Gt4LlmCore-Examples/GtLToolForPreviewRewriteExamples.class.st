@@ -17,12 +17,32 @@ GtLToolForPreviewRewriteExamples >> argumentsFrom: aFromString to: aToString cla
 		yourself
 ]
 
+{ #category : #private }
+GtLToolForPreviewRewriteExamples >> assertRewriteCannotChangeSelector: aDomainObject ofMethod: aMethodReferenceString to: aSelectorString [
+	self assert: aDomainObject isGtLlmErrorDomainObject.
+	self assert: aDomainObject class equals: GtLRewriteCannotChangeSelectorDomainObject.
+	self
+		assert: aDomainObject methodReference signatureString
+		equals: aMethodReferenceString.
+	self assert: aDomainObject newSelector equals: aSelectorString.
+	self
+		assert: aDomainObject errorMessage
+		equals: 'A method-pattern rewrite must keep the selector, but it changes the selector of '
+				, aMethodReferenceString , ' to ' , aSelectorString
+				, '. Use renameMethod to change a selector'
+]
+
 { #category : #helpers }
 GtLToolForPreviewRewriteExamples >> executeRewriteWith: aDictionary [
-	^self
+	^ self executeRewriteWith: aDictionary inStorage: GtLObjectStorage new
+]
+
+{ #category : #private }
+GtLToolForPreviewRewriteExamples >> executeRewriteWith: aDictionary inStorage: anObjectStorage [
+	^ self
 		executeTool: GtLToolForPreviewRewrite new
 		withArguments: aDictionary
-		inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new)
+		inContext: (GtLToolExecutionContext new objectStorage: anObjectStorage)
 ]
 
 { #category : #helpers }
@@ -32,6 +52,17 @@ GtLToolForPreviewRewriteExamples >> fixtureMessageArgumentsClassName: aClassName
 		to: '`@receiver rewrittenFixtureMessage'
 		className: aClassName
 		packageName: aPackageName
+]
+
+{ #category : #private }
+GtLToolForPreviewRewriteExamples >> methodPatternArgumentsFrom: aFromString to: aToString [
+	^ (self
+		argumentsFrom: aFromString
+		to: aToString
+		className: 'GtLRewriteFixture'
+		packageName: '')
+		at: 'isMethodPattern' put: true;
+		yourself
 ]
 
 { #category : #examples }
@@ -70,9 +101,9 @@ GtLToolForPreviewRewriteExamples >> previewRewriteInClass [
 	self assert: groups methodChanges displayedCount equals: 1.
 	aMethodEntry := groups methodChanges displayedEntries first.
 	self assert: aMethodEntry kind equals: 'modified method'.
-	self assert: aMethodEntry methodClassName equals: 'GtLRewriteFixture'.
-	self assert: aMethodEntry methodName equals: 'valueOf:'.
-	self assert: aMethodEntry classSide not.
+	self assert: aMethodEntry methodReference methodClassName equals: 'GtLRewriteFixture'.
+	self assert: aMethodEntry methodReference methodName equals: 'valueOf:'.
+	self assert: aMethodEntry methodReference isClassSide not.
 	self
 		assert: aMethodEntry newSource
 		equals: targetObject changes first newSource.
@@ -182,14 +213,11 @@ GtLToolForPreviewRewriteExamples >> previewRewriteWithInvalidPattern [
 { #category : #examples }
 GtLToolForPreviewRewriteExamples >> previewRewriteWithMethodPattern [
 	<gtExample>
-	| arguments call targetObject |
-	arguments := self
-			argumentsFrom: 'sizeOf: `arg ^ `arg size'
-			to: 'sizeOf: `arg ^ 0'
-			className: 'GtLRewriteFixture'
-			packageName: ''.
-	arguments at: 'isMethodPattern' put: true.
-	call := self executeRewriteWith: arguments.
+	| call targetObject |
+	call := self
+			executeRewriteWith: (self
+					methodPatternArgumentsFrom: 'sizeOf: `arg ^ `arg size'
+					to: 'sizeOf: `arg ^ 0').
 	targetObject := self modelOf: call.
 	self assert: targetObject groupsChanges.
 	self assert: targetObject changes size equals: 1.
@@ -199,6 +227,46 @@ GtLToolForPreviewRewriteExamples >> previewRewriteWithMethodPattern [
 	self
 		assert: targetObject changes first newSource lines asArray
 		equals: #('sizeOf: aCollection' '	^ 0').
+	^ call
+]
+
+{ #category : #examples }
+GtLToolForPreviewRewriteExamples >> previewRewriteWithMethodPatternChangingSelector [
+	"The class has no method with the new selector: without the check, compiling the rewritten method fails"
+
+	<gtExample>
+	| storage call |
+	storage := GtLObjectStorage new.
+	call := self
+			executeRewriteWith: (self
+					methodPatternArgumentsFrom: 'sizeOf: `arg ^ `arg size'
+					to: 'countOf: `arg ^ `arg size')
+			inStorage: storage.
+	self
+		assertRewriteCannotChangeSelector: (self modelOf: call)
+		ofMethod: 'GtLRewriteFixture>>#sizeOf:'
+		to: 'countOf:'.
+	self assert: storage objectCount equals: 0.
+	^ call
+]
+
+{ #category : #examples }
+GtLToolForPreviewRewriteExamples >> previewRewriteWithMethodPatternChangingToExistingSelector [
+	"The class has a method with the new selector: without the check, the preview replaces that method and keeps the matched one"
+
+	<gtExample>
+	| storage call |
+	storage := GtLObjectStorage new.
+	call := self
+			executeRewriteWith: (self
+					methodPatternArgumentsFrom: 'sizeOf: `arg ^ `arg size'
+					to: 'valueOf: `arg ^ `arg size')
+			inStorage: storage.
+	self
+		assertRewriteCannotChangeSelector: (self modelOf: call)
+		ofMethod: 'GtLRewriteFixture>>#sizeOf:'
+		to: 'valueOf:'.
+	self assert: storage objectCount equals: 0.
 	^ call
 ]
 

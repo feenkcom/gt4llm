@@ -10,11 +10,6 @@ Class {
 	#category : #'Gt4LlmCore-Examples-Tools'
 }
 
-{ #category : #private }
-GtLMagritteToolForClassesCreationExamples >> cleanUpEnvironment [
-	environment ifNotNil: [ :anEnvironment | anEnvironment removeFromSystem ]
-]
-
 { #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 	<gtExample>
@@ -54,7 +49,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 			self assert: (Smalltalk globals at: traitName) isTrait.
 			self assert: result classes first isClassAdditionResult ]
 		gemstoneDo: [
-			self assert: result classes first isErrorDomainObject.
+			self assert: result classes first isGtLlmErrorDomainObject.
 			self assert: result classes first errorMessage equals: 'GemStone does not support Trait creation'.
 			self assert: (Smalltalk globals includesKey: traitName) not.
 			self assert: ((ClassOrganizer gtDefault classNamesInClassCategoryNamed: created category dictionaryName: nil)
@@ -83,8 +78,8 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassNa
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('targetClassName')
-		path: (self gtDo: [ #('classes' 1) ] gemstoneDo: [ #('classes' 1) ])
-		errorMessage: '@[classes/1] required properties missing [targetClassName]'.
+		path: (self gtDo: [ #('classes' 0) ] gemstoneDo: [ #('classes' 0) ])
+		errorMessage: '@[classes/0] required properties missing [targetClassName]'.
 		
 	^ call
 ]
@@ -92,7 +87,6 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassNa
 { #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassesThatAlreadyExist [
 	<gtExample>
-	<after: #cleanUpEnvironment>
 	| className call |
 	
 	className := self
@@ -114,7 +108,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassesThatAlreadyExist [
 		targetObject := call result targetObject.
 		
 		self assert: (targetObject isKindOf: GtLClassesCreationResult).
-		self assert: targetObject classes first isErrorDomainObject.
+		self assert: targetObject classes first isGtLlmErrorDomainObject.
 		self
 			assertUnexpectedObject: targetObject classes first
 			withObjectName: className asString
@@ -246,7 +240,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassesWithUnknownSuperclass 
 		targetObject := call result targetObject.
 		
 		self assert: (targetObject isKindOf: GtLClassesCreationResult).
-		self assert: targetObject classes first isErrorDomainObject.
+		self assert: targetObject classes first isGtLlmErrorDomainObject.
 		self
 			assertMissingObject: targetObject classes first
 			withObjectName: 'ClassThatDoesNotExistForClassesCreation'
@@ -293,8 +287,8 @@ GtLMagritteToolForClassesCreationExamples >> createTraitWithMissingTargetTraitNa
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('targetTraitName')
-		path: (self gtDo: [ #('traits' 1) ] gemstoneDo: [ #('traits' 1) ])
-		errorMessage: '@[traits/1] required properties missing [targetTraitName]'.
+		path: (self gtDo: [ #('traits' 0) ] gemstoneDo: [ #('traits' 0) ])
+		errorMessage: '@[traits/0] required properties missing [targetTraitName]'.
 		
 	^ call
 ]
@@ -344,7 +338,7 @@ GtLMagritteToolForClassesCreationExamples >> createTraitsWithInstanceVariables [
 		self assert: createdTraits second packageTag name equals: #TagTwo ]
 			gemstoneDo: [
 				self assert: (targetObject classes allSatisfy: [ :each |
-					each isErrorDomainObject and: [ each errorMessage = 'GemStone does not support Trait creation' ] ]).
+					each isGtLlmErrorDomainObject and: [ each errorMessage = 'GemStone does not support Trait creation' ] ]).
 				self assert: (traitsNames allSatisfy: [ :each | (Smalltalk globals includesKey: each) not ]) ]
 	] ensure: [ traitsNames do: [ :each | self removeClassNamedIfPresent: each ] ].
 		

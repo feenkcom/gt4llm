@@ -18,7 +18,7 @@ GtLSmaCCParserUpdateResultExamples >> basicUpdateResult [
 	self assert: result parserClass equals: #TestParser.
 	self assert: result oldGrammar equals: oldGrammar.
 	self assert: result newGrammar equals: newGrammar.
-	self assert: result isErrorDomainObject not.
+	self assert: result isGtLlmErrorDomainObject not.
 	^ result
 ]
 

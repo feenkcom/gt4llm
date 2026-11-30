@@ -45,6 +45,16 @@ GtLFilesInformation >> gtFilesFor: aView [
 		column: 'Permissions' text: [ :each | each permissions ]
 ]
 
+{ #category : #testing }
+GtLFilesInformation >> isGtLlmErrorDomainObject [
+	"I am an error only when no file information was read: with some files I am a result, and each failure is one of my files"
+
+	| results |
+	results := self files ifNil: [ ^ false ].
+	^ results notEmpty
+		and: [ results allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
+]
+
 { #category : #'llm views' }
 GtLFilesInformation >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>

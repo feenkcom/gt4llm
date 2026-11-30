@@ -137,6 +137,38 @@ GtLMagritteToolForMethodCompilationExamples >> compileMethodForUnknownClass [
 ]
 
 { #category : #examples }
+GtLMagritteToolForMethodCompilationExamples >> compileMethodFormatsSourceWithCrLineEndings [
+	"The source is formatted before compiling, and its line endings become CR, also in comments and strings, as a commit and a reload make them"
+
+	<gtExample>
+	| selector targetClass lf source |
+	selector := #gtMagritteFormattedExampleMethod.
+	targetClass := GtLMagritteToolForMethodCompilationExamples.
+	lf := String lf.
+	source := 'gtMagritteFormattedExampleMethod' , lf , '"First line' , lf
+			, 'second line"' , lf , '  ^ ''a' , lf , 'b''   ,   ''c'''.
+	(targetClass includesSelector: selector)
+		ifTrue: [ targetClass removeSelector: selector ].
+	[ | call |
+	call := self
+			executeTool: GtLMagritteToolForMethodCompilation new
+			withArguments: {'methodRequest'
+						-> {'methodClassName' -> targetClass name asString.
+								'sourceCode' -> source.
+								'protocol' -> 'examples'.
+								'classSide' -> false} asDictionary} asDictionary.
+	self assert: call result targetObject status equals: 'compiled'.
+	self
+		assert: (targetClass >> selector) sourceCode lines asArray
+		equals: #('gtMagritteFormattedExampleMethod' '	"First line' 'second line"' '' '	^ ''a' 'b'' , ''c''').
+	self assert: ((targetClass >> selector) sourceCode includes: Character lf) not.
+	self assert: (targetClass new perform: selector) equals: 'a' , String cr , 'bc'.
+	^ call ]
+		ensure: [ (targetClass includesSelector: selector)
+				ifTrue: [ targetClass removeSelector: selector ] ]
+]
+
+{ #category : #examples }
 GtLMagritteToolForMethodCompilationExamples >> compileMethodMissingArgument [
 	<gtExample>
 	| call |

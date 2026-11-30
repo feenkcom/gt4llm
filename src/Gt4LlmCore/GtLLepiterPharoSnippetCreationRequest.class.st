@@ -39,9 +39,5 @@ GtLLepiterPharoSnippetCreationRequest >> pharoCodeDescription [
 
 { #category : #validation }
 GtLLepiterPharoSnippetCreationRequest >> validateSnippetArgumentsFor: aTool ifCorrect: aBlock [
-	(snippetText isNil or: [ snippetText asString isEmpty ])
-		ifTrue: [ ^ GtLMissingArgumentDomainObject new
-			arguments: self;
-			missingArgument: 'snippetText' ].
-	^ aBlock value
+	^ (aTool missingArgumentAmong: #('pharoCode') in: self) ifNil: aBlock
 ]

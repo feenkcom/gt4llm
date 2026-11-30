@@ -1,6 +1,6 @@
 Class {
 	#name : #GtLOllamaGenerateUserMessageVisitor,
-	#superclass : #Object,
+	#superclass : #GtLPrimitiveDataBlockVisitor,
 	#category : #'Gt4LlmModel-Visitors'
 }
 
@@ -50,10 +50,4 @@ GtLOllamaGenerateUserMessageVisitor >> visitGtLPrimitiveJsonDataBlock: aDataBloc
 GtLOllamaGenerateUserMessageVisitor >> visitGtLPrimitiveMessageDataBlock: aDataBlock [
 
 	^ aDataBlock compositeJsonDataBlock acceptVisitor: self.
-]
-
-{ #category : #visiting }
-GtLOllamaGenerateUserMessageVisitor >> visitNode: aUserMessage [
-
-	^ aUserMessage acceptVisitor: self
 ]

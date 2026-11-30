@@ -20,20 +20,33 @@ GtLExampleWithResult >> asExampleExecutionSummary [
 ]
 
 { #category : #accessing }
+GtLExampleWithResult >> definingMethodReference [
+	^ GtLExampleReference definingMethodReferenceOfExample: self exampleWithResult
+]
+
+{ #category : #magritte }
+GtLExampleWithResult >> definingMethodReferenceDescription [
+	<magritteDescription>
+	^ GtLStringEncodedValueDescription new
+		label: 'Defining method reference';
+		accessor: #definingMethodReference;
+		valueClass: GtLMethodReference;
+		comment: 'The method that defines an inherited example method; null for a method of the example class.';
+		beOptional
+]
+
+{ #category : #accessing }
 GtLExampleWithResult >> exampleReference [
-	^ GtLExampleReference new 
-			methodName: self exampleWithResult selector asString;
-			exampleClassName: self exampleWithResult methodClass name asString;
-			classSide: self exampleWithResult methodClass isClassSide
+	^ GtLExampleReference fromExample: self exampleWithResult
 ]
 
 { #category : #magritte }
 GtLExampleWithResult >> exampleReferenceDescription [
 	<magritteDescription>
-	^ MAToOneRelationDescription new
+	^ GtLStringEncodedValueDescription new
 		label: 'Example reference';
 		accessor: #exampleReference;
-		classes: { GtLExampleReference };
+		valueClass: GtLExampleReference;
 		beOptional
 ]
 
@@ -98,14 +111,10 @@ GtLExampleWithResult >> isSuccessResult [
 GtLExampleWithResult >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>
 	
-	^aDataView compositeData
-		title: 'Example details';
-		addDataView: (aDataView magritteObject 
-			dataKey: 'exampleReference';
-			object: [ self exampleReference ]);
-		addDataView: (aDataView jsonObject: [ :aJson |
-			aJson
-				at: 'exampleStatus' put: self statusText	])
+	^ aDataView jsonObject: [ :aJson |
+		GtLExampleReference addPropertiesOf: self exampleWithResult to: aJson.
+		aJson
+			at: 'exampleStatus' put: self statusText ]
 ]
 
 { #category : #views }

@@ -67,34 +67,30 @@ GtLAbstractMagritteFunctionTool >> parametersDescription [
 { #category : #utils }
 GtLAbstractMagritteFunctionTool >> performToolCall: aToolCall inContext: anExecutionContext [
 	| domainObject resultObject |
-	
 	aToolCall markAsStartedByTool: self.
-	
-	[
-		| arguments |
-		
-		(self jsonSchemaArgumentValidationErrorsFor: aToolCall) 
-			ifNotEmpty: [ :aCollectionOfErrors |
-				resultObject := self resultObjectFromDomainObject: aCollectionOfErrors first.
-			aToolCall result: resultObject.
+
+	[ | arguments |
+	(self jsonSchemaArgumentValidationErrorsFor: aToolCall)
+		ifNotEmpty: [ :aCollectionOfErrors | 
+			resultObject := self resultObjectFromDomainObject: aCollectionOfErrors first.
+			aToolCall updateResult: resultObject.
 			^ resultObject ].
-		
-		arguments := self parametersDescription
-				readGenericDomainObjectsFrom: aToolCall rawArgumentsJsonString.
-		aToolCall arguments: arguments 
-	]
+
+	arguments := self parametersDescription
+			readGenericDomainObjectsFrom: aToolCall rawArgumentsJsonString.
+	aToolCall arguments: arguments ]
 		on: NeoJSONParseError
 		do: [ :anException | 
-			aToolCall result: (self  
-				resultObjectFromDomainObject:(GtLExceptionDomainObject 
-					freeze: anException )).
+			aToolCall
+				updateResult: (self
+						resultObjectFromDomainObject: anException gtLlmArgumentsErrorDomainObject).
 			^ aToolCall result ].
-	
-	domainObject := self 
-		privatePerformToolCall: aToolCall 
-		inContext: anExecutionContext.
+
+	domainObject := self
+			privatePerformToolCall: aToolCall
+			inContext: anExecutionContext.
 	resultObject := self resultObjectFromDomainObject: domainObject.
-		
+
 	aToolCall updateResult: resultObject.
 
 	^ resultObject
@@ -105,4 +101,23 @@ GtLAbstractMagritteFunctionTool >> resultObjectFromDomainObject: domainObject [
 
 	^GtLWrappedObjectModel new 
 			model:  domainObject
+]
+
+{ #category : #validation }
+GtLAbstractMagritteFunctionTool >> selectorArgumentProblemOf: anArgumentName in: arguments [
+	"The error for a method reference, such as Foo>>#bar, given as the selector argument anArgumentName; nil for a selector. A binary selector, such as >>, has no letter"
+
+	| aValue |
+	aValue := arguments at: anArgumentName.
+	((aValue indexOfSubCollection: '>>') > 0
+		and: [ (aValue detect: [ :each | each isLetter ] ifNone: [ nil ]) notNil ])
+		ifFalse: [ ^ nil ].
+	^ GtLIncorrectArgumentTypeDomainObject new
+		argumentName: anArgumentName;
+		argumentValue: aValue;
+		expectedArgumentValueKind: Symbol;
+		errorMessage: ('{1} is a selector, such as at:put:, not a method reference: {2}'
+				format: {anArgumentName.
+						aValue});
+		yourself
 ]

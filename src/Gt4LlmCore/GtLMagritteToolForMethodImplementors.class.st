@@ -9,13 +9,13 @@ Class {
 
 { #category : #accessing }
 GtLMagritteToolForMethodImplementors >> description [
-	^ 'Gets a method by name and returns a list of methods that implement it. Each method is listed once, at the class or trait that defines it; classes that get it from a trait are not listed.
+	^ 'Finds the methods that implement a selector. Each method is listed once, at the class or trait that defines it: a method provided by a trait is listed only at the trait.
 
 Arguments:
-- methodName: string
+- methodName: a selector, such as at:put:, not a method reference. A method reference, such as Foo>>#bar, answers an errorMessage.
 
 Return values:
-- foundMethods: array of method references
+- foundMethods: array of method references, such as Foo>>#bar or Foo class>>#bar
 - mayHaveMore: boolean indicating if there are more matches than returned
 
 Example JSON arguments:
@@ -25,13 +25,7 @@ Example JSON arguments:
 
 Example JSON response:
 {
-  "foundMethods": [
-    {
-      "methodClassName": "GtLAbstractFunctionTool",
-      "methodName": "performToolCall:",
-      "classSide": false
-    }
-  ],
+  "foundMethods": ["GtLAbstractFunctionTool>>#performToolCall:"],
   "mayHaveMore": false
 }'
 ]
@@ -43,6 +37,7 @@ GtLMagritteToolForMethodImplementors >> methodNameDescription [
 	^ MAStringDescription new
 		label: 'Method name';
 		accessor: #methodName;
+		comment: 'A selector, such as at:put:, not a method reference.';
 		beRequired
 ]
 
@@ -61,6 +56,8 @@ GtLMagritteToolForMethodImplementors >> privatePerformToolCall: aToolCall inCont
 		ifTrue: [ ^ GtLMissingArgumentDomainObject new
 				arguments: arguments;
 				missingArgument: 'methodName' ].
+	(self selectorArgumentProblemOf: 'methodName' in: arguments)
+		ifNotNil: [ :aProblem | ^ aProblem ].
 
 	selector := methodName asSymbol.
 	implementors := self

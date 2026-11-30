@@ -13,12 +13,12 @@ Class {
 	#name : #GtLRefactoringChangeTargets,
 	#superclass : #Object,
 	#instVars : [
-		'methodReferences',
 		'classNames',
 		'classRenames',
 		'snippets',
 		'snippetsRemovedWith',
-		'descendantsRemovedWith'
+		'descendantsRemovedWith',
+		'methodReferences'
 	],
 	#category : #'Gt4LlmCore-Refactorings'
 }
@@ -49,11 +49,8 @@ GtLRefactoringChangeTargets >> addMethodNamed: aSelector inClassNamed: aClassNam
 
 	| aReference |
 	(aSelector isNil or: [ aClassName isNil ]) ifTrue: [ ^ self ].
-	aReference := GtLMethodReference new
-			methodClassName: aClassName asString;
-			methodName: aSelector asString;
-			classSide: aBoolean = true;
-			yourself.
+	aReference := GtLMethodReference className: aClassName selector: aSelector
+			classSide: aBoolean.
 	(methodReferences includes: aReference)
 		ifFalse: [ methodReferences add: aReference ].
 	self addClassNamed: aClassName
@@ -160,7 +157,7 @@ GtLRefactoringChangeTargets >> gtTargetsFor: aView [
 						-> ((classRenames includesKey: each)
 								ifTrue: [ each , ' -> ' , (self classNameAfterChangesFor: each) ]
 								ifFalse: [ each ]) ])
-				, (methodReferences collect: [ :each | 'Method' -> each methodSignature ])
+				, (methodReferences collect: [ :each | 'Method' -> each signatureString ])
 				, (snippets
 						collect: [ :each | 
 							'Snippet'
@@ -190,7 +187,7 @@ GtLRefactoringChangeTargets >> isEmpty [
 
 { #category : #accessing }
 GtLRefactoringChangeTargets >> methodReferences [
-	"Return the references (as known before applying the changes) of the affected methods"
+	"Return the method references (as known before applying the changes) of the affected methods"
 
 	^ methodReferences
 ]

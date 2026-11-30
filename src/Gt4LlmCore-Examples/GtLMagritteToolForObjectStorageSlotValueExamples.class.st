@@ -131,6 +131,9 @@ GtLMagritteToolForObjectStorageSlotValueExamples >> retrieveStoredObjectSlotValu
 		gemstoneDo: [ self assert: targetObject objectValue objectClassName equals: 'String' ].
 	self
 		assert: (targetObject objectValue objectPrintString includesSubstring: 'TestObject').
+	self
+		assert: (objectStorage storedObjectAt: nameObjectId) reason asReasonString
+		equals: 'getObjectStorageSlotValue objectId=' , storedObjectId , ' slotName=name'.
 
 	^ call
 ]

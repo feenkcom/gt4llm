@@ -21,8 +21,25 @@ GtLMagritteToolForMethodReferencesExamples >> methodReferencesForExistingSelecto
 	self assert: (targetObject isKindOf: GtLMethodsSearchResult).
 	self assert: targetObject foundMethods isNotEmpty.
 	self assert: (targetObject foundMethods anySatisfy: [ :each |
-		each methodSignature includesSubstring: 'GtLMagritteToolForMethodReferencesExamples>>#methodReferencesForExistingSelector' ]).
+		each signatureString includesSubstring: 'GtLMagritteToolForMethodReferencesExamples>>#methodReferencesForExistingSelector' ]).
 	self assert: targetObject mayHaveMore not.
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForMethodReferencesExamples >> methodReferencesForMethodReference [
+	"methodName is a selector; a method reference answers an error"
+
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLMagritteToolForMethodReferences new
+			withArguments: {'methodName' -> 'GtLAbstractMagritteFunctionTool>>#performToolCall:inContext:'} asDictionary.
+	self
+		assert: (call result targetObject isKindOf: GtLIncorrectArgumentTypeDomainObject).
+	self
+		assert: ((self jsonOf: call) at: 'errorMessage')
+		equals: 'methodName is a selector, such as at:put:, not a method reference: GtLAbstractMagritteFunctionTool>>#performToolCall:inContext:'.
 	^ call
 ]
 

@@ -81,34 +81,14 @@ GtLMagritteToolForClassDefinitionChange >> classChangeRequestDescription [
 
 { #category : #accessing }
 GtLMagritteToolForClassDefinitionChange >> description [
-	^ 'Changes a class signature by updating superclass, instance variables, class variables, package, package tag. 
-	
-	It also changes a Trait signature by updating instance variables, class instance variables, package, and package tag. In terms of definition, trait is a specialized class, so it have same arguments. It therefore defines trait name using `targetClassName` argument. Trait does not define superclassName, neither `classVariables`.
+	^ 'Changes the definition of a class or trait: its superclass, instance variables, class instance variables, class variables, trait composition, package and package tag. A trait takes no superclassName and no classVariables.
 
-Example JSON arguments:
-{
-  "classChangeRequest": {
-    "targetClassName": "MyClass",
-    "superclassName": "NewSuperclass",
-    "traitComposition": "{TMyTrait}",
-    "instanceVariables": ["slot1", "slot2"],
-    "classInstanceVariables": ["slot3", "slot4"],
-    "classVariables": ["SharedValue"],
-    "package": "MyPackage",
-    "packageTag": "MyTag"
-  }
-}
+A given list or traitCompositionString replaces the whole current one, so include what to keep, as lookupClass answers it: instanceVariables, classInstanceVariables and classVariables take its instanceSlotNames, classSlotNames and classVariableNames, which leave out the slots of the traits, and traitCompositionString takes its traitCompositionString as it is, such as "TFoo + TBar". Omitted fields and empty lists keep their current value, so a list cannot remove the last variable; "{}" removes all the traits.
 
-Example JSON response:
-{
-  "currentClassName": "MyClass",
-  "superclassName": "NewSuperclass",
-  "packageName": "MyPackage",
-  "instanceSlotNames": ["slot1", "slot2"],
-  "classSlotNames": ["slot3", "slot4"],
-  "classVariableNames": ["SharedValue"],
-  "traitCompositionString": "{}"
-}'
+The response is the new definition: currentClassName, superclassName, packageName, instanceSlotNames, classSlotNames, classVariableNames and traitCompositionString.
+
+Example JSON arguments, adding the trait TBar and the class variable Cache to a class that uses TFoo and has the class variables A and B:
+{"classChangeRequest": {"targetClassName": "MyClass", "traitCompositionString": "TFoo + TBar", "classVariables": ["A", "B", "Cache"]}}'
 ]
 
 { #category : #accessing }

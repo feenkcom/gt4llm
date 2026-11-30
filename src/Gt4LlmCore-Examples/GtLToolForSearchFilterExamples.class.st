@@ -37,7 +37,7 @@ GtLToolForSearchFilterExamples >> searchFilterForExampleMethods [
 		} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLSearchFilterDomainObject).
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject items isNotEmpty.
 	self assert: (targetObject items anySatisfy: [ :eachMethod |
 		eachMethod methodClass = GtLToolForSearchFilterExamples
@@ -55,7 +55,7 @@ GtLToolForSearchFilterExamples >> searchFilterWithError [
 			'query' -> 'self error: ''boom'''
 		} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	self assert: (targetObject description beginsWith: 'There was an error when evaluating the query: ').
 	self assert: (targetObject description includesSubstring: 'boom').
 	^ call

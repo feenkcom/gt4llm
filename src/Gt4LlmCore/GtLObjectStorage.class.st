@@ -3,7 +3,8 @@ Class {
 	#superclass : #Object,
 	#instVars : [
 		'objectsByUUID',
-		'announcer'
+		'announcer',
+		'mutex'
 	],
 	#category : #'Gt4LlmCore-Object Storage'
 }
@@ -24,7 +25,7 @@ GtLObjectStorage >> addNewObject: anObject reason: aReason [
 			value: anObject
 			reason: aReason.
 	storedObject objectStorage: self.
-	objectsByUUID at: newUUID put: storedObject.
+	self mutex critical: [ objectsByUUID at: newUUID put: storedObject ].
 
 	self notifyObjectAdded: storedObject.
 
@@ -46,8 +47,8 @@ GtLObjectStorage >> announcer [
 
 { #category : #'api - cleaning' }
 GtLObjectStorage >> clearCache [
-	objectsByUUID := Dictionary new.
-	self notifyStorageContentChanges.
+	self mutex critical: [ objectsByUUID := Dictionary new ].
+	self notifyStorageContentChanges
 ]
 
 { #category : #utils }
@@ -67,7 +68,7 @@ GtLObjectStorage >> gtObjectsByUUIDFor: aView [
 	objectsByUUID ifNil: [ ^ aView empty ].
 	^ aView columnedList
 		title: 'Objects by UUID';
-		items: [ objectsByUUID values ];
+		items: [ self storedObjectsSnapshot ];
 		column: 'ID'
 			text: [ :each | each id asString36 ]
 			width: 200;
@@ -91,23 +92,34 @@ GtLObjectStorage >> gtObjectsByUUIDFor: aView [
 GtLObjectStorage >> includesObjectWithId: anObjectId [
 	| internalId |
 	internalId := self convertToInternalId: anObjectId.
-	^ objectsByUUID includesKey: internalId
+	^ self mutex critical: [ objectsByUUID includesKey: internalId ]
 ]
 
 { #category : #initialization }
 GtLObjectStorage >> initialize [
 	super initialize.
-	
+
 	announcer := Announcer new.
-	self clearCache.
+	mutex := Mutex new.
+	self clearCache
 ]
 
 { #category : #accessing }
 GtLObjectStorage >> locateIdByIdentityForObject: anObject [
-	objectsByUUID
-		valuesDo: [ :aStoredObject | aStoredObject storedValue == anObject ifTrue: [ ^ aStoredObject id asString36 ] ].
+	self mutex
+		critical: [ objectsByUUID
+				associationsDo: [ :anAssociation | 
+					anAssociation value storedValue == anObject
+						ifTrue: [ ^ anAssociation key asString36 ] ] ].
 
 	NotFound signal: 'Could not find object'
+]
+
+{ #category : #private }
+GtLObjectStorage >> mutex [
+	"Guards my objects, which tool calls running in parallel add and read. Created lazily for storages created before it existed"
+
+	^ mutex ifNil: [ mutex := Mutex new ]
 ]
 
 { #category : #notifications }
@@ -138,13 +150,13 @@ GtLObjectStorage >> objectAt: anObjectId ifPresent: aPresentBlock ifAbsent: anAb
 
 { #category : #'api - accessing' }
 GtLObjectStorage >> objectCount [
-	^ objectsByUUID size
+	^ self mutex critical: [ objectsByUUID size ]
 ]
 
 { #category : #'utils - accessing' }
 GtLObjectStorage >> objectIds [
-	^ objectsByUUID keys collect: [ :each |
-			each asString36 ]
+	^ (self mutex critical: [ objectsByUUID keys ])
+		collect: [ :each | each asString36 ]
 ]
 
 { #category : #printing }
@@ -162,7 +174,9 @@ GtLObjectStorage >> printOn: aStream [
 { #category : #private }
 GtLObjectStorage >> privateRemoveObjectAt: aKey ifAbsent: anAbsentBlock [
 	| aResult |
-	aResult := objectsByUUID removeKey: aKey ifAbsent: anAbsentBlock.
+	aResult := self mutex
+			critical: [ objectsByUUID removeKey: aKey ifAbsent: [ nil ] ].
+	aResult ifNil: [ aResult := anAbsentBlock value ].
 	self notifyStorageContentChanges.
 	^ aResult
 ]
@@ -177,24 +191,33 @@ GtLObjectStorage >> purgeRedundantObjectsForChat: aGtLChat [
 
 { #category : #'api - accessing' }
 GtLObjectStorage >> size [
-	^ objectsByUUID size
+	^ self objectCount
 ]
 
 { #category : #accessing }
 GtLObjectStorage >> storedObjectAt: anObjectId [
-	| internalId |
+	| internalId aStoredObject |
 	internalId := self convertToInternalId: anObjectId.
-	^ (objectsByUUID at: internalId) objectStorage: self
+	aStoredObject := self mutex critical: [ objectsByUUID at: internalId ].
+	^ aStoredObject objectStorage: self
 ]
 
 { #category : #accessing }
 GtLObjectStorage >> storedObjectAt: anObjectId ifPresent: aPresentBlock ifAbsent: anAbsentBlock [
-	| internalId |
+	| internalId aStoredObject |
 	internalId := [ self convertToInternalId: anObjectId ]
 			on: Error
 			do: [ :anError | ^ anAbsentBlock value ].
-	^ objectsByUUID
-		at: internalId
-		ifPresent: [ :aStoredObject | aPresentBlock value: (aStoredObject objectStorage: self) ]
-		ifAbsent: anAbsentBlock
+	aStoredObject := self mutex
+			critical: [ objectsByUUID at: internalId ifAbsent: [ nil ] ].
+	^ aStoredObject
+		ifNil: [ anAbsentBlock value ]
+		ifNotNil: [ aPresentBlock value: (aStoredObject objectStorage: self) ]
+]
+
+{ #category : #accessing }
+GtLObjectStorage >> storedObjectsSnapshot [
+	"My stored objects (GtLStoredObject)"
+
+	^ self mutex critical: [ objectsByUUID values ]
 ]

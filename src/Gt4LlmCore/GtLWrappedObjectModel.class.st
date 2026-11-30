@@ -21,6 +21,11 @@ GtLWrappedObjectModel >> addContentOneLineSummaryTo: aWriteStream [
 		nextPutAll: aString asString
 ]
 
+{ #category : #testing }
+GtLWrappedObjectModel >> isGtLlmErrorResult [
+	^ self model isGtLlmErrorDomainObject
+]
+
 { #category : #views }
 GtLWrappedObjectModel >> llmModelDataViewsFor: aDataView [
 	<gtLlmDataView>
@@ -46,6 +51,13 @@ GtLWrappedObjectModel >> serializeForMCPResponseOutput [
 			ifFalse: [ (GtMagritteJSONDataExporter forObject: self model) exportObjectAsJsonString ]);
 		yourself}'>
 	^ super serializeForMCPResponseOutput
+]
+
+{ #category : #serialization }
+GtLWrappedObjectModel >> serializeForMCPResponseOutputUsing: aDataBlockVisitor [
+	<gsCode: '	"GemStone serializes compact JSON anyway (see #serializeForMCPResponseOutput)"
+	^ self serializeForMCPResponseOutput'>
+	^ super serializeForMCPResponseOutputUsing: aDataBlockVisitor
 ]
 
 { #category : #accessing }

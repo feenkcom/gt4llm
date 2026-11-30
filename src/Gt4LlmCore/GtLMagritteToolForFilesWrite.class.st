@@ -44,31 +44,32 @@ GtLMagritteToolForFilesWrite >> name [
 GtLMagritteToolForFilesWrite >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
 	| arguments fileDescriptors fileObjects |
 	arguments := aToolCall arguments ifNil: [ Dictionary new ].
-	fileDescriptors := arguments	at: 'files'.
+	fileDescriptors := arguments at: 'files'.
 	fileObjects := OrderedCollection new.
-	fileDescriptors do: [ :each |
-		| fileReference parentDirectory result |
-		each path isEmpty
-			ifTrue: [ ^ GtLMissingDomainObject new objectName: each path ].
-		fileReference := each path asFileReference.
-		(fileReference exists and: [ fileReference isDirectory ])
-			ifTrue: [ ^ GtLIncorrectArgumentTypeDomainObject new
-					argumentName: 'path';
-					argumentValue: each path;
-					expectedArgumentValueKind: AbstractFileReference ].
-		parentDirectory := fileReference parent.
-		(parentDirectory notNil and: [ parentDirectory exists not ])
-			ifTrue: [ parentDirectory ensureCreateDirectory ].
-		result := [ fileReference binaryWriteStreamDo: [ :stream | 
-				stream nextPutAll: each contents base64Decoded ].
-			fileReference binaryReadStreamDo: [ :stream |
-				GtLFileContentsDomainObject new
-					path: fileReference pathString;
-					contents: stream contents base64Encoded ] ]
-			on: Error
-			do: [ :e | GtLExceptionDomainObject freeze: e ].
-		((result respondsTo: #isErrorDomainObject) and: [ result isErrorDomainObject ])
-			ifTrue: [ ^ result ].
-		fileObjects add: result ].
+	fileDescriptors
+		do: [ :each | 
+			| fileReference parentDirectory result |
+			each path isEmpty
+				ifTrue: [ ^ GtLMissingDomainObject new objectName: each path ].
+			fileReference := each path asFileReference.
+			(fileReference exists and: [ fileReference isDirectory ])
+				ifTrue: [ ^ GtLIncorrectArgumentTypeDomainObject new
+						argumentName: 'path';
+						argumentValue: each path;
+						expectedArgumentValueKind: AbstractFileReference ].
+			parentDirectory := fileReference parent.
+			(parentDirectory notNil and: [ parentDirectory exists not ])
+				ifTrue: [ parentDirectory ensureCreateDirectory ].
+			result := [ fileReference
+					binaryWriteStreamDo: [ :stream | stream nextPutAll: each contents base64Decoded ].
+				fileReference
+					binaryReadStreamDo: [ :stream | 
+						GtLFileContentsDomainObject new
+							path: fileReference pathString;
+							contents: stream contents base64Encoded ] ]
+					on: Error
+					do: [ :e | GtLExceptionDomainObject freeze: e ].
+			result isGtLlmErrorDomainObject ifTrue: [ ^ result ].
+			fileObjects add: result ].
 	^ GtLFilesContents new files: fileObjects asArray
 ]

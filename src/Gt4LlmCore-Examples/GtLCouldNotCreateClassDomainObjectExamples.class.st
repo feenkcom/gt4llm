@@ -25,7 +25,7 @@ GtLCouldNotCreateClassDomainObjectExamples >> basicCouldNotCreateClassDomainObje
 	self assert: domainObject instanceVariableNames equals: 'slot1 slot2'.
 	self assert: domainObject classVariableNames equals: 'SharedVar'.
 	self assert: domainObject messageText equals: 'Class creation error: Superclass not found'.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	^ domainObject
 ]
 

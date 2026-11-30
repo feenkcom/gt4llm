@@ -28,6 +28,23 @@ GtLClassesCreationResultExamples >> anotherClassModificationResult [
 	^ result
 ]
 
+{ #category : #examples }
+GtLClassesCreationResultExamples >> creationResultIsAnErrorOnlyWhenNoClassWasCreated [
+	"A result in which no class was created is an error; a result with a created class, or an empty one, is not: each failure is one of its results"
+
+	<gtExample>
+	| result |
+	result := GtLClassesCreationResult new
+			classes: {self sampleMissingDomainObject.
+					self sampleCouldNotCreateClassObject};
+			yourself.
+	self assert: result isGtLlmErrorDomainObject.
+	self assert: result successfulClassCreationResults isEmpty.
+	self assert: self creationResultWithMixedResults isGtLlmErrorDomainObject not.
+	self assert: self emptyCreationResult isGtLlmErrorDomainObject not.
+	^ result
+]
+
 { #category : #'examples - serialization' }
 GtLClassesCreationResultExamples >> creationResultSerializationWithMixedResults [
 	<gtExample>
@@ -159,8 +176,8 @@ GtLClassesCreationResultExamples >> creationResultWithMixedResults [
 	self assert: (result classes third isKindOf: GtLClassModificationResult).
 	
 	"Verify errors"
-	self assert: result classes second isErrorDomainObject.
-	self assert: result classes fourth isErrorDomainObject.
+	self assert: result classes second isGtLlmErrorDomainObject.
+	self assert: result classes fourth isGtLlmErrorDomainObject.
 	
 	^ result
 ]

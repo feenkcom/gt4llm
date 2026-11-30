@@ -16,9 +16,10 @@ GtLTransformationProblemExamples >> orderProblemsArePreconditionProblems [
 						newClassName: self class name , 'Renamed';
 						yourself.
 					GtLRemoveMethodSpecification new
-						methodClassName: self class name;
-						classSide: false;
-						methodNameToRemove: 'transformationProblem';
+						methodToRemove: (GtLMethodReference
+								className: self class name
+								selector: 'transformationProblem'
+								classSide: false);
 						yourself}.
 	problems := transformations gtProblems.
 	self assert: problems size equals: 1.
@@ -62,9 +63,10 @@ GtLTransformationProblemExamples >> problemKindsOfTransformations [
 		someProblems first ].
 	problems := {problemOf
 				value: (GtLRemoveMethodSpecification new
-						methodClassName: self class name;
-						classSide: false;
-						methodNameToRemove: '';
+						methodToRemove: (GtLMethodReference
+								className: self class name
+								selector: ''
+								classSide: false);
 						yourself).
 			problemOf
 				value: (GtLPushUpInstanceVariableSpecification new
@@ -76,9 +78,10 @@ GtLTransformationProblemExamples >> problemKindsOfTransformations [
 						yourself).
 			problemOf
 				value: (GtLRemoveMethodSpecification new
-						methodClassName: 'Object class';
-						classSide: false;
-						methodNameToRemove: 'new';
+						methodToRemove: (GtLMethodReference new
+								methodClassName: 'Object class';
+								methodName: 'new';
+								yourself);
 						yourself).
 			problemOf
 				value: (GtLAddMethodSpecification new
@@ -92,12 +95,13 @@ GtLTransformationProblemExamples >> problemKindsOfTransformations [
 		equals: {GtLTransformationParameterProblem}.
 	self
 		assert: ((problems first: 4) collect: [ :each | each description ]) asArray
-		equals: #('Missing method name' 'Missing variable name' 'Object class is the class side of Object. Remove Object instead.' 'Object class is the class side of Object: name Object and set classSide to true').
+		equals: #('Missing method name' 'Missing variable name' 'Object class is the class side of Object. Remove Object instead.' 'Object class is the class side of Object: name Object and give the side in the method reference, such as Foo class>>#bar').
 	problems := {problemOf
 				value: (GtLRemoveMethodSpecification new
-						methodClassName: self class name;
-						classSide: false;
-						methodNameToRemove: 'noSuchMethodForProblems';
+						methodToRemove: (GtLMethodReference
+								className: self class name
+								selector: 'noSuchMethodForProblems'
+								classSide: false);
 						yourself).
 			problemOf
 				value: (GtLAddMethodSpecification new

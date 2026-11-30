@@ -11,17 +11,10 @@ GtLMagritteToolSerializationExamples >> toolCallWithJsonDeserializationError [
 	tool := GtLMagritteToolForMethodsSource new.
 	call := GtLFunctionToolCall new.
 	call rawArguments: '{
-	"methodDescriptors" : [
-		{
-			"methodName" : "unknownSelector42",
-			"classSide" : true,
-		
-		{
-			"methodName" : "withAll:",
-			"classSide" : true,
-			"methodClassName" : "Collection"
-		}
-	]
+	"methods" : [
+		"Collection class>>#unknownSelector42",
+		"Collection class>>#withAll:"
+	
 }'.
 
 	result := tool performToolCall: call.
@@ -29,7 +22,7 @@ GtLMagritteToolSerializationExamples >> toolCallWithJsonDeserializationError [
 
 	self assert: (result isKindOf: GtLWrappedObjectModel).
 	domainObject := result targetObject.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 
 	^ call
 ]

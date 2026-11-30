@@ -515,7 +515,10 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithAppliedAddMethodRefac
 			aResult := summarizer codeChanges first changeResult.
 			self assert: aResult class equals: GtLMethodCompilationResult.
 			self assert: aResult isMethodAdditionResult.
-			self assert: aResult newMethod sourceCode equals: 'summarizedMethod ^ 42'.
+			self
+				assert: aResult newMethod sourceCode
+				equals: 'summarizedMethod
+	^ 42'.
 
 			self assert: summarizer methodChangeHistories size equals: 1.
 			aMethodHistory := self
@@ -863,33 +866,40 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithMethodChangesAndAppli
 
 { #category : #'examples - refactorings' }
 GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithPartiallyAppliedRefactoring [
-	"When applying a refactoring fails partway, only the changes applied before the error are summarized"
+	"When applying a refactoring fails partway, only the changes applied before the error are summarized. The class of the second change is removed before the preview is made, so that the preview is not outdated and applying it fails after the first change"
 
 	<gtExample>
 	^ self
 		withRefactoringContextDo: [ :aRootClass :aLeafClass :aContext | 
-			| aTemporaryClass toolCalls anAppliedRefactoring summarizer aResult |
+			| aTemporaryClass aNamespace aPreview toolCalls anAppliedRefactoring summarizer aResult |
 			aTemporaryClass := aRootClass
 					subclass: (aRootClass name , 'Temporary') asSymbol
 					instanceVariableNames: ''
 					classVariableNames: ''
 					package: aRootClass package name.
-			[ toolCalls := OrderedCollection new.
+			[ aNamespace := GtRBNamespace new.
+			(aNamespace classFor: aLeafClass)
+				compile: 'appliedBeforeFailure ^ 1'
+				classified: #examples.
+			(aNamespace classFor: aTemporaryClass)
+				compile: 'neverApplied ^ 2'
+				classified: #examples ]
+				ensure: [ aTemporaryClass isObsolete ifFalse: [ aTemporaryClass removeFromSystem ] ].
+			aPreview := GtLRefactoringPreview
+					namespace: aNamespace
+					refactoringName: 'Add method'
+					refactoringDescription: 'Add methods appliedBeforeFailure and neverApplied'.
+			aPreview
+				objectId: (aContext objectStorage
+						addNewObject: aPreview
+						reason: (GtLStoredObjectStringReason text: 'Refactoring preview')).
+			toolCalls := OrderedCollection new.
 			toolCalls
-				add: (self
-						performPreviewRefactoring: {self addMethodTransformationIn: aLeafClass source: 'appliedBeforeFailure ^ 1'.
-								self
-									addMethodTransformationIn: aTemporaryClass
-									source: 'neverApplied ^ 2'}
-						inContext: aContext).	"Remove the class of the second change, so that applying fails after the first change"
-			aTemporaryClass removeFromSystem.
-			toolCalls
-				add: (self performApplyRefactoringOf: toolCalls last inContext: aContext).
+				add: (self performApplyRefactoringWithObjectId: aPreview objectId inContext: aContext).
 			anAppliedRefactoring := self modelOf: toolCalls last.
 			self assert: anAppliedRefactoring status equals: 'failed'.
 			self assert: anAppliedRefactoring hasFailed.
 			self assert: (aLeafClass includesSelector: #appliedBeforeFailure).
-
 			summarizer := self codeChangesSummarizerForToolCalls: toolCalls.
 			self assert: summarizer relevantToolCalls size equals: 1.
 			self
@@ -898,10 +908,10 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithPartiallyAppliedRefac
 			aResult := summarizer codeChanges first changeResult.
 			self assert: aResult class equals: GtLMethodCompilationResult.
 			self
-				assert: aResult targetMethodReference methodClassName asString
+				assert: aResult methodReference methodClassName asString
 				equals: aLeafClass name asString.
 			self
-				assert: aResult targetMethodReference methodName
+				assert: aResult methodReference methodName
 				equals: 'appliedBeforeFailure'.
 			self assert: summarizer methodChangeHistories size equals: 1.
 			self assert: summarizer classChangeHistories size equals: 1.
@@ -913,7 +923,6 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithPartiallyAppliedRefac
 				assert: summarizer summaryText
 				equals: '1 code changes from 1 tool calls'.
 			summarizer ]
-				ensure: [ aTemporaryClass isObsolete ifFalse: [ aTemporaryClass removeFromSystem ] ] ]
 ]
 
 { #category : #'examples - refactorings' }
