@@ -126,3 +126,23 @@ GtLModelExamples >> newChatFromModel: model [
 		to: self.
 	^ chat
 ]
+
+{ #category : #examples }
+GtLModelExamples >> reasoningEffortGivenAsString [
+	"The reasoning effort of a model may be given as a String: it is the Symbol value of the same characters"
+
+	<gtExample>
+	<return: #GtLModelReasoningValidator>
+	| validator |
+	validator := GtLModelReasoningValidator new
+			noneValues: #(false #none);
+			reasoningValues: #(true #low #medium #high);
+			yourself.
+	validator validate: 'high'.
+	validator validate: #low.
+	validator validate: true.
+	validator validate: nil.
+	self
+		assert: ([ validator validate: 'extreme'. false ] on: Error do: [ :anError | anError return: true ]).
+	^ validator
+]
