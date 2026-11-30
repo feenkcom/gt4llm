@@ -86,6 +86,22 @@ GtLClassDefinitionDescriptionExamples >> fromClassWithClassVariables [
 ]
 
 { #category : #examples }
+GtLClassDefinitionDescriptionExamples >> fromClassWithTraitSlots [
+	"The slots are the ones that the class defines itself, as in its definition and in Monticello: a slot that a trait provides is left out, as defining it again in the class would clash with the trait"
+
+	<gtExample>
+	| description |
+	description := GtLClassDefinitionDescription fromClass: GtLTools.
+	self assert: (GtLTools slotNames includes: #items).
+	self assert: description instanceSlotNames isEmpty.
+	self
+		assert: description instanceSlotNames
+		equals: GtLTools asClassDefinition instVarNames asArray.
+	self assert: (description asDefinitionString includesSubstring: 'slots: {};').
+	^ description
+]
+
+{ #category : #examples }
 GtLClassDefinitionDescriptionExamples >> fromClassWithTraits [
 	"The trait composition of the class is in the description and in its definition"
 

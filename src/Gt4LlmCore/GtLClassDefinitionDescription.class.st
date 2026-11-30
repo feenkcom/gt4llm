@@ -210,8 +210,8 @@ GtLClassDefinitionDescription >> initializeFromClass: aClass [
 		comment: aClass instanceSide comment;
 		packageName: aClass package name;
 		packageTagName: (aClass packageTag isRoot ifTrue: [ nil ] ifFalse: [ aClass packageTag name ]);
-		instanceSlotNames: (aClass instanceVariables collect: [ :each | each name ]);
-		classSlotNames: aClass class slotNames;
+		instanceSlotNames: (aClass localSlots collect: [ :each | each name ]) asArray;
+		classSlotNames: (aClass class localSlots collect: [ :each | each name ]) asArray;
 		classVariableNames: (aClass classVariables collect: [ :each | each name ]);
 		traitCompositionString: aClass traitCompositionString
 ]
