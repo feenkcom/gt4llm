@@ -358,7 +358,7 @@ GtLToolForLepiterPageContentsExamples >> structureFormat [
 			self
 				assert: example keys asArray
 				equals: #('snippetUid' 'type' 'exampleBehaviorName' 'exampleSelector').
-			self assert: (example at: 'exampleBehaviorName') equals: self class name.
+			self assert: (example at: 'exampleBehaviorName') equals: self class name asString.
 			picture := snippets third.
 			self assert: picture keys asArray equals: #('snippetUid' 'type' 'url').
 			self assert: (picture at: 'url') equals: 'https://example.com/picture.png'.

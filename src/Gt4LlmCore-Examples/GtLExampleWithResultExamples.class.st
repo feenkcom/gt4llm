@@ -28,7 +28,7 @@ GtLExampleWithResultExamples >> assertExampleData: jsonData forMethod: aCompiled
 		hasExpectedKeys: #('exampleReference' 'exampleStatus' 'result').
 	self
 		assert: (jsonData at: 'exampleReference')
-		equals: aCompiledMethod methodClass name , '>>#' , aCompiledMethod selector.
+		equals: aCompiledMethod methodClass name asString , '>>#' , aCompiledMethod selector.
 	self assert: (jsonData at: 'exampleStatus') equals: statusString
 ]
 

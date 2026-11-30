@@ -40,7 +40,7 @@ GtLPushDownMethodSpecificationExamples >> pushDownMethodPreview [
 	self
 		assert: ((aChangesByKind at: 'added method') collect: [ :each | each target ]) asSet
 		equals: (GtLExampleReferenceAbstractFixture subclasses
-				collect: [ :each | each name , '>>#notAnExample' ]) asSet.
+				collect: [ :each | each name asString , '>>#notAnExample' ]) asSet.
 	self
 		assert: ((aChangesByKind at: 'removed method') collect: [ :each | each target ]) asArray
 		equals: #('GtLExampleReferenceAbstractFixture>>#notAnExample').

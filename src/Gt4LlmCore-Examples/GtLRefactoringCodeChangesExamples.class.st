@@ -333,7 +333,7 @@ GtLRefactoringCodeChangesExamples >> pushUpMethod [
 			| aNamespace anAppliedRefactoring anAddition aRemoval |
 			aLeafClass compile: 'pushedUpMethod ^ 42' classified: #examples.
 			aNamespace := GtLPushUpMethodSpecification new
-					methodToPushUp: (GtLMethodReference fromString: aLeafClass name , '>>#pushedUpMethod');
+					methodToPushUp: (GtLMethodReference fromString: aLeafClass name asString , '>>#pushedUpMethod');
 					targetClassName: aRootClass name;
 					namespaceWithAppliedRefactoring.
 			anAppliedRefactoring := self applyNamespace: aNamespace.
@@ -362,8 +362,8 @@ GtLRefactoringCodeChangesExamples >> pushUpMethod [
 			self
 				assert: (anAppliedRefactoring codeChangeResults
 						collect: [ :each | each llmChangeKind -> each llmChangeTarget ]) asArray
-				equals: {'added method' -> (aRootClass name , '>>#pushedUpMethod').
-						'removed method' -> (aLeafClass name , '>>#pushedUpMethod')}.
+				equals: {'added method' -> (aRootClass name asString , '>>#pushedUpMethod').
+						'removed method' -> (aLeafClass name asString , '>>#pushedUpMethod')}.
 			anAppliedRefactoring ]
 ]
 
@@ -575,7 +575,7 @@ GtLRefactoringCodeChangesExamples >> renameClass [
 			self assert: aRename originalClass currentClassName equals: anOldName.
 			self assert: aRename updatedClass currentClassName equals: aNewName.
 			self assert: aRename llmChangeKind equals: 'renamed class'.
-			self assert: aRename llmChangeTarget equals: anOldName , ' to ' , aNewName.
+			self assert: aRename llmChangeTarget equals: anOldName asString , ' to ' , aNewName.
 
 			aReference := anAppliedRefactoring codeChangeResults second.
 			self assert: aReference class equals: GtLMethodCompilationResult.

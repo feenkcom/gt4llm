@@ -323,7 +323,7 @@ GtLToolForExampleClassesRunExamples >> runExamplesStoresExecutedObjectIds [
 		self assert: (storage objectAt: successful objectId) equals: 42.
 		self
 			assert: (storage storedObjectAt: successful objectId) reason asReasonString
-			equals: testClass name , '>>#successfulExample'.
+			equals: testClass name asString , '>>#successfulExample'.
 		skipped := self findExampleStatusFor: #skippedExample in: target.
 		self assert: skipped objectId isNil.
 		target exampleWithStatuses do: [ :status |

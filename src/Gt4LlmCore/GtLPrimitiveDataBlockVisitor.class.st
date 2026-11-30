@@ -14,5 +14,5 @@ Class {
 GtLPrimitiveDataBlockVisitor >> visitGtLPrimitiveDataBlock: aDataBlock [
 	"A block that no visit method of mine handles: I cannot serialize it"
 
-	^ self error: self class name , ' cannot serialize a ' , aDataBlock class name
+	^ self error: self class name asString , ' cannot serialize a ' , aDataBlock class name
 ]
