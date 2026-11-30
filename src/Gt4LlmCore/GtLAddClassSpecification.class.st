@@ -33,7 +33,8 @@ GtLAddClassSpecification >> asRefactoringIn: aNamespace [
 		addClass: newClassName asSymbol
 		superclass: superclassName asSymbol
 		subclasses: {}
-		category: self category asSymbol)
+		package: packageName trimBoth
+		tag: (self hasTag ifTrue: [ tagName trimBoth ]))
 		instanceVariableNames: self slotNameList;
 		yourself
 ]
