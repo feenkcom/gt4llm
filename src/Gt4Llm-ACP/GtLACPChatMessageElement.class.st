@@ -68,11 +68,7 @@ GtLACPChatMessageElement >> initialize [
 	self
 		hMatchParent;
 		vFitContent;
-		padding: (BlInsets
-				top: 10
-				bottom: 10
-				left: 10
-				right: 10);
+		padding: (BlInsets all: 5);
 		margin: (BlInsets
 				top: 5
 				bottom: 10

@@ -24,19 +24,24 @@ GtLACPStoredSession class >> sessionsView: aView items: aBlock [
 		items: aBlock;
 		column: 'Agent'
 			text: #agentName
-			width: 95;
+			width: 50;
 		column: 'Title' text: #title;
 		column: 'Project directory'
 			text: [ :each | 
 				each directory
-					ifNil: [ '(unknown)' ]
+					ifNil: [ '?' ]
 					ifNotNil: [ :aDirectory | aDirectory fullName ] ];
-		column: 'Session ID' text: #sessionId;
+		column: 'Session ID'
+			text: [ :each | 
+				each sessionId asRopedText
+					glamorousCodeFont;
+					glamorousCodeTinySize ];
 		column: 'Time'
 			text: [ :each | 
 				(each updatedAt ifNil: [ each createdAt ])
-					ifNil: [ '(unknown)' ]
-					ifNotNil: [ :aTime | aTime printToSeconds ] ];
+					ifNil: [ '?' ]
+					ifNotNil: [ :aTime | aTime printToMinute ] ]
+			width: 110;
 		actionUpdateButtonTooltip: 'Refresh session list'
 ]
 
@@ -111,6 +116,7 @@ GtLACPStoredSession >> gtLoadFor: anAction [
 		action: [ :anElement | 
 			| session |
 			session := self load.
+			GtLACPSessionRegistry current registerSession: session.
 			anElement phlow spawnObject: session ]
 ]
 
