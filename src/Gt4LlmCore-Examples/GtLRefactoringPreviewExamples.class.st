@@ -62,10 +62,40 @@ GtLRefactoringPreviewExamples >> namedRefactoringPreviewSerialization [
 									put: 'Add GtLRefactoringPreviewExamples>>#previewedMethod';
 								at: 'kind' put: 'added method';
 								at: 'target' put: 'GtLRefactoringPreviewExamples>>#previewedMethod';
-								at: 'newSource' put: 'previewedMethod ^ 42';
+								at: 'newSource'
+									put: 'previewedMethod
+	^ 42';
 								yourself};
 				yourself).
 	^ dataBlock
+]
+
+{ #category : #examples }
+GtLRefactoringPreviewExamples >> outdatedPreviewSignalsAnErrorWhenApplied [
+	"#apply, which the tools that refactor at once use, signals an error for an outdated preview instead of overwriting the changes made after the preview; applyRefactoring answers the error (GtLToolForApplyRefactoringExamples>>#applyOutdatedPreviewAfterSnippetChange)"
+
+	<gtExample>
+	| aPage aSnippet aNamespace aPreview anError |
+	aPage := LePage named: 'Outdated preview'.
+	LeDatabase new addPage: aPage.
+	aSnippet := LeTextSnippet string: 'Previewed text'.
+	aPage addSnippet: aSnippet.
+	aNamespace := GtRBNamespace new.
+	aNamespace changes
+		addChange: (LeSnippetChange new
+				snippet: aSnippet;
+				newSource: 'Rewritten text';
+				yourself).
+	aPreview := GtLRefactoringPreview namespace: aNamespace.
+	self assert: (aPreview snapshotAtPreview snippetAt: aSnippet) content notNil.
+	aSnippet string: 'Edited after the preview'.
+	anError := [ aPreview apply.
+		nil ] on: Error do: [ :each | each ].
+	self assert: anError notNil.
+	self assert: (anError messageText beginsWith: 'The preview is outdated: ').
+	self assert: aPreview isApplied not.
+	self assert: aSnippet text asString equals: 'Edited after the preview'.
+	^ aPreview
 ]
 
 { #category : #examples }
@@ -153,7 +183,10 @@ GtLRefactoringPreviewExamples >> refactoringPreview [
 	self
 		assert: preview changes first changeDescription
 		equals: 'Add GtLRefactoringPreviewExamples>>#previewedMethod'.
-	self assert: preview changes first newSource equals: 'previewedMethod ^ 42'.
+	self
+		assert: preview changes first newSource
+		equals: 'previewedMethod
+	^ 42'.
 	self assert: preview objectId equals: 'example-object-id'.
 	self assert: preview isApplied not.
 	^ preview

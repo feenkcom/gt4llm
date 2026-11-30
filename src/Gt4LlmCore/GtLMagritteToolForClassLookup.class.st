@@ -13,42 +13,20 @@ GtLMagritteToolForClassLookup >> classNameDescription [
 	^ MAStringDescription new
 		label: 'Class name';
 		accessor: #className;
+		comment: 'The name of the class or trait, without " class".';
 		beRequired
 ]
 
 { #category : #accessing }
 GtLMagritteToolForClassLookup >> description [
-	^ 'Get the details of a class as JSON.
+	^ 'Answers the definition of a class or trait: currentClassName, superclassName (null for a trait), isTrait, packageName, packageTagName (null without a tag), comment, instanceSlotNames and classSlotNames (the instance variables and class instance variables that the class defines itself, not inherited ones or ones of its traits), classVariableNames, and traitCompositionString, such as "TMyTrait + TOtherTrait", or "{}" without traits.
 
-Arguments:
-- className: string
+allInstanceMethodNames and allClassMethodNames are the selectors of each side: its own methods, extension methods from other packages and methods provided by its traits, but not inherited methods. For a method provided by a trait, getCodeOfMethods names the trait method that holds the source.
 
-Return values:
-- currentClassName: class name string
-- superclassName: superclass name string or nil
-- comment: class comment
-- packageName: package name
-- instanceSlotNames: array of instance slot names
-- classSlotNames: array of class slot names
-- allInstanceMethodNames: array of selectors
-- allClassMethodNames: array of selectors
+An unknown name answers an errorMessage.
 
 Example JSON arguments:
-{
-  "className": "Collection"
-}
-
-Example JSON response:
-{
-  "currentClassName": "Collection",
-  "superclassName": "SequenceableCollection",
-  "comment": "...",
-  "packageName": "Collections-Sequenceable",
-  "instanceSlotNames": ["array"],
-  "classSlotNames": [],
-  "allInstanceMethodNames": ["at:", "size"],
-  "allClassMethodNames": ["withAll:"]
-}'
+{"className": "Collection"}'
 ]
 
 { #category : #accessing }

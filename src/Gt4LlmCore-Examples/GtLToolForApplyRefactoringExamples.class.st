@@ -132,7 +132,8 @@ GtLToolForApplyRefactoringExamples >> applyAddMethod [
 			self assert: targetObject preview isApplied.
 			self
 				assert: (aLeafClass >> #appliedRefactoringMethod) sourceCode
-				equals: 'appliedRefactoringMethod ^ 42'.
+				equals: 'appliedRefactoringMethod
+	^ 42'.
 			call ]
 ]
 
@@ -174,42 +175,26 @@ GtLToolForApplyRefactoringExamples >> applyAddMethodWithoutChangesInResponse [
 
 { #category : #examples }
 GtLToolForApplyRefactoringExamples >> applyAfterClassRemoval [
-	"Applying fails when the class of a previewed method was removed in the meantime.
-	The result is then marked as failed and holds the frozen exception.
-	The preview counts as applied: applying it again is refused, and the refusal says to preview again to retry"
+	"The class of a previewed method was removed after the preview: the preview is outdated, so nothing is applied and it stays not applied. A preview that fails while applying is in #applyFailingPreviewResponse"
 
 	<gtExample>
-	| environment objectStorage objectId context call targetObject secondCall |
+	| environment className objectStorage objectId call |
 	environment := GtPharoDummyEnvironment withPackages: 1 classes: 1.
+	className := environment anyDummyClass className asString.
 	objectStorage := GtLObjectStorage new.
-	context := GtLToolExecutionContext new objectStorage: objectStorage.
 	[ objectId := self
-			previewTransformation: (self addMethodTransformationTo: environment anyDummyClass className asString)
+			previewTransformation: (self addMethodTransformationTo: className)
 			in: objectStorage ] ensure: [ self removeDummies: environment ].
 	call := GtRefactoryChangeManager
-			isolatedInstanceDuring: [ self
-					executeTool: GtLToolForApplyRefactoring new
-					withArguments: (self argumentsWithObjectId: objectId)
-					inContext: context ].
-	targetObject := self modelOf: call.
-	self assert: targetObject class equals: GtLRefactoringResult.
-	self assert: targetObject status equals: 'failed'.
-	self assert: targetObject hasFailed.
-	self assert: targetObject undoChange isNil.
-	self assert: targetObject codeChangeResults isEmpty.
-	self assert: targetObject errorMessage notEmpty.
-	self assert: (objectStorage objectAt: objectId) isApplied.
+			isolatedInstanceDuring: [ self applyPreviewWithId: objectId in: objectStorage ].
+	self
+		assertOutdated: (self modelOf: call)
+		withId: objectId
+		changesSincePreview: {className , ' (removed class)'}.
+	self assert: (objectStorage objectAt: objectId) isApplied not.
 	self
 		assert: (objectStorage objectAt: objectId) applicationStatus
-		equals: 'failed'.
-	secondCall := self
-			executeTool: GtLToolForApplyRefactoring new
-			withArguments: (self argumentsWithObjectId: objectId)
-			inContext: context.
-	self
-		assertProblem: (self modelOf: secondCall)
-		withErrorMessage: objectId , ' was already applied and failed (result ' , targetObject objectId
-				, '): the changes made before the error stay in the image. To retry, preview the refactoring again; the new preview starts from the code as it is now'.
+		equals: 'not applied'.
 	^ call
 ]
 
@@ -284,6 +269,294 @@ GtLToolForApplyRefactoringExamples >> applyNonRefactoringObject [
 		assertProblem: (self modelOf: call)
 		withErrorMessage: objectId , ' is not a refactoring preview'.
 	^ call
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterAnotherApply [
+	"Two previews of the same method, both computed before either is applied: the second holds the source of the method without the change of the first, so applying it would undo that change. It is refused and stays not applied; previewing it again keeps both changes"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage firstId secondId call json againId source |
+			aLeafClass
+				compile: 'outdatedProbe ^ self firstProbe + self secondProbe'
+				classified: #examples.
+			storage := GtLObjectStorage new.
+			firstId := self
+					previewRewriteFrom: '`@r firstProbe'
+					to: '`@r firstProbeRewritten'
+					inClass: aLeafClass
+					in: storage.
+			secondId := self
+					previewRewriteFrom: '`@r secondProbe'
+					to: '`@r secondProbeRewritten'
+					inClass: aLeafClass
+					in: storage.
+			self
+				assert: (self modelOf: (self applyPreviewWithId: firstId in: storage)) status
+				equals: 'applied'.
+			call := self applyPreviewWithId: secondId in: storage.
+			self
+				assertOutdated: (self modelOf: call)
+				withId: secondId
+				changesSincePreview: {aLeafClass name , '>>#outdatedProbe (modified method)'}.
+			json := self jsonOf: call.
+			self
+				assert: json keys asSet
+				equals: #('errorMessage' 'changesSincePreview' 'changesSincePreviewCount') asSet.
+			self assert: (storage objectAt: secondId) isApplied not.
+			source := (aLeafClass >> #outdatedProbe) sourceCode.
+			self assert: (source includesSubstring: 'firstProbeRewritten').
+			self assert: (source includesSubstring: 'secondProbeRewritten') not.
+			againId := self
+					previewRewriteFrom: '`@r secondProbe'
+					to: '`@r secondProbeRewritten'
+					inClass: aLeafClass
+					in: storage.
+			self
+				assert: (self modelOf: (self applyPreviewWithId: againId in: storage)) status
+				equals: 'applied'.
+			source := (aLeafClass >> #outdatedProbe) sourceCode.
+			self assert: (source includesSubstring: 'firstProbeRewritten').
+			self assert: (source includesSubstring: 'secondProbeRewritten').
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterClassChange [
+	"The class of a previewed method is a target too: the method was previewed against the definition of its class, such as its instance variables"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call |
+			storage := GtLObjectStorage new.
+			objectId := self previewAddMethodTo: aLeafClass in: storage.
+			aLeafClass addInstVarNamed: 'addedAfterPreview'.
+			call := self applyPreviewWithId: objectId in: storage.
+			self
+				assertOutdated: (self modelOf: call)
+				withId: objectId
+				changesSincePreview: {aLeafClass name , ' (changed class)'}.
+			self assert: (aLeafClass includesSelector: #appliedRefactoringMethod) not.
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterClassCommentChange [
+	"The comment of the class of a previewed method counts too, as the descriptions of the preview tools say: the preview is refused"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call |
+			storage := GtLObjectStorage new.
+			objectId := self previewAddMethodTo: aLeafClass in: storage.
+			aLeafClass comment: 'Changed after the preview'.
+			call := self applyPreviewWithId: objectId in: storage.
+			self
+				assertOutdated: (self modelOf: call)
+				withId: objectId
+				changesSincePreview: {aLeafClass name , ' (changed class comment)'}.
+			self assert: (aLeafClass includesSelector: #appliedRefactoringMethod) not.
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterMethodCompilation [
+	"A method compiled after the preview, as compileMethods does, is a change that the preview does not know: applying the AddMethod would replace it"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call |
+			storage := GtLObjectStorage new.
+			objectId := self previewAddMethodTo: aLeafClass in: storage.
+			aLeafClass compile: 'appliedRefactoringMethod ^ 7' classified: #examples.
+			call := self applyPreviewWithId: objectId in: storage.
+			self
+				assertOutdated: (self modelOf: call)
+				withId: objectId
+				changesSincePreview: {aLeafClass name
+							, '>>#appliedRefactoringMethod (added method)'}.
+			self
+				assert: (aLeafClass >> #appliedRefactoringMethod) sourceCode
+				equals: 'appliedRefactoringMethod ^ 7'.
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterSnippetChange [
+	"A Lepiter snippet that the preview changes, edited after the preview: applying the preview would replace the edit"
+
+	<gtExample>
+	| aPage aSnippet aNamespace storage preview call |
+	aPage := LePage named: 'Outdated preview'.
+	LeDatabase new addPage: aPage.
+	aSnippet := LeTextSnippet string: 'Previewed text'.
+	aPage addSnippet: aSnippet.
+	aNamespace := GtRBNamespace new.
+	aNamespace changes
+		addChange: (LeSnippetChange new
+				snippet: aSnippet;
+				newSource: 'Rewritten text';
+				yourself).
+	storage := GtLObjectStorage new.
+	preview := GtLRefactoringPreview namespace: aNamespace.
+	preview
+		objectId: (storage
+				addNewObject: preview
+				reason: (GtLStoredObjectStringReason text: 'Refactoring preview')).
+	aSnippet string: 'Edited after the preview'.
+	call := self applyPreviewWithId: preview objectId in: storage.
+	self
+		assertOutdated: (self modelOf: call)
+		withId: preview objectId
+		changesSincePreview: {'snippet ' , aSnippet uidString
+					, ' in page Outdated preview (modified snippet)'}.
+	self assert: aSnippet text asString equals: 'Edited after the preview'.
+	^ call
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewListsTheFirstChanges [
+	"An outdated preview of many methods lists the first 20 changes since the preview and counts all of them; its message names the first three"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call outdated |
+			1
+				to: 21
+				do: [ :i | 
+					aLeafClass
+						compile: 'probe' , i printString , ' ^ self probeToRewrite'
+						classified: #examples ].
+			storage := GtLObjectStorage new.
+			objectId := self
+					previewRewriteFrom: '`@r probeToRewrite'
+					to: '`@r rewrittenProbe'
+					inClass: aLeafClass
+					in: storage.
+			1
+				to: 21
+				do: [ :i | 
+					aLeafClass
+						compile: 'probe' , i printString , ' ^ self probeEditedAfterThePreview'
+						classified: #examples ].
+			call := self applyPreviewWithId: objectId in: storage.
+			outdated := self modelOf: call.
+			self assert: outdated class equals: GtLPreviewIsOutdatedDomainObject.
+			self assert: outdated changesSincePreviewCount equals: 21.
+			self assert: outdated changesSincePreview size equals: 20.
+			self
+				assert: (outdated changesSincePreview
+						allSatisfy: [ :each | each endsWith: ' (modified method)' ]).
+			self
+				assert: outdated errorMessage
+				equals: objectId
+						, ' is outdated: 21 methods, classes or snippets that it changes were changed after the preview ('
+						, (', ' join: (outdated changesSincePreview first: 3))
+						, ', ...). Applying it would overwrite these changes, so nothing was applied. Preview the refactoring again: the new preview starts from the code as it is now'.
+			self
+				assert: ((aLeafClass >> #probe1) sourceCode
+						includesSubstring: 'probeEditedAfterThePreview').
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyPreviewAfterChangeOfAnotherMethod [
+	"Only the targets of the preview are checked: a change of another method of the same class does not make the preview outdated, also when the method now matches the rewrite; it is left as it is"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call |
+			aLeafClass
+				compile: 'previewedProbe ^ self probeToRewrite'
+				classified: #examples.
+			aLeafClass compile: 'otherProbe ^ 1' classified: #examples.
+			storage := GtLObjectStorage new.
+			objectId := self
+					previewRewriteFrom: '`@r probeToRewrite'
+					to: '`@r rewrittenProbe'
+					inClass: aLeafClass
+					in: storage.
+			aLeafClass compile: 'otherProbe ^ self probeToRewrite' classified: #examples.
+			call := self applyPreviewWithId: objectId in: storage.
+			self assert: (self modelOf: call) status equals: 'applied'.
+			self
+				assert: ((aLeafClass >> #previewedProbe) sourceCode includesSubstring: 'rewrittenProbe').
+			self
+				assert: (aLeafClass >> #otherProbe) sourceCode
+				equals: 'otherProbe ^ self probeToRewrite'.
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyPreviewAfterRecompilingTheSameSource [
+	"The targets are compared by source: a method recompiled with the same source after the preview does not make it outdated"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call |
+			aLeafClass
+				compile: 'previewedProbe ^ self probeToRewrite'
+				classified: #examples.
+			storage := GtLObjectStorage new.
+			objectId := self
+					previewRewriteFrom: '`@r probeToRewrite'
+					to: '`@r rewrittenProbe'
+					inClass: aLeafClass
+					in: storage.
+			aLeafClass
+				compile: 'previewedProbe ^ self probeToRewrite'
+				classified: #examples.
+			call := self applyPreviewWithId: objectId in: storage.
+			self assert: (self modelOf: call) status equals: 'applied'.
+			self
+				assert: ((aLeafClass >> #previewedProbe) sourceCode includesSubstring: 'rewrittenProbe').
+			call ]
+]
+
+{ #category : #examples }
+GtLToolForApplyRefactoringExamples >> applyPreviewLeavesCodeAddedAfterThePreview [
+	"The limit of the check: a method added after the preview that the rewrite would also change is not one of its targets. The preview is applied, and the added method keeps the old code; previewing again covers it"
+
+	<gtExample>
+	^ self
+		withDummyHierarchyDo: [ :aRootClass :aLeafClass | 
+			| storage objectId call |
+			aLeafClass
+				compile: 'previewedProbe ^ self probeToRewrite'
+				classified: #examples.
+			storage := GtLObjectStorage new.
+			objectId := self
+					previewRewriteFrom: '`@r probeToRewrite'
+					to: '`@r rewrittenProbe'
+					inClass: aLeafClass
+					in: storage.
+			aLeafClass
+				compile: 'addedLaterProbe ^ self probeToRewrite'
+				classified: #examples.
+			call := self applyPreviewWithId: objectId in: storage.
+			self assert: (self modelOf: call) status equals: 'applied'.
+			self
+				assert: ((aLeafClass >> #previewedProbe) sourceCode includesSubstring: 'rewrittenProbe').
+			self
+				assert: (aLeafClass >> #addedLaterProbe) sourceCode
+				equals: 'addedLaterProbe ^ self probeToRewrite'.
+			call ]
+]
+
+{ #category : #helpers }
+GtLToolForApplyRefactoringExamples >> applyPreviewWithId: anObjectId in: anObjectStorage [
+	^ self
+		executeTool: GtLToolForApplyRefactoring new
+		withArguments: (self argumentsWithObjectId: anObjectId)
+		inContext: (GtLToolExecutionContext new objectStorage: anObjectStorage)
 ]
 
 { #category : #examples }
@@ -441,6 +714,21 @@ GtLToolForApplyRefactoringExamples >> argumentsWithObjectId: aString [
 		yourself
 ]
 
+{ #category : #helpers }
+GtLToolForApplyRefactoringExamples >> assertOutdated: aDomainObject withId: anObjectId changesSincePreview: anArray [
+	self assert: aDomainObject isGtLlmErrorDomainObject.
+	self assert: aDomainObject class equals: GtLPreviewIsOutdatedDomainObject.
+	self assert: aDomainObject previewObjectId equals: anObjectId.
+	self assert: aDomainObject changesSincePreview asArray equals: anArray.
+	self assert: aDomainObject changesSincePreviewCount equals: anArray size.
+	self
+		assert: aDomainObject errorMessage
+		equals: anObjectId
+				, ' is outdated: a method, class or snippet that it changes was changed after the preview ('
+				, anArray first
+				, '). Applying it would overwrite this change, so nothing was applied. Preview the refactoring again: the new preview starts from the code as it is now'
+]
+
 { #category : #support }
 GtLToolForApplyRefactoringExamples >> executeTool: aTool withArguments: aDictionary inContext: aContext [
 	"Applying changes the image: keep the changes out of the global undo/redo history"
@@ -457,6 +745,22 @@ GtLToolForApplyRefactoringExamples >> previewAddMethodTo: aClass in: anObjectSto
 	^ self
 		previewTransformation: (self addMethodTransformationTo: aClass name asString)
 		in: anObjectStorage
+]
+
+{ #category : #helpers }
+GtLToolForApplyRefactoringExamples >> previewRewriteFrom: aFromString to: aToString inClass: aClass in: anObjectStorage [
+	| call |
+	call := self
+			executeTool: GtLToolForPreviewRewrite new
+			withArguments: (Dictionary new
+					at: 'from' put: aFromString;
+					at: 'to' put: aToString;
+					at: 'isMethodPattern' put: false;
+					at: 'className' put: aClass name asString;
+					at: 'packageName' put: '';
+					yourself)
+			inContext: (GtLToolExecutionContext new objectStorage: anObjectStorage).
+	^ (self modelOf: call) objectId
 ]
 
 { #category : #helpers }

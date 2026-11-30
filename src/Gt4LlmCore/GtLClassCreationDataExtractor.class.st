@@ -65,13 +65,16 @@ GtLClassCreationDataExtractor >> extractAllIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractComment [
-	"Extract the comment from the request."
+	"Extract the comment from the request, with the line endings that the image stores, CR"
+
 	| commentValue commentString |
-	
 	commentValue := request comment.
-	commentString := commentValue ifNil: [ nil ] ifNotNil: [ commentValue asString trimBoth ].
-	(commentString notNil and: [ commentString isEmpty ]) ifTrue: [ commentString := nil ].
-	
+	commentString := commentValue
+			ifNil: [ nil ]
+			ifNotNil: [ commentValue asString trimBoth withInternalLineEndings ].
+	(commentString notNil and: [ commentString isEmpty ])
+		ifTrue: [ commentString := nil ].
+
 	comment := commentString
 ]
 

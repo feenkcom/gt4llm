@@ -221,6 +221,50 @@ GtLExampleReferenceExamples >> runExample: anExampleReferenceString [
 		withArguments: {'exampleReference' -> anExampleReferenceString} asDictionary
 ]
 
+{ #category : #examples }
+GtLExampleReferenceExamples >> runExampleOfAbstractClassNamesASubclassThatRunsIt [
+	"An abstract class does not run its examples, as GT runs the examples of a package: the refusal names the same example in a concrete subclass, which runs it"
+
+	<gtExample>
+	| call |
+	call := self runExample: 'GtLExampleReferenceAbstractFixture>>#hookedExample'.
+	self
+		assert: (self jsonOf: call)
+		equals: (Dictionary new
+				at: 'errorMessage'
+					put: 'GtLExampleReferenceAbstractFixture>>#hookedExample is an example of an abstract class: it runs in the concrete subclasses, such as GtLExampleReferenceFirstFixture>>#hookedExample';
+				at: 'exampleReference'
+					put: 'GtLExampleReferenceAbstractFixture>>#hookedExample';
+				yourself).
+	self
+		assert: ((self
+				jsonWithoutResultOf: (self runExample: 'GtLExampleReferenceFirstFixture>>#hookedExample'))
+				at: 'exampleStatus')
+		equals: 'success'.
+	^ call
+]
+
+{ #category : #examples }
+GtLExampleReferenceExamples >> runExampleOfAbstractClassThatNoSubclassHas [
+	"Without a concrete subclass that runs the example, the refusal says so. The abstract class gets this example from a trait: the definingMethodReference names the trait method"
+
+	<gtExample>
+	| call |
+	call := self
+			runExample: 'GtLExampleReferenceUsersCAbstractFixture>>#usedExample'.
+	self
+		assert: (self jsonOf: call)
+		equals: (Dictionary new
+				at: 'errorMessage'
+					put: 'GtLExampleReferenceUsersCAbstractFixture>>#usedExample is an example of an abstract class: it runs in the concrete subclasses, and no concrete subclass of GtLExampleReferenceUsersCAbstractFixture has this example';
+				at: 'exampleReference'
+					put: 'GtLExampleReferenceUsersCAbstractFixture>>#usedExample';
+				at: 'definingMethodReference'
+					put: 'TGtLExampleReferenceUsersTraitFixture>>#usedExample';
+				yourself).
+	^ call
+]
+
 { #category : #'examples - tools' }
 GtLExampleReferenceExamples >> runExampleOfTraitClassSide [
 	<gtExample>
@@ -380,6 +424,45 @@ GtLExampleReferenceExamples >> runExamplesOfAClassListedTwice [
 	self
 		assert: examples asArray sorted
 		equals: #('GtLExampleReferenceFirstFixture class>>#classSideExample' 'GtLExampleReferenceFirstFixture class>>#inheritedClassSideExample' 'GtLExampleReferenceFirstFixture>>#hookedExample' 'GtLExampleReferenceFirstFixture>>#localExample').
+	^ call
+]
+
+{ #category : #examples }
+GtLExampleReferenceExamples >> runExamplesOfAbstractClassNamedDirectly [
+	"An abstract class in classNames is not run: each of its examples is an error with the words of exampleMethodRun. Its concrete subclass runs the same examples, inherited, with its own ones"
+
+	<gtExample>
+	| call json abstractDetails subclassDetails |
+	call := self
+			executeTool: GtLToolForExampleClassesRun new
+			withArguments: {'classNames'
+						-> {'GtLExampleReferenceAbstractFixture'.
+								'GtLExampleReferenceFirstFixture'}} asDictionary.
+	json := self jsonOf: call.
+	abstractDetails := (json at: 'details')
+			select: [ :each | (each at: 'exampleReference') beginsWith: 'GtLExampleReferenceAbstractFixture' ].
+	subclassDetails := (json at: 'details')
+			select: [ :each | (each at: 'exampleReference') beginsWith: 'GtLExampleReferenceFirstFixture' ].
+	self
+		assert: (abstractDetails collect: [ :each | each at: 'exampleReference' ]) asArray
+				sorted
+		equals: #('GtLExampleReferenceAbstractFixture class>>#inheritedClassSideExample' 'GtLExampleReferenceAbstractFixture>>#hookedExample').
+	abstractDetails
+		do: [ :each | 
+			self
+				assert: each keys asSet
+				equals: #('exampleReference' 'status' 'errorDetails') asSet.
+			self assert: (each at: 'status') equals: 'error'.
+			self
+				assert: ((each at: 'errorDetails') at: 'errorMessage')
+				equals: ((self jsonOf: (self runExample: (each at: 'exampleReference')))
+						at: 'errorMessage') ].
+	self
+		assert: (subclassDetails collect: [ :each | each at: 'exampleReference' ]) asArray
+				sorted
+		equals: #('GtLExampleReferenceFirstFixture class>>#classSideExample' 'GtLExampleReferenceFirstFixture class>>#inheritedClassSideExample' 'GtLExampleReferenceFirstFixture>>#hookedExample' 'GtLExampleReferenceFirstFixture>>#localExample').
+	self
+		assert: (subclassDetails allSatisfy: [ :each | (each at: 'status') = 'success' ]).
 	^ call
 ]
 
@@ -548,23 +631,6 @@ GtLExampleReferenceExamples >> runInheritedExample [
 					put: 'GtLExampleReferenceAbstractFixture>>#hookedExample';
 				at: 'exampleStatus' put: 'success';
 				yourself).
-	^ call
-]
-
-{ #category : #'examples - tools' }
-GtLExampleReferenceExamples >> runInheritedExampleInTheAbstractClass [
-	"Asked in the class that defines it, the example runs there, with that class's hook"
-
-	<gtExample>
-	| call json |
-	call := self runExample: 'GtLExampleReferenceAbstractFixture>>#hookedExample'.
-	json := self jsonWithoutResultOf: call.
-	self
-		assert: (json at: 'exampleReference')
-		equals: 'GtLExampleReferenceAbstractFixture>>#hookedExample'.
-	self assert: (json includesKey: 'definingMethodReference') not.
-	self assert: (json at: 'exampleStatus') equals: 'success'.
-	self assert: call result targetObject exampleWithResult returnValue equals: 0.
 	^ call
 ]
 

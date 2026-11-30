@@ -1,5 +1,5 @@
 "
-I model a stored Claude Code session using a lazy UTF-8 byte snapshot. Browsing scans ASCII field markers in bytes and decodes only candidate metadata lines. Derived title, directory and timestamp are cached. rawData decodes the full snapshot only on explicit demand; full records and diagnostics remain lazy. The list therefore neither decodes the complete transcript nor parses conversation records. Both paths use the same immutable byte snapshot until read invalidates the snapshot and all derived caches. Optional custom-title sidecar evidence is loaded lazily.
+I stream Claude Code transcript lines to discover session titles, directories and timestamps. Browsing caches metadata and decodes candidate lines individually. Raw transcript bytes, full records and diagnostics are loaded on demand. If a raw byte snapshot already exists, I stream metadata from that snapshot until read invalidates it. Optional custom-title sidecar evidence is loaded lazily.
 "
 Class {
 	#name : #GtLACPClaudeCodeStoredSession,
@@ -174,6 +174,36 @@ GtLACPClaudeCodeStoredSession >> issues [
 	^ result
 ]
 
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> metadataLinesDo: aBlock [
+	"The null encoder preserves the bytes so each candidate line can validate UTF-8 independently."
+
+	| readLines |
+	readLines := [ :stream | (ZnFastLineReader on: stream) linesDo: aBlock ].
+	self hasRawBytes
+		ifTrue: [ ^ readLines
+				value: (ZnCharacterReadStream on: self rawBytes readStream encoding: #null) ].
+	file ifNil: [ ^ self ].
+	[ file readStreamEncoded: #null do: readLines ]
+		on: Error
+		do: [ :error | parseIssues add: (self newIssueAt: nil description: error messageText) ]
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> metadataRecordFromLine: line atLine: lineNumber [
+	^ [ | text data |
+	text := line isAsciiString
+			ifTrue: [ line ]
+			ifFalse: [ line asByteArray utf8Decoded ].
+	data := STONJSON fromString: text.
+	(data isKindOf: Dictionary)
+		ifTrue: [ (self recordFrom: data)
+				file: file;
+				lineNumber: lineNumber;
+				session: self;
+				yourself ] ] on: Error do: [ :error | nil ]
+]
+
 { #category : #accessing }
 GtLACPClaudeCodeStoredSession >> metadataRecords [
 	^ metadataRecords ifNil: [ metadataRecords := self parseMetadataRecords ]
@@ -186,36 +216,27 @@ GtLACPClaudeCodeStoredSession >> newClient [
 
 { #category : #private }
 GtLACPClaudeCodeStoredSession >> parseMetadataRecords [
-	"Scan UTF-8 bytes using ASCII field markers. Decode only candidate metadata lines.
-	The temporary ByteString is a byte container, not decoded user text."
-
-	| result lineNumber foundDirectory |
-	result := OrderedCollection new.
+	| records titleMarkers directoryFound lineNumber |
+	records := OrderedCollection new.
+	titleMarkers := GtLACPClaudeCodeTranscriptRecord titleFields
+			collect: [ :field | '"' , field , '"' ].
+	directoryFound := false.
 	lineNumber := 0.
-	foundDirectory := false.
-	self rawBytes asString
-		linesDo: [ :line | 
-			| needsDirectory hasTitle |
+	self
+		metadataLinesDo: [ :line | 
+			| directoryCandidate |
 			lineNumber := lineNumber + 1.
-			needsDirectory := foundDirectory not and: [ line includesSubstring: '"cwd"' ].
-			hasTitle := #('"customTitle"' '"aiTitle"' '"summary"' '"slug"')
-					anySatisfy: [ :marker | line includesSubstring: marker ].
-			(needsDirectory or: [ hasTitle ])
-				ifTrue: [ [ | data record |
-					data := STONJSON fromString: line asByteArray utf8Decoded.
-					(data isKindOf: Dictionary)
-						ifTrue: [ record := GtLACPClaudeCodeTranscriptRecord from: data.
-							record
-								file: file;
-								lineNumber: lineNumber;
-								session: self.
-							(record isTitleRecord or: [ needsDirectory and: [ record hasDirectory ] ])
-								ifTrue: [ result add: record ].
-							(record hasDirectory and: [ record belongsToSession ])
-								ifTrue: [ foundDirectory := true ] ] ]
-						on: Error
-						do: [  "Detailed diagnostics are derived by the full parser on demand.":error |  ] ] ].
-	^ result
+			directoryCandidate := directoryFound not
+					and: [ line includesSubstring: '"cwd"' ].
+			(directoryCandidate
+				or: [ titleMarkers anySatisfy: [ :marker | line includesSubstring: marker ] ])
+				ifTrue: [ (self metadataRecordFromLine: line atLine: lineNumber)
+						ifNotNil: [ :record | 
+							(record isTitleRecord or: [ directoryCandidate and: [ record hasDirectory ] ])
+								ifTrue: [ records add: record ].
+							directoryFound := directoryFound
+									or: [ record hasDirectory and: [ record belongsToSession ] ] ] ] ].
+	^ records
 ]
 
 { #category : #private }

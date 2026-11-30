@@ -17,13 +17,15 @@ GtLToolForExampleClassesRun >> classNamesDescription [
 
 { #category : #'llm-generated' }
 GtLToolForExampleClassesRun >> description [
-	^ 'Execute the gtExample methods of one or more classes and report the aggregated results. classNames is mandatory: an array of class names, one per string, without " class". The examples of a class include its class-side examples, the ones it inherits and the ones provided by a trait. A trait in classNames is not run, as its examples run in the classes that use it: each of its examples has the status error and, in errorDetails, the errorMessage that exampleMethodRun answers.
+	^ 'Execute the gtExample methods of one or more classes and report the aggregated results. classNames is mandatory: an array of class names, one per string, without " class". The examples of a class include its instance-side and class-side examples, the ones it inherits and the ones provided by a trait; they run on an instance of that class (on the class itself for a class-side example), so its overrides of the methods they use apply.
+
+Like GT runs the examples of a package, a trait or an abstract class (one whose class-side isAbstract answers true) in classNames is not run: the examples of a trait run in the classes that use it, and the examples of an abstract class, its own and the inherited ones, in its concrete subclasses, so name those instead. Each example that is not run has the status error, no objectId and, in errorDetails, no errorClass and the errorMessage that exampleMethodRun answers: it names the same example in one class that runs it, the first by name, while others may run it too, or says that none has the example. It counts in total and errors.
 
 It returns the counts total, successes, failures, errors and skips, the notFound class names, and details, with one entry per example:
-- exampleReference: the example reference, in the form exampleMethodRun reads, of the class that ran the example, or of the trait for an example of a trait.
+- exampleReference: the example reference, in the form exampleMethodRun reads, of the class that ran the example, or of the trait or abstract class for an example that is not run.
 - definingMethodReference: when that class inherits the example method or the method is provided by a trait, the method that holds its source, to read with getCodeOfMethods; absent otherwise.
 - status: success, failure, error or skipped.
-- objectId: the id of the result, when the example ran; null for a skipped example, absent for an example of a trait.
+- objectId: the id of the result, when the example ran; null for a skipped example, absent for an example that is not run.
 - errorDetails, for a failure or an error: errorMessage and, when the example ran, errorClass.
 
 Example JSON arguments:
@@ -102,9 +104,9 @@ GtLToolForExampleClassesRun >> privatePerformToolCall: aToolCall inContext: anEx
 	details := OrderedCollection new.
 	examples
 		keysAndValuesDo: [ :aReference :example | 
-			(GtLExampleReference isExampleOfTrait: example)
-				ifTrue: [ details add: (GtLExampleOfTraitStatus example: example) ]
-				ifFalse: [ [ | detail exampleWithResult objectId |
+			(GtLExampleReference refusalOf: example)
+				ifNotNil: [ :aRefusal | details add: (GtLExampleRefusalStatus example: example refusal: aRefusal) ]
+				ifNil: [ [ | detail exampleWithResult objectId |
 					exampleWithResult := example asExampleWithResult.
 					exampleWithResult hasNoTestPragma
 						ifFalse: [ exampleWithResult run.

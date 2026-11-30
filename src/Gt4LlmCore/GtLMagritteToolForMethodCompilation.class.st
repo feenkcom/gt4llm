@@ -7,6 +7,13 @@ Class {
 	#category : #'Gt4LlmCore-Tools'
 }
 
+{ #category : #formatting }
+GtLMagritteToolForMethodCompilation class >> formatSourceCode: aString [
+	"Format with the code formatter and with the line endings that the image stores, CR, also in comments and strings: Monticello and Tonel store every source withInternalLineEndings, so the method compiled is the one that a commit and a reload give"
+
+	^ (RBParser parseMethod: aString withInternalLineEndings) formattedCode
+]
+
 { #category : #private }
 GtLMagritteToolForMethodCompilation >> compileMethodFromRequest: request [
 	<gsCode: ' | className targetClass behavior source protocol selector reference oldMethod newMethod classDescription |
@@ -100,6 +107,8 @@ GtLMagritteToolForMethodCompilation >> compileMethodFromRequest: request [
 GtLMagritteToolForMethodCompilation >> description [
 	^ 'Compiles the provided method source code in the specified class or metaclass and reports the result.
 
+Before compiling, the source is formatted with the code formatter: outside comments and strings, the indentation, spaces and line breaks can change; inside them every character is kept except the line endings. All line endings become CR, as the image stores them: a string literal with a line break contains CR at runtime. The response does not include the source: getCodeOfMethods answers the stored one.
+
 A method provided by a trait is defined in the trait: compile it in the trait to change it for every class that uses the trait. Compiling it in a class that uses the trait adds an overriding method to that class only.
 
 Arguments:
@@ -135,7 +144,7 @@ Example JSON response:
 
 { #category : #private }
 GtLMagritteToolForMethodCompilation >> formatSourceCode: aString [
-	^ (RBParser parseMethod: aString) formattedCode
+	^ self class formatSourceCode: aString
 ]
 
 { #category : #magritte }

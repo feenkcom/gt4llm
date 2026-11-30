@@ -62,6 +62,16 @@ GtLExampleReference class >> fromExample: aGtExample [
 ]
 
 { #category : #testing }
+GtLExampleReference class >> isExampleOfAbstractClass: aGtExample [
+	"An example collected from an abstract class itself, which runs only in its concrete subclasses, as GT runs the examples of a package. GemStone classes do not answer isAbstract"
+
+	<gsCode: '	^ false'>
+	| aClass |
+	aClass := (self receiverClassOf: aGtExample) instanceSide.
+	^ aClass isTrait not and: [ aClass isAbstract ]
+]
+
+{ #category : #testing }
 GtLExampleReference class >> isExampleOfTrait: aGtExample [
 	"An example collected from a trait itself, which runs only in a class that uses the trait. GemStone has no traits"
 
@@ -78,6 +88,17 @@ GtLExampleReference class >> receiverClassOf: aGtExample [
 		ifTrue: [ aGtExample receiverClass ]
 		ifFalse: [ aGtExample methodClass ]'>
 	^ aGtExample receiverClass
+]
+
+{ #category : #accessing }
+GtLExampleReference class >> refusalOf: aGtExample [
+	"The error that the example answers instead of running, or nil when it runs: an example of a trait runs in the classes that use the trait, an example of an abstract class in its concrete subclasses"
+
+	(self isExampleOfTrait: aGtExample)
+		ifTrue: [ ^ GtLExampleOfTraitDomainObject example: aGtExample ].
+	(self isExampleOfAbstractClass: aGtExample)
+		ifTrue: [ ^ GtLExampleOfAbstractClassDomainObject example: aGtExample ].
+	^ nil
 ]
 
 { #category : #converting }
@@ -100,7 +121,7 @@ GtLExampleReference >> definingMethodReferenceOf: aCompiledMethod [
 
 { #category : #enumerating }
 GtLExampleReference >> exampleIfPresent: aPresentBlock ifMissing: anErrorBlock [
-	"Resolved as GT collects the examples of my class: an inherited example method is an example of my class also when my class overrides its selector without the pragma. The example is built with my class as receiver. An example of a trait runs only in a class that uses the trait"
+	"Resolved as GT collects the examples of my class: an inherited example method is an example of my class also when my class overrides its selector without the pragma. The example is built with my class as receiver. An example of a trait runs only in a class that uses the trait, and an example of an abstract class only in its concrete subclasses"
 
 	^ self
 		behaviorIfPresent: [ :aBehavior | 
@@ -109,9 +130,9 @@ GtLExampleReference >> exampleIfPresent: aPresentBlock ifMissing: anErrorBlock [
 				gtExamplesAllContained)
 				detect: [ :each | (self class fromExample: each) = self ]
 				ifFound: [ :anExample | 
-					(self class isExampleOfTrait: anExample)
-						ifTrue: [ anErrorBlock value: (GtLExampleOfTraitDomainObject example: anExample) ]
-						ifFalse: [ aPresentBlock value: anExample ] ]
+					(self class refusalOf: anExample)
+						ifNil: [ aPresentBlock value: anExample ]
+						ifNotNil: [ :aRefusal | anErrorBlock value: aRefusal ] ]
 				ifNone: [ (aBehavior lookupSelector: self methodName asSymbol)
 						ifNil: [ anErrorBlock
 								value: (GtLMissingDomainObject new objectName: self signatureString) ]

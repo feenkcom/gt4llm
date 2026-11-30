@@ -38,36 +38,40 @@ GtLClassDescriptionExamples >> classDescriptionSerialization [
 	<return: #GtLPrimitiveMessageDataBlock>
 	| description compositeView dataBlock expectedJson |
 	description := GtLClassDescription new
-		currentClassName: 'SampleClass';
-		superclassName: 'Object';
-		comment: 'Sample';
-		packageName: 'Samples';
-		packageTagName: 'SampleTag';
-		instanceSlotNames: #('a' 'b');
-		classSlotNames: #('c');
-		allInstanceMethodNames: #('foo' 'bar:');
-		allClassMethodNames: #('baz');
-		yourself.
+			currentClassName: 'SampleClass';
+			superclassName: 'Object';
+			comment: 'Sample';
+			packageName: 'Samples';
+			packageTagName: 'SampleTag';
+			instanceSlotNames: #('a' 'b');
+			classSlotNames: #('c');
+			classVariableNames: #('Shared');
+			traitCompositionString: 'TSample';
+			isTrait: false;
+			allInstanceMethodNames: #('foo' 'bar:');
+			allClassMethodNames: #('baz');
+			yourself.
 
 	compositeView := description llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
-	expectedJson := {
-		'currentClassName' -> 'SampleClass'.
-		'superclassName' -> 'Object'.
-		'comment' -> 'Sample'.
-		'packageName' -> 'Samples'.
-		'packageTagName' -> 'SampleTag'.
-		'instanceSlotNames' -> (NeoJSONArray withAll: #('a' 'b')).
-		'classSlotNames' -> (NeoJSONArray withAll: #('c')).
-		'allInstanceMethodNames' -> (NeoJSONArray withAll: #('foo' 'bar:')).
-		'allClassMethodNames' -> (NeoJSONArray withAll: #('baz'))
-	} asDictionary.
+
+	expectedJson := {'currentClassName' -> 'SampleClass'.
+			'superclassName' -> 'Object'.
+			'comment' -> 'Sample'.
+			'packageName' -> 'Samples'.
+			'packageTagName' -> 'SampleTag'.
+			'instanceSlotNames' -> (NeoJSONArray withAll: #('a' 'b')).
+			'classSlotNames' -> (NeoJSONArray withAll: #('c')).
+			'classVariableNames' -> (NeoJSONArray withAll: #('Shared')).
+			'traitCompositionString' -> 'TSample'.
+			'isTrait' -> false.
+			'allInstanceMethodNames' -> (NeoJSONArray withAll: #('foo' 'bar:')).
+			'allClassMethodNames' -> (NeoJSONArray withAll: #('baz'))} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 
@@ -80,9 +84,14 @@ GtLClassDescriptionExamples >> fromClassDescription [
 	self assert: description currentClassName equals: aClass name.
 	self assert: description superclassName equals: aClass superclass name.
 	self assert: description packageName equals: aClass package name.
-	self assert: description instanceSlotNames equals: aClass slotNames.
-	self assert: description classSlotNames equals: aClass class slotNames.
-	self assert: (description allInstanceMethodNames includes: #currentClassNameDescription).
+	self
+		assert: description instanceSlotNames
+		equals: (aClass localSlots collect: [ :each | each name ]) asArray.
+	self
+		assert: description classSlotNames
+		equals: (aClass class localSlots collect: [ :each | each name ]) asArray.
+	self
+		assert: (description allInstanceMethodNames includes: #currentClassNameDescription).
 	self assert: (description allClassMethodNames includes: #fromClass:).
 	^ description
 ]
