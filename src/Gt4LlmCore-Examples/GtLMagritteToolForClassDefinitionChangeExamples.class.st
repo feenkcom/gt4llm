@@ -153,6 +153,52 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassVariablesWithParti
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesTrimsTheNames [
+	"Like the other names, the variable names are trimmed"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTrimmed.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+		Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''instanceVariables'' -> #('' alpha '' ''beta  '')} asDictionary} asDictionary.
+		targetClass := GsSession currentSession objectNamed: className.
+		self assert: (targetClass instVarNames collect: #asString) equals: #(''alpha'' ''beta'') ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTrimmed.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+	targetClass := ((Object << className)
+			slots: {};
+			package: 'Gt4LlmCoreNewPackage') install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'instanceVariables' -> #(' alpha ' 'beta  ')} asDictionary} asDictionary.
+	self
+		assert: (targetClass instanceVariables collect: #name)
+		equals: #(#alpha #beta) ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesWithPartialArguments [
 	<gsCode: '	<gtExample>
 	| className call |
@@ -381,6 +427,100 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeSuperclassWithPartialAr
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionToEmptyString [
+	"An empty trait composition removes all the traits, like {}. GemStone has no traits, so it only accepts the empty composition"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesNoTraits.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #(''first'')
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''traitCompositionString'' -> ''''} asDictionary} asDictionary.
+		self assert: (call result targetObject isKindOf: GtLClassModificationResult).
+		self assert: ((GsSession currentSession objectNamed: className) instVarNames collect: #asString) equals: #(''first'') ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className traitName call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesNoTraits.
+	traitName := #TGtLMagritteToolForClassSignatureChangeExamplesTrait.
+	self removeClassNamedIfPresent: className.
+	self removeClassNamedIfPresent: traitName.
+	[ | trait targetClass |
+	trait := (Trait << traitName)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	targetClass := ((Object << className)
+			traits: trait;
+			slots: {#first};
+			package: 'Gt4LlmCoreNewPackage') install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'traitCompositionString' -> ''} asDictionary} asDictionary.
+	self assert: targetClass traitComposition isEmpty.
+	self assert: call result targetObject traitCompositionString equals: '{}'.
+	self assert: (targetClass instanceVariables collect: #name) equals: #(#first) ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			self removeClassNamedIfPresent: traitName ].
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitWithSuperclassOrClassVariables [
+	"A trait has no superclass and no class variables. GemStone has no traits, so it refuses a trait as target"
+
+	<gsCode: '	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {''classChangeRequest'' -> {''targetClassName'' -> ''Trait''} asDictionary} asDictionary.
+	self
+		assert: call result targetObject errorMessage
+		equals: ''GemStone does not support Trait modification''.
+	^ call'>
+	<gtExample>
+	| traitName superclassCall classVariablesCall |
+	traitName := #TGtLMagritteToolForClassSignatureChangeExamplesTrait.
+	self removeClassNamedIfPresent: traitName.
+	[ | trait |
+	trait := (Trait << traitName)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	superclassCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> traitName.
+								'superclassName' -> 'Object'} asDictionary} asDictionary.
+	classVariablesCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> traitName.
+								'classVariables' -> #('Cache')} asDictionary} asDictionary.
+	self
+		assert: superclassCall result targetObject errorMessage
+		equals: traitName , ' is a trait: it has no superclass'.
+	self
+		assert: classVariablesCall result targetObject errorMessage
+		equals: traitName , ' is a trait: it has no class variables'.
+	self assert: trait classVariables isEmpty ]
+		ensure: [ self removeClassNamedIfPresent: traitName ].
+	^ classVariablesCall
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeUnknownClass [
 	<gsCode: '	<gtExample>
 	| call className |
@@ -427,6 +567,122 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeUnknownClass [
 		withObjectName: className asString
 		errorMessage: className asString, ' is not found'.
 		
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeVariablesToEmptyLists [
+	"A given empty list removes all the variables of its kind"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesEmptied.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass targetObject |
+		Object subclass: className
+			instVarNames: #(''first'' ''second'')
+			classVars: #(''SharedValue'')
+			classInstVars: #(''classSide'')
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''instanceVariables'' -> #().
+									''classInstanceVariables'' -> #().
+									''classVariables'' -> #()} asDictionary} asDictionary.
+		targetObject := call result targetObject.
+		targetClass := GsSession currentSession objectNamed: className.
+		self assert: targetClass instVarNames isEmpty.
+		self assert: targetClass class instVarNames isEmpty.
+		self assert: targetClass classVarNames isEmpty.
+		self assert: targetObject instanceSlotNames isEmpty.
+		self assert: targetObject classSlotNames isEmpty.
+		self assert: targetObject classVariableNames isEmpty ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesEmptied.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass targetObject |
+	targetClass := ((Object << className)
+			slots: {#first.
+					#second};
+			classSlots: {#classSide};
+			sharedVariables: {#SharedValue};
+			package: 'Gt4LlmCoreNewPackage') install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'instanceVariables' -> #().
+								'classInstanceVariables' -> #().
+								'classVariables' -> #()} asDictionary} asDictionary.
+	targetObject := call result targetObject.
+	self assert: targetClass instanceVariables isEmpty.
+	self assert: targetClass class instanceVariables isEmpty.
+	self assert: targetClass classVariables isEmpty.
+	self assert: targetObject instanceSlotNames isEmpty.
+	self assert: targetObject classSlotNames isEmpty.
+	self assert: targetObject classVariableNames isEmpty ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeWithATraitAsSuperclass [
+	"The superclass must be a class: not a trait or another global"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTraitSuper.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''superclassName'' -> ''AllUsers''} asDictionary} asDictionary.
+		self
+			assert: call result targetObject errorMessage
+			equals: ''Superclass must be a class; Traits are not supported in GemStone'' ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className traitName call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTraitSuper.
+	traitName := #TGtLMagritteToolForClassSignatureChangeExamplesTrait.
+	self removeClassNamedIfPresent: className.
+	self removeClassNamedIfPresent: traitName.
+	[ | targetClass |
+	(Trait << traitName)
+		package: 'Gt4LlmCoreNewPackage';
+		install.
+	targetClass := ((Object << className)
+			slots: {};
+			package: 'Gt4LlmCoreNewPackage') install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'superclassName' -> traitName} asDictionary} asDictionary.
+	self
+		assert: call result targetObject errorMessage
+		equals: traitName , ' is not a class'.
+	self assert: targetClass superclass equals: Object ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			self removeClassNamedIfPresent: traitName ].
 	^ call
 ]
 
@@ -529,6 +785,62 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithNilTargetClassName 
 		withPath: #('classChangeRequest' 'targetClassName')
 		errorMessage: '@[classChangeRequest/targetClassName] string expected'.
 		
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeWithOnlyTargetClassNameKeepsTheDefinition [
+	"An omitted field keeps its current value"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesKept.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+		Object subclass: className
+			instVarNames: #(''first'' ''second'')
+			classVars: #(''SharedValue'')
+			classInstVars: #(''classSide'')
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest'' -> {''targetClassName'' -> className} asDictionary} asDictionary.
+		targetClass := GsSession currentSession objectNamed: className.
+		self assert: (call result targetObject isKindOf: GtLClassModificationResult).
+		self assert: (targetClass instVarNames collect: #asString) equals: #(''first'' ''second'').
+		self assert: (targetClass class instVarNames collect: #asString) equals: #(''classSide'').
+		self assert: (targetClass classVarNames collect: #asString) equals: #(''SharedValue'') ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesKept.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+	targetClass := ((Object << className)
+			slots: {#first.
+					#second};
+			classSlots: {#classSide};
+			sharedVariables: {#SharedValue};
+			package: 'Gt4LlmCoreNewPackage') install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest' -> {'targetClassName' -> className} asDictionary}
+					asDictionary.
+	self assert: (call result targetObject isKindOf: GtLClassModificationResult).
+	self
+		assert: (targetClass instanceVariables collect: #name)
+		equals: #(#first #second).
+	self
+		assert: (targetClass class instanceVariables collect: #name)
+		equals: #(#classSide).
+	self
+		assert: (targetClass classVariables collect: #name)
+		equals: #(#SharedValue) ]
+		ensure: [ self removeClassNamedIfPresent: className ].
 	^ call
 ]
 

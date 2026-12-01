@@ -16,7 +16,7 @@ Class {
 
 { #category : #accessing }
 GtLClassChangeRequest >> classInstanceVariables [
-	^ classInstanceVariables ifNil: [ #() ]
+	^ classInstanceVariables
 ]
 
 { #category : #accessing }
@@ -28,15 +28,15 @@ GtLClassChangeRequest >> classInstanceVariables: aStringOrCollection [
 GtLClassChangeRequest >> classInstanceVariablesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'Instance variables';
+		label: 'Class instance variables';
 		accessor: #classInstanceVariables;
-		classes: { String };
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
 GtLClassChangeRequest >> classVariables [
-	^ classVariables ifNil: [ #() ]
+	^ classVariables
 ]
 
 { #category : #accessing }
@@ -56,7 +56,7 @@ GtLClassChangeRequest >> classVariablesDescription [
 
 { #category : #accessing }
 GtLClassChangeRequest >> instanceVariables [
-	^ instanceVariables ifNil: [ #() ]
+	^ instanceVariables
 ]
 
 { #category : #accessing }
@@ -115,20 +115,26 @@ GtLClassChangeRequest >> packageTagDescription [
 { #category : #printing }
 GtLClassChangeRequest >> printOn: aStream [
 	super printOn: aStream.
-	aStream parenthesize: [
-		aStream nextPutAll: (targetClassName ifNil: [ 'unnamed' ]).
-		superclassName ifNotNil: [ 
-			aStream nextPutAll: ' < ';
-				nextPutAll: superclassName ].
-		self instanceVariables ifNotEmpty: [ :ivars |
-			aStream nextPutAll: ' ivars: ';
-				nextPutAll: ivars asArray asString ].
-		self classVariables ifNotEmpty: [ :cvars |
-			aStream nextPutAll: ' cvars: ';
-				nextPutAll: cvars asArray asString ].
-		package ifNotNil: [ 
-			aStream nextPutAll: ' in ';
-				nextPutAll: package ] ]
+	aStream
+		parenthesize: [ aStream nextPutAll: (targetClassName ifNil: [ 'unnamed' ]).
+			superclassName
+				ifNotNil: [ aStream
+						nextPutAll: ' < ';
+						nextPutAll: superclassName ].
+			instanceVariables
+				ifNotNil: [ :ivars | 
+					aStream
+						nextPutAll: ' ivars: ';
+						nextPutAll: ivars asArray asString ].
+			classVariables
+				ifNotNil: [ :cvars | 
+					aStream
+						nextPutAll: ' cvars: ';
+						nextPutAll: cvars asArray asString ].
+			package
+				ifNotNil: [ aStream
+						nextPutAll: ' in ';
+						nextPutAll: package ] ]
 ]
 
 { #category : #accessing }

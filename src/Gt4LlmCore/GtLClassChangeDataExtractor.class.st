@@ -40,6 +40,9 @@ GtLClassChangeDataExtractor >> classVariables: aCollection [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
+	"Extract all data from the request.
+	Calls errorBlock for validation errors."
+
 	<gsCode: ' | composition |
  self extractTargetClassIfError: [ :error | ^ errorBlock value: error ].
  self extractSuperclassIfError: [ :error | ^ errorBlock value: error ].
@@ -50,10 +53,8 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
  traitComposition := ''{}''.
  self extractPackageIfError: [ :error | ^ errorBlock value: error ].
  self extractPackageTagIfError: [ :error | ^ errorBlock value: error ]'>
-	"Extract all data from the request.
-	Calls errorBlock for validation errors."
-	
 	self extractTargetClassIfError: errorBlock.
+	self validateTraitRequestIfError: errorBlock.
 	self extractSuperclassIfError: errorBlock.
 	self extractVariables.
 	self extractTraitComposition.
@@ -101,6 +102,9 @@ GtLClassChangeDataExtractor >> extractPackageTagIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
+	"Extract and validate the superclass from the request.
+	If not provided, use the current superclass of the target class."
+
 	<gsCode: ' | name |
  request superclassName ifNil: [ superclass := targetClass superclass. ^ self ].
  name := request superclassName asString trimBoth.
@@ -109,28 +113,23 @@ GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
  superclass ifNil: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: name) ].
  (superclass isBehavior and: [ superclass isTrait not ]) ifFalse: [
  ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''Superclass must be a class; Traits are not supported in GemStone'') ]'>
-	"Extract and validate the superclass from the request.
-	If not provided, use the current superclass of the target class."
-	| superclassValue |
-	
-	superclassValue := request superclassName.
-	superclassValue notNil
-		ifTrue: [
-			| superclassName |
-			superclassName := superclassValue asString trimBoth.
-			superclassName isEmpty
-				ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new 
-					objectName: 'superclassName') ].
-			superclass := Smalltalk globals
-				at: superclassName asSymbol
-				ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new
-					objectName: superclassName) ] ]
-		ifFalse: [
-			superclass := targetClass superclass ]
+	| superclassName |
+	request superclassName ifNil: [ ^ superclass := targetClass superclass ].
+	superclassName := request superclassName asString trimBoth.
+	superclassName isEmpty
+		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'superclassName') ].
+	superclass := Smalltalk globals
+			at: superclassName asSymbol
+			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: superclassName) ].
+	(superclass isBehavior and: [ superclass isTrait not ])
+		ifFalse: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: superclassName , ' is not a class') ]
 ]
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractTargetClassIfError: errorBlock [
+	"Extract and validate the target class from the request."
+
 	<gsCode: ' | name |
  name := (request targetClassName ifNil: [ '''' ]) asString trimBoth.
  name isEmpty ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: ''targetClassName'') ].
@@ -139,58 +138,51 @@ GtLClassChangeDataExtractor >> extractTargetClassIfError: errorBlock [
  targetClass ifNil: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: name) ].
  targetClass isBehavior ifFalse: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''Target must be a class'') ].
  targetClass isTrait ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait modification'') ]'>
-	"Extract and validate the target class from the request."
-	| classNameValue classNameString |
-	
-	classNameValue := request targetClassName.
-	classNameString := (classNameValue ifNil: [ '' ]) asString trimBoth.
-	classNameString isEmpty
+	| className |
+	className := (request targetClassName ifNil: [ '' ]) asString trimBoth.
+	className isEmpty
 		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'targetClassName') ].
-	
 	targetClass := Smalltalk globals
-		at: classNameString asSymbol
-		ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: classNameString) ]
+			at: className asSymbol
+			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: className) ].
+	targetClass isBehavior
+		ifFalse: [ ^ errorBlock
+				value: (GtLProblemDomainObject new
+						errorMessage: className , ' is not a class or a trait') ]
 ]
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractTraitComposition [
-	"Extract the trait composition from the request."
+	"An omitted composition keeps the current one; an empty one, '' or '{}', removes all the traits"
 
-	traitComposition := request traitCompositionString
-			ifNil: [ targetClass traitComposition copyTraitExpression ]
-			ifNotNil: [ :aString | 
-				| traitCompositionString |
-				traitCompositionString := aString asString trimBoth.
-				traitCompositionString isEmpty
-					ifTrue: [ targetClass traitComposition copyTraitExpression ]
-					ifFalse: [ targetClass compiler evaluate: traitCompositionString ] ]
+	| aString |
+	request traitCompositionString
+		ifNil: [ ^ traitComposition := targetClass traitComposition copyTraitExpression ].
+	aString := request traitCompositionString asString trimBoth.
+	traitComposition := aString isEmpty
+			ifTrue: [ #() ]
+			ifFalse: [ targetClass compiler evaluate: aString ]
 ]
 
 { #category : #extracting }
 GtLClassChangeDataExtractor >> extractVariables [
-	"Extract instance and class variables from the request.
-	If not provided, use the current variables of the target class."
+	"An omitted list keeps the current variables; a given list replaces them, so an empty one removes them all"
 
-	<gsCode: ' instanceVariables := request instanceVariables notEmpty
- ifTrue: [ request instanceVariables collect: #asString ]
- ifFalse: [ targetClass instVarNames collect: #asString ].
- classInstanceVariables := request classInstanceVariables notEmpty
- ifTrue: [ request classInstanceVariables collect: #asString ]
- ifFalse: [ targetClass class instVarNames collect: #asString ].
- classVariables := request classVariables notEmpty
- ifTrue: [ request classVariables collect: #asString ]
- ifFalse: [ targetClass classVarNames collect: #asString ]'>
-	instanceVariables := request instanceVariables notEmpty
-			ifTrue: [ request instanceVariables collect: [ :each | each asSymbol asSlot ] ]
-			ifFalse: [ targetClass localSlots collect: [ :slot | slot copy ] ].
-
-	classInstanceVariables := request classInstanceVariables notEmpty
-			ifTrue: [ request classInstanceVariables collect: [ :each | each asSymbol asSlot ] ]
-			ifFalse: [ targetClass classSide localSlots collect: [ :slot | slot copy ] ].
-
-	classVariables := request classVariables notEmpty
-			ifTrue: [ request classVariables collect: [ :each | each asSymbol asClassVariable ] ]
-			ifFalse: [ targetClass classVariables collect: [ :var | var copy ] ]
+	<gsCode: ' instanceVariables := (self namesIn: request instanceVariables)
+		ifNil: [ targetClass instVarNames collect: #asString ].
+	classInstanceVariables := (self namesIn: request classInstanceVariables)
+		ifNil: [ targetClass class instVarNames collect: #asString ].
+	classVariables := (self namesIn: request classVariables)
+		ifNil: [ targetClass classVarNames collect: #asString ]'>
+	instanceVariables := (self namesIn: request instanceVariables)
+			ifNil: [ targetClass localSlots collect: [ :slot | slot copy ] ]
+			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
+	classInstanceVariables := (self namesIn: request classInstanceVariables)
+			ifNil: [ targetClass classSide localSlots collect: [ :slot | slot copy ] ]
+			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
+	classVariables := (self namesIn: request classVariables)
+			ifNil: [ targetClass classVariables collect: [ :variable | variable copy ] ]
+			ifNotNil: [ :names | names collect: [ :each | each asSymbol asClassVariable ] ]
 ]
 
 { #category : #views }
@@ -220,6 +212,12 @@ GtLClassChangeDataExtractor >> instanceVariables [
 { #category : #accessing }
 GtLClassChangeDataExtractor >> instanceVariables: aCollection [
 	instanceVariables := aCollection
+]
+
+{ #category : #private }
+GtLClassChangeDataExtractor >> namesIn: aCollectionOrNil [
+	^ aCollectionOrNil
+		ifNotNil: [ :names | names collect: [ :each | each asString trimBoth ] ]
 ]
 
 { #category : #accessing }
@@ -291,4 +289,19 @@ GtLClassChangeDataExtractor >> traitComposition [
 { #category : #accessing }
 GtLClassChangeDataExtractor >> traitComposition: anObject [
 	traitComposition := anObject
+]
+
+{ #category : #extracting }
+GtLClassChangeDataExtractor >> validateTraitRequestIfError: errorBlock [
+	"A trait has no superclass and no class variables: Pharo would ignore the superclass and hide the class variables from the trait definition"
+
+	targetClass isTrait ifFalse: [ ^ self ].
+	request superclassName
+		ifNotNil: [ ^ errorBlock
+				value: (GtLProblemDomainObject new
+						errorMessage: targetClass name , ' is a trait: it has no superclass') ].
+	(request classVariables ifNil: [ #() ])
+		ifNotEmpty: [ ^ errorBlock
+				value: (GtLProblemDomainObject new
+						errorMessage: targetClass name , ' is a trait: it has no class variables') ]
 ]
