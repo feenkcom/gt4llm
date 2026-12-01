@@ -55,6 +55,21 @@ GtLACPExternalSessionStore >> directory: aString for: aSession file: aFile line:
  aSession directory: project
 ]
 
+{ #category : #private }
+GtLACPExternalSessionStore >> firstJsonLineFrom: stream [
+	"Probe below Zinc's buffer-bypass threshold. Leave the stream positioned after the first LF."
+
+	| prefix lineFeed newline |
+	lineFeed := Character lf asciiValue.
+	prefix := stream next: stream defaultBufferSize // 2 - 1.
+	newline := prefix indexOf: lineFeed startingAt: 1.
+	newline = 0
+		ifTrue: [ stream atEnd ifTrue: [ ^ prefix ].
+			^ prefix , (stream upTo: lineFeed) ].
+	stream position: newline.
+	^ prefix copyFrom: 1 to: newline - 1
+]
+
 { #category : #querying }
 GtLACPExternalSessionStore >> forDirectory: aDirectory [
  ^ GtLACPStoredSessionQuery new
@@ -186,10 +201,12 @@ GtLACPExternalSessionStore >> readJsonLines: aFile limit: aLimit do: aBlock [
 			[ stream atEnd not and: [ lineNumber < aLimit ] ]
 				whileTrue: [ | bytes |
 					lineNumber := lineNumber + 1.
-					bytes := stream upTo: 10.
+					bytes := lineNumber = 1
+							ifTrue: [ self firstJsonLineFrom: stream ]
+							ifFalse: [ stream upTo: 10 ].
 					bytes
 						ifNotEmpty: [ [ | record |
-							record := STONJSON fromString: bytes utf8Decoded.
+							record := STONJSON fromString: (self textFromJsonLine: bytes).
 							(record isKindOf: Dictionary)
 								ifFalse: [ self error: 'Expected a JSON object' ].
 							(aBlock value: record value: lineNumber) ifTrue: [ ^ self ] ]
@@ -282,4 +299,11 @@ GtLACPExternalSessionStore >> sourceFile: aFile format: aSymbol metadata: aDicti
 { #category : #private }
 GtLACPExternalSessionStore >> storedSessionClass [
 	^ self subclassResponsibility
+]
+
+{ #category : #private }
+GtLACPExternalSessionStore >> textFromJsonLine: bytes [
+	^ (ZnUTF8Encoder default findFirstNonASCIIIn: bytes startingAt: 1) = 0
+		ifTrue: [ bytes asString ]
+		ifFalse: [ bytes utf8Decoded ]
 ]

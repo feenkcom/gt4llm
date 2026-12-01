@@ -115,6 +115,41 @@ GtLACPCodexStoredSessionExamples >> inspectorViews [
 ]
 
 { #category : #examples }
+GtLACPCodexStoredSessionExamples >> longMalformedFirstLineKeepsLaterRolloutHeader [
+	<gtExample>
+	| root file payload header store session |
+	root := FileSystem memory root.
+	file := root / 'sessions' / 'rollout-long-first-line.jsonl'.
+	file parent ensureCreateDirectory.
+	payload := {'id' -> self firstId.
+			'cwd' -> self projectDirectory fullName.
+			'timestamp' -> '2026-10-30T13:00:00Z'.
+			'agent_nickname' -> 'Révision 🦊'} asDictionary.
+	header := {'type' -> 'session_meta'.
+			'payload' -> payload} asDictionary.
+	file
+		binaryWriteStreamDo: [ :stream | 
+			stream
+				nextPutAll: (ByteArray new: 40000 withAll: 65);
+				nextPut: 255;
+				nextPut: Character lf asciiValue;
+				nextPutAll: (STONJSON toString: header) utf8Encoded;
+				nextPut: Character lf asciiValue;
+				nextPutAll: '{broken JSON' utf8Encoded ].
+	store := (GtLACPCodexSessionStore on: root) read.
+	session := store sessionWithId: self firstId.
+	self assert: store sessions equals: {session}.
+	self assert: session rolloutRecords first lineNumber equals: 2.
+	self
+		assert: (session rolloutRecords first rawData at: 'agent_nickname')
+		equals: 'Révision 🦊'.
+	self assert: store issues size equals: 1.
+	self assert: store issues first lineNumber equals: 1.
+	self assert: session hasRawBytes not.
+	^ session
+]
+
+{ #category : #examples }
 GtLACPCodexStoredSessionExamples >> malformedBodyIsDeferred [
 	<gtExample>
 	| session |
