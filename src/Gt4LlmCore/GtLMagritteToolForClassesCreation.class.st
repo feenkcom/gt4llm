@@ -19,29 +19,29 @@ GtLMagritteToolForClassesCreation >> classesDescription [
 { #category : #accessing }
 GtLMagritteToolForClassesCreation >> description [
 	^ 'Creates multiple classes and traits in a single request and reports each result. classes and traits are both required: [] when there are none.
-Trait names usually start with "T". instanceVariables, classInstanceVariables and classVariables are names separated by spaces. traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits. A packageTagName that is omitted or "" puts the class in no tag.
+Trait names usually start with "T". instanceSlotNames, classSlotNames and classVariableNames are lists of names; a trait has no classVariableNames. traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits. A packageTagName that is omitted or "" puts the class in no tag.
 
-The response lists the traits, then the classes, under classes, each with currentClassName, superclassName (null for a trait), packageName, packageTagName (null without a tag), comment, instanceSlotNames, classSlotNames, classVariableNames and traitCompositionString, or with the error of its creation.
+The response has, under classes, one entry per trait and then per class, in the order of the request: the new definition, with currentClassName, isTrait, superclassName (null for a trait), packageName, packageTagName (null without a tag), comment, instanceSlotNames, classSlotNames, classVariableNames and traitCompositionString, or, when the creation failed, an errorMessage.
 
 Example JSON arguments:
 {
   "classes": [
     {"targetClassName": "MyClass", "superclassName": "Object", "packageName": "MyPackage", "packageTagName": "MyTag", "traitCompositionString": "TMyTrait"},
-    {"targetClassName": "MySubclass", "superclassName": "MyClass", "packageName": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo"}
+    {"targetClassName": "MySubclass", "superclassName": "MyClass", "packageName": "MyPackage", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"]}
   ],
   "traits": [
-    {"targetTraitName": "TMyTrait", "packageName": "MyPackage", "packageTagName": "MyTag", "traitCompositionString": "{}"},
-    {"targetTraitName": "TMyTraitTwo", "packageName": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo", "traitCompositionString": "TMyTrait"}
+    {"targetTraitName": "TMyTrait", "packageName": "MyPackage", "packageTagName": "MyTag"},
+    {"targetTraitName": "TMyTraitTwo", "packageName": "MyPackage", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "traitCompositionString": "TMyTrait"}
   ]
 }
 
 Example JSON response:
 {
   "classes": [
-    {"currentClassName": "TMyTrait", "superclassName": null, "packageName": "MyPackage", "packageTagName": "MyTag", "comment": "", "instanceSlotNames": [], "classSlotNames": [], "classVariableNames": [], "traitCompositionString": "{}"},
-    {"currentClassName": "TMyTraitTwo", "superclassName": null, "packageName": "MyPackage", "packageTagName": null, "comment": "", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "classVariableNames": [], "traitCompositionString": "TMyTrait"},
-    {"currentClassName": "MyClass", "superclassName": "Object", "packageName": "MyPackage", "packageTagName": "MyTag", "comment": "", "instanceSlotNames": [], "classSlotNames": [], "classVariableNames": [], "traitCompositionString": "TMyTrait"},
-    {"currentClassName": "MySubclass", "superclassName": "MyClass", "packageName": "MyPackage", "packageTagName": null, "comment": "", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "classVariableNames": [], "traitCompositionString": "{}"}
+    {"currentClassName": "TMyTrait", "isTrait": true, "superclassName": null, "packageName": "MyPackage", "packageTagName": "MyTag", "comment": "", "instanceSlotNames": [], "classSlotNames": [], "classVariableNames": [], "traitCompositionString": "{}"},
+    {"currentClassName": "TMyTraitTwo", "isTrait": true, "superclassName": null, "packageName": "MyPackage", "packageTagName": null, "comment": "", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "classVariableNames": [], "traitCompositionString": "TMyTrait"},
+    {"currentClassName": "MyClass", "isTrait": false, "superclassName": "Object", "packageName": "MyPackage", "packageTagName": "MyTag", "comment": "", "instanceSlotNames": [], "classSlotNames": [], "classVariableNames": [], "traitCompositionString": "TMyTrait"},
+    {"currentClassName": "MySubclass", "isTrait": false, "superclassName": "MyClass", "packageName": "MyPackage", "packageTagName": null, "comment": "", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "classVariableNames": [], "traitCompositionString": "{}"}
   ]
 }'
 ]

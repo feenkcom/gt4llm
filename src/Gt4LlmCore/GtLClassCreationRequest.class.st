@@ -4,52 +4,54 @@ Class {
 	#instVars : [
 		'targetClassName',
 		'superclassName',
-		'instanceVariables',
-		'classVariables',
 		'traitCompositionString',
 		'comment',
-		'classInstanceVariables',
 		'packageName',
-		'packageTagName'
+		'packageTagName',
+		'instanceSlotNames',
+		'classSlotNames',
+		'classVariableNames'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
 { #category : #accessing }
-GtLClassCreationRequest >> classInstanceVariables [
-	^ classInstanceVariables
+GtLClassCreationRequest >> classSlotNames [
+	^ classSlotNames
 ]
 
 { #category : #accessing }
-GtLClassCreationRequest >> classInstanceVariables: aStringOrCollection [
-	classInstanceVariables := aStringOrCollection
+GtLClassCreationRequest >> classSlotNames: aCollection [
+	classSlotNames := aCollection
 ]
 
-{ #category : #'magritte - descriptions' }
-GtLClassCreationRequest >> classInstanceVariablesDescription [
+{ #category : #'magritte-description' }
+GtLClassCreationRequest >> classSlotNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Class instance variables';
-		accessor: #classInstanceVariables;
+	^ MAToManyScalarRelationDescription new
+		label: 'Class slots';
+		accessor: #classSlotNames;
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassCreationRequest >> classVariables [
-	^ classVariables
+GtLClassCreationRequest >> classVariableNames [
+	^ classVariableNames
 ]
 
 { #category : #accessing }
-GtLClassCreationRequest >> classVariables: aStringOrCollection [
-	classVariables := aStringOrCollection
+GtLClassCreationRequest >> classVariableNames: aCollection [
+	classVariableNames := aCollection
 ]
 
-{ #category : #'magritte - descriptions' }
-GtLClassCreationRequest >> classVariablesDescription [
+{ #category : #'magritte-description' }
+GtLClassCreationRequest >> classVariableNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
+	^ MAToManyScalarRelationDescription new
 		label: 'Class variables';
-		accessor: #classVariables;
+		accessor: #classVariableNames;
+		classes: {String};
 		beOptional
 ]
 
@@ -73,21 +75,22 @@ GtLClassCreationRequest >> commentDescription [
 ]
 
 { #category : #accessing }
-GtLClassCreationRequest >> instanceVariables [
-	^ instanceVariables
+GtLClassCreationRequest >> instanceSlotNames [
+	^ instanceSlotNames
 ]
 
 { #category : #accessing }
-GtLClassCreationRequest >> instanceVariables: aStringOrCollection [
-	instanceVariables := aStringOrCollection
+GtLClassCreationRequest >> instanceSlotNames: aCollection [
+	instanceSlotNames := aCollection
 ]
 
-{ #category : #'magritte - descriptions' }
-GtLClassCreationRequest >> instanceVariablesDescription [
+{ #category : #'magritte-description' }
+GtLClassCreationRequest >> instanceSlotNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Instance variables';
-		accessor: #instanceVariables;
+	^ MAToManyScalarRelationDescription new
+		label: 'Instance slots';
+		accessor: #instanceSlotNames;
+		classes: {String};
 		beOptional
 ]
 

@@ -14,7 +14,7 @@ GtLToolForPreviewRefactoringExamples >> addClassTransformation [
 					at: 'targetClassName' put: 'GtLPreviewedExampleClass';
 					at: 'superclassName' put: 'Object';
 					at: 'packageName' put: 'Gt4LlmCore-Examples';
-					at: 'instanceVariables' put: 'first second';
+					at: 'instanceSlotNames' put: #('first' 'second');
 					at: 'packageTagName' put: '';
 					yourself);
 		yourself

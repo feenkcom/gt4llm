@@ -8,7 +8,7 @@ Class {
 }
 
 { #category : #'utilities - refactorings' }
-GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName superclass: aSuperclass instanceVariables: aString [
+GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName superclass: aSuperclass instanceSlotNames: someNames [
 	"An AddClass transformation that adds the class to the package of aSuperclass"
 
 	^ Dictionary new
@@ -17,7 +17,7 @@ GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName su
 					at: 'targetClassName' put: aClassName asString;
 					at: 'superclassName' put: aSuperclass name asString;
 					at: 'packageName' put: aSuperclass package name asString;
-					at: 'instanceVariables' put: aString;
+					at: 'instanceSlotNames' put: someNames;
 					at: 'packageTagName' put: '';
 					yourself);
 		yourself
@@ -106,9 +106,9 @@ GtLToolCallsSummarizerExamplesBase >> performClassCreationNamed: aClassName [
 							at: 'superclassName' put: 'Object';
 							at: 'packageName' put: 'Gt4LlmCore-Examples';
 							at: 'packageTagName' put: 'Summarizers';
-							at: 'instanceVariables' put: '';
-							at: 'classVariables' put: '';
-							at: 'classInstanceVariables' put: '';
+							at: 'instanceSlotNames' put: #();
+							at: 'classVariableNames' put: #();
+							at: 'classSlotNames' put: #();
 							at: 'traitCompositionString' put: '';
 							at: 'comment' put: 'temporary example class';
 							yourself);

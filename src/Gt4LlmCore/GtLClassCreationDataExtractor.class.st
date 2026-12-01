@@ -146,32 +146,14 @@ GtLClassCreationDataExtractor >> extractTraitCompositionIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractVariables [
-	"Extract instance and class variables from the request."
-	| instanceSlotNames classVars classSlotNames |
-	
-	instanceSlotNames := request instanceVariables.
-	instanceSlots := instanceSlotNames
-		ifNil: [ #() ]
-		ifNotNil: [ 
-			(instanceSlotNames isString or: [ instanceSlotNames isSymbol ])
-				ifTrue: [ instanceSlotNames asString asSlotCollection ]
-				ifFalse: [ instanceSlotNames collect: [ :each | each asSymbol asSlot ] ] ].
-				
-	classSlotNames := request classInstanceVariables.
-	classSlots := classSlotNames
-		ifNil: [ #() ]
-		ifNotNil: [ 
-			(classSlotNames isString or: [ classSlotNames isSymbol ])
-				ifTrue: [ classSlotNames asString asSlotCollection ]
-				ifFalse: [ classSlotNames collect: [ :each | each asSymbol asSlot ] ] ].
-	
-	classVars := request classVariables.
-	classVariables := classVars
-		ifNil: [ #() ]
-		ifNotNil: [ 
-			(classVars isString or: [ classVars isSymbol ])
-				ifTrue: [ classVars asString asClassVariableCollection ]
-				ifFalse: [ classVars collect: [ :each | each asSymbol asClassVariable ] ] ]
+	"Extract the instance, class instance and class variables from the request, none when omitted"
+
+	instanceSlots := (self trimmedNamesIn: request instanceSlotNames)
+			collect: [ :each | each asSymbol asSlot ].
+	classSlots := (self trimmedNamesIn: request classSlotNames)
+			collect: [ :each | each asSymbol asSlot ].
+	classVariables := (self trimmedNamesIn: request classVariableNames)
+			collect: [ :each | each asSymbol asClassVariable ]
 ]
 
 { #category : #views }
@@ -274,4 +256,11 @@ GtLClassCreationDataExtractor >> traitComposition [
 { #category : #accessing }
 GtLClassCreationDataExtractor >> traitComposition: aTraitComposition [
 	traitComposition := aTraitComposition
+]
+
+{ #category : #private }
+GtLClassCreationDataExtractor >> trimmedNamesIn: aCollectionOrNil [
+	^ (aCollectionOrNil ifNil: [ #() ])
+		collect: [ :each | each asString trimBoth ]
+		as: Array
 ]

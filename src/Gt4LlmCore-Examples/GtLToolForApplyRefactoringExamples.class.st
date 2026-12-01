@@ -14,7 +14,7 @@ GtLToolForApplyRefactoringExamples >> addClassTransformationNamed: aClassName in
 					at: 'targetClassName' put: aClassName asString;
 					at: 'superclassName' put: 'Object';
 					at: 'packageName' put: aPackageName asString;
-					at: 'instanceVariables' put: 'first second';
+					at: 'instanceSlotNames' put: #('first' 'second');
 					at: 'packageTagName' put: '';
 					yourself);
 		yourself

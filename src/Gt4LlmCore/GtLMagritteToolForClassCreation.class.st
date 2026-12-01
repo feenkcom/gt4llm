@@ -39,16 +39,13 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 	traitComposition := (aRequest traitCompositionString ifNil: [ '''' ]) asString trimBoth.
 	(traitComposition isEmpty or: [ traitComposition = ''{}'' ]) ifFalse: [
 		^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait composition'' ].
-	variables := [ :value | value ifNil: [ #() ] ifNotNil: [
-		value isString
-			ifTrue: [ value asString subStrings ]
-			ifFalse: [ value collect: [ :each | each asString ] ] ] ].
+	variables := [ :names | (names ifNil: [ #() ]) collect: [ :each | each asString trimBoth ] ].
 	[
 		createdClass := superclass
 			subclass: className asSymbol
-			instVarNames: (variables value: aRequest instanceVariables)
-			classVars: (variables value: aRequest classVariables)
-			classInstVars: (variables value: aRequest classInstanceVariables)
+			instVarNames: (variables value: aRequest instanceSlotNames)
+			classVars: (variables value: aRequest classVariableNames)
+			classInstVars: (variables value: aRequest classSlotNames)
 			poolDictionaries: #()
 			category: packageName
 			inDictionary: System myUserProfile symbolList first
@@ -106,7 +103,7 @@ GtLMagritteToolForClassCreation >> createClassUsing: extractor ifError: errorBlo
 							targetClassName: extractor targetClassName;
 							packageName: extractor packageName;
 							packageTagName: extractor packageTagName;
-							instanceVariableNames: (extractor instanceVariables collect: #name) asArray;
+							instanceSlotNames: (extractor instanceVariables collect: #name) asArray;
 							classVariableNames: (extractor classVariables collect: #name) asArray;
 							freeze: error) ].
 
@@ -127,8 +124,8 @@ Example JSON arguments:
     "superclassName": "Object",
     "packageName": "MyPackage",
     "packageTagName": "MyTag",
-    "instanceVariables": "slot1 slot2",
-    "classVariables": "SharedValue",
+    "instanceSlotNames": ["slot1", "slot2"],
+    "classVariableNames": ["SharedValue"],
     "traitCompositionString": "{}",
     "comment": "A description of the class"
   }
@@ -137,6 +134,7 @@ Example JSON arguments:
 Example JSON response:
 {
   "currentClassName": "MyClass",
+  "isTrait": false,
   "superclassName": "Object",
   "packageName": "MyPackage",
   "packageTagName": "MyTag",

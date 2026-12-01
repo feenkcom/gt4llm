@@ -510,7 +510,7 @@ GtLRenameVariableSpecificationExamples >> renameInAnAddedClassIsRefused [
 						targetClassName: 'GtLAddedClassForRenames';
 						superclassName: 'Object';
 						packageName: self class package name;
-						instanceVariables: 'a';
+						instanceSlotNames: #('a');
 						yourself.
 					self
 						renameInstanceVariable: 'a'

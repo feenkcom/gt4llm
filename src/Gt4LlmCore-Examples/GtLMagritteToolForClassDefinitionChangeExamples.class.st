@@ -30,8 +30,8 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassInstanceVariables 
 				''classChangeRequest'' -> {
 					''targetClassName'' -> className.
 					''superclassName'' -> #Object.
-					''instanceVariables'' -> #(''alpha'' ''beta'').
-					''classVariables'' -> #().
+					''instanceSlotNames'' -> #(''alpha'' ''beta'').
+					''classVariableNames'' -> #().
 					''packageName'' -> ''Gt4LlmCoreNewPackage''
 				} asDictionary
 			} asDictionary.
@@ -58,8 +58,8 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassInstanceVariables 
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> className.
 								'superclassName' -> 'Object'.
-								'instanceVariables' -> #('alpha' 'beta').
-								'classVariables' -> #().
+								'instanceSlotNames' -> #('alpha' 'beta').
+								'classVariableNames' -> #().
 								'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asDictionary.
 	targetObject := call result targetObject.
 
@@ -95,7 +95,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassVariablesWithParti
 			withArguments: {
 				''classChangeRequest'' -> {
 					''targetClassName'' -> className.
-					''classVariables'' -> #(''NewShared'' ''AnotherShared'')
+					''classVariableNames'' -> #(''NewShared'' ''AnotherShared'')
 				} asDictionary
 			} asDictionary.
 		targetObject := call result targetObject.
@@ -115,37 +115,39 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassVariablesWithParti
 	^ call'>
 	<gtExample>
 	| className call |
-	
 	className := #GtLMagritteToolForClassSignatureChangeExamplesPartialCvars.
 	self removeClassNamedIfPresent: className.
-	[
-		| targetClass targetObject |
-		targetClass := ((Object
-			<< className)
-			slots: { #first . #second };
-			sharedVariables: { #OldShared };
+	[ | targetClass targetObject |
+	targetClass := ((Object << className)
+			slots: {#first.
+					#second};
+			sharedVariables: {#OldShared};
 			package: 'Gt4LlmCoreNewPackage') install.
-		call := self
+	call := self
 			executeTool: GtLMagritteToolForClassDefinitionChange new
-			withArguments: {
-				'classChangeRequest' -> {
-					'targetClassName' -> className.
-					'classVariables' -> #('NewShared' 'AnotherShared')
-				} asDictionary
-			} asDictionary.
-		targetObject := call result targetObject.
-		
-		self assert: (targetObject isKindOf: GtLClassModificationResult).
-		self assert: (targetClass instanceVariables collect: #name) equals: #(#first #second).
-		self assert: (targetClass classVariables collect: #name) asSet equals: #(#NewShared #AnotherShared) asSet.
-		self assert: targetClass superclass equals: Object.
-		self assert: targetClass package name equals: #Gt4LlmCoreNewPackage.
-		self assert: targetObject instanceSlotNames asArray equals: #(#first #second).
-		self assert: targetObject classVariableNames asSet equals: #(#NewShared #AnotherShared) asSet.
-		self assert: targetObject superclassName equals: #Object.
-		self assert: targetObject packageName equals: #Gt4LlmCoreNewPackage
-	] ensure: [ self removeClassNamedIfPresent: className ].
-		
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'classVariableNames' -> #('NewShared' 'AnotherShared')} asDictionary}
+					asDictionary.
+	targetObject := call result targetObject.
+
+	self assert: (targetObject isKindOf: GtLClassModificationResult).
+	self
+		assert: (targetClass instanceVariables collect: #name)
+		equals: #(#first #second).
+	self
+		assert: (targetClass classVariables collect: #name) asSet
+		equals: #(#NewShared #AnotherShared) asSet.
+	self assert: targetClass superclass equals: Object.
+	self assert: targetClass package name equals: #Gt4LlmCoreNewPackage.
+	self assert: targetObject instanceSlotNames asArray equals: #(#first #second).
+	self
+		assert: targetObject classVariableNames asSet
+		equals: #(#NewShared #AnotherShared) asSet.
+	self assert: targetObject superclassName equals: #Object.
+	self assert: targetObject packageName equals: #Gt4LlmCoreNewPackage ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+
 	^ call
 ]
 
@@ -170,7 +172,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesTrimsT
 				executeTool: GtLMagritteToolForClassDefinitionChange new
 				withArguments: {''classChangeRequest''
 							-> {''targetClassName'' -> className.
-									''instanceVariables'' -> #('' alpha '' ''beta  '')} asDictionary} asDictionary.
+									''instanceSlotNames'' -> #('' alpha '' ''beta  '')} asDictionary} asDictionary.
 		targetClass := GsSession currentSession objectNamed: className.
 		self assert: (targetClass instVarNames collect: #asString) equals: #(''alpha'' ''beta'') ]
 		ensure: [ self removeClassNamedIfPresent: className ].
@@ -187,7 +189,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesTrimsT
 			executeTool: GtLMagritteToolForClassDefinitionChange new
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> className.
-								'instanceVariables' -> #(' alpha ' 'beta  ')} asDictionary} asDictionary.
+								'instanceSlotNames' -> #(' alpha ' 'beta  ')} asDictionary} asDictionary.
 	self
 		assert: (targetClass instanceVariables collect: #name)
 		equals: #(#alpha #beta) ]
@@ -217,7 +219,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesWithPa
 			withArguments: {
 				''classChangeRequest'' -> {
 					''targetClassName'' -> className.
-					''instanceVariables'' -> #(''alpha'' ''beta'')
+					''instanceSlotNames'' -> #(''alpha'' ''beta'')
 				} asDictionary
 			} asDictionary.
 		targetObject := call result targetObject.
@@ -237,37 +239,36 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesWithPa
 	^ call'>
 	<gtExample>
 	| className call |
-	
 	className := #GtLMagritteToolForClassSignatureChangeExamplesPartial.
 	self removeClassNamedIfPresent: className.
-	[
-		| targetClass targetObject |
-		targetClass := ((Object
-			<< className)
-			slots: { #first . #second };
-			sharedVariables: { #SharedValue };
+	[ | targetClass targetObject |
+	targetClass := ((Object << className)
+			slots: {#first.
+					#second};
+			sharedVariables: {#SharedValue};
 			package: 'Gt4LlmCoreNewPackage') install.
-		call := self
+	call := self
 			executeTool: GtLMagritteToolForClassDefinitionChange new
-			withArguments: {
-				'classChangeRequest' -> {
-					'targetClassName' -> className.
-					'instanceVariables' -> #('alpha' 'beta')
-				} asDictionary
-			} asDictionary.
-		targetObject := call result targetObject.
-		
-		self assert: (targetObject isKindOf: GtLClassModificationResult).
-		self assert: (targetClass instanceVariables collect: #name) equals: #(#alpha #beta).
-		self assert: (targetClass classVariables collect: #name) equals: #(#SharedValue).
-		self assert: targetClass superclass equals: Object.
-		self assert: targetClass package name equals: #Gt4LlmCoreNewPackage.
-		self assert: targetObject instanceSlotNames asArray equals: #(#alpha #beta).
-		self assert: targetObject classVariableNames asArray equals: #(#SharedValue).
-		self assert: targetObject superclassName equals: #Object.
-		self assert: targetObject packageName equals: #Gt4LlmCoreNewPackage
-	] ensure: [ self removeClassNamedIfPresent: className ].
-		
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'instanceSlotNames' -> #('alpha' 'beta')} asDictionary} asDictionary.
+	targetObject := call result targetObject.
+
+	self assert: (targetObject isKindOf: GtLClassModificationResult).
+	self
+		assert: (targetClass instanceVariables collect: #name)
+		equals: #(#alpha #beta).
+	self
+		assert: (targetClass classVariables collect: #name)
+		equals: #(#SharedValue).
+	self assert: targetClass superclass equals: Object.
+	self assert: targetClass package name equals: #Gt4LlmCoreNewPackage.
+	self assert: targetObject instanceSlotNames asArray equals: #(#alpha #beta).
+	self assert: targetObject classVariableNames asArray equals: #(#SharedValue).
+	self assert: targetObject superclassName equals: #Object.
+	self assert: targetObject packageName equals: #Gt4LlmCoreNewPackage ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+
 	^ call
 ]
 
@@ -669,7 +670,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitWithSuperclassOrCl
 			executeTool: GtLMagritteToolForClassDefinitionChange new
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> traitName.
-								'classVariables' -> #('Cache')} asDictionary} asDictionary.
+								'classVariableNames' -> #('Cache')} asDictionary} asDictionary.
 	self
 		assert: superclassCall result targetObject errorMessage
 		equals: traitName , ' is a trait: it has no superclass'.
@@ -694,8 +695,8 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeUnknownClass [
 			''classChangeRequest'' -> {
 				''targetClassName'' -> className.
 				''superclassName'' -> #Object.
-				''instanceVariables'' -> #().
-				''classVariables'' -> #().
+				''instanceSlotNames'' -> #().
+				''classVariableNames'' -> #().
 				''packageName'' -> ''Gt4LlmCoreNewPackage''
 			} asDictionary
 		} asDictionary.
@@ -715,8 +716,8 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeUnknownClass [
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> className.
 								'superclassName' -> 'Object'.
-								'instanceVariables' -> #().
-								'classVariables' -> #().
+								'instanceSlotNames' -> #().
+								'classVariableNames' -> #().
 								'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asDictionary.
 
 	self
@@ -748,9 +749,9 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeVariablesToEmptyLists [
 				executeTool: GtLMagritteToolForClassDefinitionChange new
 				withArguments: {''classChangeRequest''
 							-> {''targetClassName'' -> className.
-									''instanceVariables'' -> #().
-									''classInstanceVariables'' -> #().
-									''classVariables'' -> #()} asDictionary} asDictionary.
+									''instanceSlotNames'' -> #().
+									''classSlotNames'' -> #().
+									''classVariableNames'' -> #()} asDictionary} asDictionary.
 		targetObject := call result targetObject.
 		targetClass := GsSession currentSession objectNamed: className.
 		self assert: targetClass instVarNames isEmpty.
@@ -776,9 +777,9 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeVariablesToEmptyLists [
 			executeTool: GtLMagritteToolForClassDefinitionChange new
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> className.
-								'instanceVariables' -> #().
-								'classInstanceVariables' -> #().
-								'classVariables' -> #()} asDictionary} asDictionary.
+								'instanceSlotNames' -> #().
+								'classSlotNames' -> #().
+								'classVariableNames' -> #()} asDictionary} asDictionary.
 	targetObject := call result targetObject.
 	self assert: targetClass instanceVariables isEmpty.
 	self assert: targetClass class instanceVariables isEmpty.

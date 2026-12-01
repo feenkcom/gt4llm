@@ -4,73 +4,73 @@ Class {
 	#instVars : [
 		'targetClassName',
 		'superclassName',
-		'instanceVariables',
-		'classVariables',
-		'classInstanceVariables',
 		'traitCompositionString',
 		'packageName',
-		'packageTagName'
+		'packageTagName',
+		'instanceSlotNames',
+		'classSlotNames',
+		'classVariableNames'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
 { #category : #accessing }
-GtLClassChangeRequest >> classInstanceVariables [
-	^ classInstanceVariables
+GtLClassChangeRequest >> classSlotNames [
+	^ classSlotNames
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> classInstanceVariables: aStringOrCollection [
-	classInstanceVariables := aStringOrCollection
+GtLClassChangeRequest >> classSlotNames: aCollection [
+	classSlotNames := aCollection
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> classInstanceVariablesDescription [
+GtLClassChangeRequest >> classSlotNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'Class instance variables';
-		accessor: #classInstanceVariables;
+		label: 'Class slots';
+		accessor: #classSlotNames;
 		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> classVariables [
-	^ classVariables
+GtLClassChangeRequest >> classVariableNames [
+	^ classVariableNames
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> classVariables: aStringOrCollection [
-	classVariables := aStringOrCollection
+GtLClassChangeRequest >> classVariableNames: aCollection [
+	classVariableNames := aCollection
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> classVariablesDescription [
+GtLClassChangeRequest >> classVariableNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
 		label: 'Class variables';
-		accessor: #classVariables;
-		classes: { String };
+		accessor: #classVariableNames;
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> instanceVariables [
-	^ instanceVariables
+GtLClassChangeRequest >> instanceSlotNames [
+	^ instanceSlotNames
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> instanceVariables: aStringOrCollection [
-	instanceVariables := aStringOrCollection
+GtLClassChangeRequest >> instanceSlotNames: aCollection [
+	instanceSlotNames := aCollection
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> instanceVariablesDescription [
+GtLClassChangeRequest >> instanceSlotNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'Instance variables';
-		accessor: #instanceVariables;
-		classes: { String };
+		label: 'Instance slots';
+		accessor: #instanceSlotNames;
+		classes: {String};
 		beOptional
 ]
 
@@ -121,12 +121,12 @@ GtLClassChangeRequest >> printOn: aStream [
 				ifNotNil: [ aStream
 						nextPutAll: ' < ';
 						nextPutAll: superclassName ].
-			instanceVariables
+			instanceSlotNames
 				ifNotNil: [ :ivars | 
 					aStream
 						nextPutAll: ' ivars: ';
 						nextPutAll: ivars asArray asString ].
-			classVariables
+			classVariableNames
 				ifNotNil: [ :cvars | 
 					aStream
 						nextPutAll: ' cvars: ';

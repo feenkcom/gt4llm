@@ -79,7 +79,7 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMixedResults 
 	"Fourth element: could not create class error"
 	self assert: (classesJson fourth at: 'targetClassName') equals: 'FailedClass'.
 	self assert: (classesJson fourth at: 'packageName') equals: 'TestPackage'.
-	self assert: (classesJson fourth at: 'messageText') equals: 'Class creation error: unknown error'.
+	self assert: (classesJson fourth at: 'errorMessage') equals: 'Class creation error: unknown error'.
 	
 	^ dataBlock
 ]
@@ -99,6 +99,7 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMultipleClass
 
 	firstClassJson := NeoJSONObject new
 			at: 'currentClassName' put: 'SampleCreatedClass';
+			at: 'isTrait' put: false;
 			at: 'superclassName' put: 'Object';
 			at: 'packageName' put: 'SamplePackage';
 			at: 'packageTagName' put: nil;
@@ -110,6 +111,7 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMultipleClass
 			yourself.
 	secondClassJson := NeoJSONObject new
 			at: 'currentClassName' put: 'AnotherCreatedClass';
+			at: 'isTrait' put: false;
 			at: 'superclassName' put: 'Exception';
 			at: 'packageName' put: 'SamplePackage';
 			at: 'packageTagName' put: nil;
@@ -141,6 +143,7 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithSingleClass [
 
 	expectedClassJson := NeoJSONObject new
 			at: 'currentClassName' put: 'SampleCreatedClass';
+			at: 'isTrait' put: false;
 			at: 'superclassName' put: 'Object';
 			at: 'packageName' put: 'SamplePackage';
 			at: 'packageTagName' put: nil;

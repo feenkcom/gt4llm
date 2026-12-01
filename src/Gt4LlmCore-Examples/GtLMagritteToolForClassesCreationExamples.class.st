@@ -25,9 +25,9 @@ GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 									'superclassName' -> 'Object'.
 									'packageName' -> 'Gt4LlmCoreNewPackage'.
 									'packageTagName' -> 'IgnoredByGemStone'.
-									'instanceVariables' -> 'value'.
-									'classVariables' -> 'SharedValue'.
-									'classInstanceVariables' -> 'classValue'.
+									'instanceSlotNames' -> #('value').
+									'classVariableNames' -> #('SharedValue').
+									'classSlotNames' -> #('classValue').
 									'comment' -> 'A class created alongside a Trait request'} asDictionary}.
 					'traits'
 						-> {{'targetTraitName' -> traitName.
@@ -164,11 +164,11 @@ GtLMagritteToolForClassesCreationExamples >> createClassesWithInstanceVariables 
 			withArguments: {'classes'
 						-> {{'targetClassName' -> classNames first.
 									'superclassName' -> 'Object'.
-									'instanceVariables' -> 'firstSlot secondSlot'.
+									'instanceSlotNames' -> #('firstSlot' 'secondSlot').
 									'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary.
 								{'targetClassName' -> classNames second.
 									'superclassName' -> 'Object'.
-									'instanceVariables' -> 'value'.
+									'instanceSlotNames' -> #('value').
 									'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asArray.
 					'traits' -> {}} asDictionary.
 	targetObject := call result targetObject.
@@ -307,7 +307,7 @@ GtLMagritteToolForClassesCreationExamples >> createTraitWithMissingTargetTraitNa
 			executeTool: GtLMagritteToolForClassesCreation new
 			withArguments: {'classes' -> {}.
 					'traits'
-						-> {{'instanceVariables' -> 'value'.
+						-> {{'instanceSlotNames' -> #('value').
 									'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asArray}
 					asDictionary.
 
@@ -333,12 +333,12 @@ GtLMagritteToolForClassesCreationExamples >> createTraitsWithInstanceVariables [
 			withArguments: {'classes' -> {}.
 					'traits'
 						-> {{'targetTraitName' -> traitsNames first.
-									'instanceVariables' -> 'firstSlot secondSlot'.
+									'instanceSlotNames' -> #('firstSlot' 'secondSlot').
 									'packageName' -> 'Gt4LlmCoreNewPackage'.
 									'packageTagName' -> 'TagOne'} asDictionary.
 								{'targetTraitName' -> traitsNames second.
-									'instanceVariables' -> 'value'.
-									'classInstanceVariables' -> 'classValue'.
+									'instanceSlotNames' -> #('value').
+									'classSlotNames' -> #('classValue').
 									'packageName' -> 'Gt4LlmCoreNewPackage'.
 									'packageTagName' -> 'TagTwo'} asDictionary} asArray} asDictionary.
 	targetObject := call result targetObject.

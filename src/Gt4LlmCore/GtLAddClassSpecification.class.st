@@ -5,8 +5,8 @@ Class {
 		'packageName',
 		'superclassName',
 		'targetClassName',
-		'instanceVariables',
-		'packageTagName'
+		'packageTagName',
+		'instanceSlotNames'
 	],
 	#category : #'Gt4LlmCore-Formats'
 }
@@ -35,7 +35,7 @@ GtLAddClassSpecification >> asRefactoringIn: aNamespace [
 		subclasses: {}
 		package: packageName trimBoth
 		tag: (self hasTag ifTrue: [ packageTagName trimBoth ]))
-		instanceVariableNames: self instanceVariableNameList;
+		instanceVariableNames: self trimmedInstanceSlotNames;
 		yourself
 ]
 
@@ -51,7 +51,7 @@ GtLAddClassSpecification >> category [
 { #category : #'as yet unclassified' }
 GtLAddClassSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Adds the class targetClassName, a subclass of superclassName, to the package packageName, in the package tag packageTagName when given. instanceVariables are its instance variable names, separated by spaces.'
+		comment: 'Adds the class targetClassName, a subclass of superclassName, to the package packageName, in the package tag packageTagName when given, with the instance variables instanceSlotNames.'
 ]
 
 { #category : #printing }
@@ -61,7 +61,7 @@ GtLAddClassSpecification >> gtDisplayOn: aStream [
 		nextPutAll: targetClassName asString;
 		nextPutAll: ' as subclass of ';
 		nextPutAll: superclassName asString.
-	self instanceVariableNameList
+	self trimmedInstanceSlotNames
 		ifNotEmpty: [ :someNames | 
 			aStream
 				nextPutAll: ' with slots ';
@@ -110,30 +110,22 @@ GtLAddClassSpecification >> hasTag [
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> instanceVariableNameList [
-	"The instance variable names are optional and separated by any whitespace"
-
-	^ instanceVariables
-		ifNil: [ #() ]
-		ifNotNil: [ :aString | aString substrings asArray ]
+GtLAddClassSpecification >> instanceSlotNames [
+	^ instanceSlotNames
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> instanceVariables [
-	^ instanceVariables
-]
-
-{ #category : #accessing }
-GtLAddClassSpecification >> instanceVariables: aString [
-	instanceVariables := aString
+GtLAddClassSpecification >> instanceSlotNames: aCollection [
+	instanceSlotNames := aCollection
 ]
 
 { #category : #description }
-GtLAddClassSpecification >> instanceVariablesDescription [
+GtLAddClassSpecification >> instanceSlotNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		accessor: #instanceVariables;
-		comment: 'The instance variable names, separated by spaces.'
+	^ MAToManyScalarRelationDescription new
+		accessor: #instanceSlotNames;
+		classes: {String};
+		comment: 'The names of the instance variables of the class.'
 ]
 
 { #category : #accessing }
@@ -209,6 +201,13 @@ GtLAddClassSpecification >> targetClassNameDescription [
 		accessor: #targetClassName;
 		comment: 'The name of the class to add.';
 		beRequired
+]
+
+{ #category : #accessing }
+GtLAddClassSpecification >> trimmedInstanceSlotNames [
+	^ (instanceSlotNames ifNil: [ #() ])
+		collect: [ :each | each trimBoth ]
+		as: Array
 ]
 
 { #category : #accessing }

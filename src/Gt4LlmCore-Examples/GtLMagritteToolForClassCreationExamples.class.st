@@ -65,7 +65,7 @@ GtLMagritteToolForClassCreationExamples >> createClassWithInstanceVariables [
 			withArguments: {'classCreationRequest'
 						-> {'targetClassName' -> className.
 								'superclassName' -> 'Object'.
-								'instanceVariables' -> 'firstSlot secondSlot'.
+								'instanceSlotNames' -> #('firstSlot' 'secondSlot').
 								'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asDictionary.
 	targetObject := call result targetObject.
 

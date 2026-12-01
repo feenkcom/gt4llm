@@ -83,6 +83,7 @@ GtLClassModificationResultExamples >> classModificationResultSerialization [
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 
 	expectedJson := {'currentClassName' -> 'MyExampleClass'.
+			'isTrait' -> false.
 			'superclassName' -> 'Exception'.
 			'packageName' -> 'NewPackage'.
 			'packageTagName' -> nil.
@@ -112,6 +113,7 @@ GtLClassModificationResultExamples >> classModificationResultSerializationWithou
 	self assertDataBlockHasOnlyJsonData: dataBlock.
 
 	expectedJson := {'currentClassName' -> 'MyExampleClass'.
+			'isTrait' -> false.
 			'superclassName' -> 'Exception'.
 			'packageName' -> 'NewPackage'.
 			'packageTagName' -> nil.

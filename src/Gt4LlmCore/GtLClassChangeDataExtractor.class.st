@@ -166,19 +166,19 @@ GtLClassChangeDataExtractor >> extractTraitCompositionIfError: errorBlock [
 GtLClassChangeDataExtractor >> extractVariables [
 	"An omitted list keeps the current variables; a given list replaces them, so an empty one removes them all"
 
-	<gsCode: ' instanceVariables := (self namesIn: request instanceVariables)
+	<gsCode: ' instanceVariables := (self namesIn: request instanceSlotNames)
 		ifNil: [ targetClass instVarNames collect: #asString ].
-	classInstanceVariables := (self namesIn: request classInstanceVariables)
+	classInstanceVariables := (self namesIn: request classSlotNames)
 		ifNil: [ targetClass class instVarNames collect: #asString ].
-	classVariables := (self namesIn: request classVariables)
+	classVariables := (self namesIn: request classVariableNames)
 		ifNil: [ targetClass classVarNames collect: #asString ]'>
-	instanceVariables := (self namesIn: request instanceVariables)
+	instanceVariables := (self namesIn: request instanceSlotNames)
 			ifNil: [ targetClass localSlots collect: [ :slot | slot copy ] ]
 			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
-	classInstanceVariables := (self namesIn: request classInstanceVariables)
+	classInstanceVariables := (self namesIn: request classSlotNames)
 			ifNil: [ targetClass classSide localSlots collect: [ :slot | slot copy ] ]
 			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
-	classVariables := (self namesIn: request classVariables)
+	classVariables := (self namesIn: request classVariableNames)
 			ifNil: [ targetClass classVariables collect: [ :variable | variable copy ] ]
 			ifNotNil: [ :names | names collect: [ :each | each asSymbol asClassVariable ] ]
 ]
@@ -298,7 +298,7 @@ GtLClassChangeDataExtractor >> validateTraitRequestIfError: errorBlock [
 		ifNotNil: [ ^ errorBlock
 				value: (GtLProblemDomainObject new
 						errorMessage: targetClass name , ' is a trait: it has no superclass') ].
-	(request classVariables ifNil: [ #() ])
+	(request classVariableNames ifNil: [ #() ])
 		ifNotEmpty: [ ^ errorBlock
 				value: (GtLProblemDomainObject new
 						errorMessage: targetClass name , ' is a trait: it has no class variables') ]
