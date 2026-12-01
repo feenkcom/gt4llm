@@ -273,6 +273,39 @@ GtLACPClaudeCodeTranscriptExamples >> readLinesAcrossChunkBoundaries [
 ]
 
 { #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> readSinceSelectsWinningTranscriptByModificationTime [
+	<gtExample>
+	| root cutoff recent duplicateA duplicateB winner loser store session |
+	root := FileSystem memory root.
+	cutoff := DateAndTime fromString: '2026-11-01T10:00:00Z'.
+	recent := root / 'projects' / 'one' / (self firstId , '.jsonl').
+	duplicateA := root / 'projects' / 'one' / (self secondId , '.jsonl').
+	duplicateB := root / 'projects' / 'two' / (self secondId , '.jsonl').
+	self
+		writeRecords: {self titleRecord: 'Recently modified' field: 'aiTitle'}
+		to: recent.
+	self writeRecords: #() to: duplicateA.
+	self writeRecords: #() to: duplicateB.
+	store := (GtLACPClaudeCodeSessionStore on: root) read.
+	winner := (store sessionWithId: self secondId) file.
+	loser := winner = duplicateA ifTrue: [ duplicateB ] ifFalse: [ duplicateA ].
+	self modificationTime: cutoff forFile: recent.
+	self modificationTime: cutoff - 1 second forFile: winner.
+	self modificationTime: cutoff + 1 second forFile: loser.
+	store readSinceCutoff: cutoff.
+	self assert: (store sessions collect: #sessionId) equals: {self firstId}.
+	session := store sessions first.
+	self assert: (session instVarNamed: 'metadataRecords') isNil.
+	self assert: session title equals: 'Recently modified'.
+	self assert: session hasRawBytes not.
+	store readSinceCutoff: cutoff + 2 seconds.
+	self assert: store sessions isEmpty.
+	store read.
+	self assert: (store sessionWithId: self secondId) file equals: winner.
+	^ store
+]
+
+{ #category : #examples }
 GtLACPClaudeCodeTranscriptExamples >> sidecarTitlePrecedence [
 	<gtExample>
 	| session sidecar |

@@ -115,6 +115,29 @@ GtLACPCodexStoredSessionExamples >> inspectorViews [
 ]
 
 { #category : #examples }
+GtLACPCodexStoredSessionExamples >> invalidRolloutHeaderKeepsReading [
+	<gtExample>
+	| root file store |
+	root := FileSystem memory root.
+	file := root / 'sessions' / 'rollout-invalid-header.jsonl'.
+	self
+		writeRecords: {{'type' -> 'session_meta'.
+					'payload' -> Dictionary new} asDictionary.
+				{'type' -> 'session_meta'.
+					'payload'
+						-> {'id' -> self firstId.
+								'cwd' -> self projectDirectory fullName} asDictionary} asDictionary}
+		to: file.
+	store := (GtLACPCodexSessionStore on: root) read.
+	self
+		assert: (store sessionWithId: self firstId) rolloutRecords first lineNumber
+		equals: 2.
+	self assert: store issues size equals: 1.
+	self assert: store issues first lineNumber equals: 1.
+	^ store
+]
+
+{ #category : #examples }
 GtLACPCodexStoredSessionExamples >> longMalformedFirstLineKeepsLaterRolloutHeader [
 	<gtExample>
 	| root file payload header store session |
@@ -210,6 +233,59 @@ GtLACPCodexStoredSessionExamples >> partialMetadata [
 			self assert: session directory isNil.
 			self assert: session agentKind equals: 'unknown'.
 			self assert: session hasRawBytes not ].
+	^ store
+]
+
+{ #category : #examples }
+GtLACPCodexStoredSessionExamples >> readSinceUsesRecentRolloutsAndTheirIndexTitles [
+	<gtExample>
+	| root cutoff visible guardian compressed old header store session |
+	root := FileSystem memory root.
+	cutoff := DateAndTime fromString: '2026-11-01T10:00:00Z'.
+	visible := root / 'sessions' / 'rollout-visible.jsonl'.
+	guardian := root / 'sessions' / 'rollout-guardian.jsonl'.
+	compressed := root / 'archived_sessions'
+			/ ('rollout-old-date-' , self compressedId , '.jsonl.zst').
+	old := root / 'sessions' / 'rollout-malformed-old.jsonl'.
+	header := [ :id :origin | 
+		{'type' -> 'session_meta'.
+			'payload'
+				-> {'id' -> id.
+						'cwd' -> self projectDirectory fullName.
+						'timestamp' -> '2026-10-30T10:00:00Z'.
+						'thread_source' -> origin} asDictionary} asDictionary ].
+	self writeRecords: {header value: self firstId value: 'user'} to: visible.
+	self
+		writeRecords: {header value: self secondId value: 'guardian_review'}
+		to: guardian.
+	self writeRecords: #() to: compressed.
+	old writeStreamDo: [ :stream | stream nextPutAll: '{broken JSON' ].
+	self
+		writeRecords: {{'id' -> self firstId.
+					'thread_name' -> 'Retained title'.
+					'updated_at' -> '2026-10-30T12:00:00Z'} asDictionary.
+				{'id' -> 'index-only'.
+					'thread_name' -> 'No rollout'} asDictionary}
+		to: root / 'session_index.jsonl'.
+	self modificationTime: cutoff forFile: visible.
+	self modificationTime: cutoff + 1 second forFile: guardian.
+	self modificationTime: cutoff + 1 second forFile: compressed.
+	self modificationTime: cutoff - 1 second forFile: old.
+	store := (GtLACPCodexSessionStore on: root) readSinceCutoff: cutoff.
+	self
+		assert: (store sessions collect: #sessionId) asSet
+		equals: {self firstId.
+				self compressedId} asSet.
+	self assert: (store sessionWithId: self secondId) isSubagent.
+	self assert: (store sessionWithId: 'index-only' ifAbsent: [ nil ]) isNil.
+	session := store sessionWithId: self firstId.
+	self assert: session metadataRecords first isIndexRecord.
+	self assert: session title equals: 'Retained title'.
+	self assert: session hasRawBytes not.
+	self assert: (store issues noneSatisfy: [ :issue | issue file = old ]).
+	store read.
+	self assert: (store sessionWithId: 'index-only') title equals: 'No rollout'.
+	self assert: (store issues anySatisfy: [ :issue | issue file = old ]).
 	^ store
 ]
 

@@ -56,6 +56,25 @@ GtLACPExternalSessionStore >> directory: aString for: aSession file: aFile line:
 ]
 
 { #category : #private }
+GtLACPExternalSessionStore >> entry: entry modifiedSince: cutoff [
+	cutoff ifNil: [ ^ true ].
+	^ [ entry modificationTime
+		ifNotNil: [ :time | time >= cutoff ]
+		ifNil: [ self
+				issueFor: entry reference
+				line: nil
+				description: 'File modification time is unavailable'.
+			false ] ]
+		on: Error
+		do: [ :error | 
+			self
+				issueFor: entry reference
+				line: nil
+				description: error messageText.
+			false ]
+]
+
+{ #category : #private }
 GtLACPExternalSessionStore >> firstJsonLineFrom: stream [
 	"Probe below Zinc's buffer-bypass threshold. Leave the stream positioned after the first LF."
 
@@ -138,8 +157,12 @@ GtLACPExternalSessionStore >> initialize [
 
 { #category : #reading }
 GtLACPExternalSessionStore >> issueFor: aFile line: aLine description: aString [
- issues add: (GtLACPStoredSessionReadIssue new
-  file: aFile; lineNumber: aLine; description: aString; yourself)
+	issues
+		add: (GtLACPStoredSessionReadIssue new
+				file: aFile;
+				lineNumber: aLine;
+				description: aString;
+				yourself)
 ]
 
 { #category : #accessing }
@@ -179,14 +202,7 @@ GtLACPExternalSessionStore >> printOn: aStream [
 
 { #category : #reading }
 GtLACPExternalSessionStore >> read [
- sessions removeAll.
- issues removeAll.
- rootDirectory isDirectory ifFalse: [
-  self issueFor: rootDirectory line: nil description: 'Storage directory is absent'.
-  ^ self ].
- [ self readSessions ] on: Error do: [ :error |
-  self issueFor: rootDirectory line: nil description: error messageText ].
- ^ self
+	^ self readSinceCutoff: nil
 ]
 
 { #category : #reading }
@@ -229,6 +245,40 @@ GtLACPExternalSessionStore >> readSessions [
  self subclassResponsibility
 ]
 
+{ #category : #private }
+GtLACPExternalSessionStore >> readSessionsSince: cutoff [
+	self subclassResponsibility
+]
+
+{ #category : #reading }
+GtLACPExternalSessionStore >> readSince: aDuration [
+	"Discover sessions from transcript files modified at or after the cutoff."
+
+	^ self readSinceCutoff: DateAndTime now - aDuration
+]
+
+{ #category : #private }
+GtLACPExternalSessionStore >> readSinceCutoff: cutoff [
+	sessions removeAll.
+	issues removeAll.
+	rootDirectory isDirectory
+		ifFalse: [ self
+				issueFor: rootDirectory
+				line: nil
+				description: 'Storage directory is absent'.
+			^ self ].
+	[ cutoff
+		ifNil: [ self readSessions ]
+		ifNotNil: [ self readSessionsSince: cutoff ] ]
+		on: Error
+		do: [ :error | 
+			self
+				issueFor: rootDirectory
+				line: nil
+				description: error messageText ].
+	^ self
+]
+
 { #category : #accessing }
 GtLACPExternalSessionStore >> rootDirectory [
  ^ rootDirectory
@@ -241,8 +291,7 @@ GtLACPExternalSessionStore >> rootDirectory: aDirectory [
 
 { #category : #private }
 GtLACPExternalSessionStore >> sessionAt: anId [
-	(anId isString and: [ anId notEmpty ])
-		ifFalse: [ self error: 'Session ID must be a nonempty string' ].
+	self validateSessionId: anId.
 	^ sessions
 		at: anId
 		ifAbsentPut: [ self storedSessionClass new
@@ -306,4 +355,10 @@ GtLACPExternalSessionStore >> textFromJsonLine: bytes [
 	^ (ZnUTF8Encoder default findFirstNonASCIIIn: bytes startingAt: 1) = 0
 		ifTrue: [ bytes asString ]
 		ifFalse: [ bytes utf8Decoded ]
+]
+
+{ #category : #private }
+GtLACPExternalSessionStore >> validateSessionId: anId [
+	(anId isString and: [ anId notEmpty ])
+		ifFalse: [ self error: 'Session ID must be a nonempty string' ]
 ]
