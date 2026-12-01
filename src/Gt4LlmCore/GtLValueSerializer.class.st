@@ -49,15 +49,6 @@ GtLValueSerializer class >> valueSchema [
 ]
 
 { #category : #serialization }
-GtLValueSerializer >> serializeBinding: aBinding withValue: aBindingValue [
-	^ {'name' -> aBinding name.
-		'bindingClass' -> aBinding class name asString.
-		'value'
-			-> (self serializeValue: aBindingValue)}
-		asDictionary
-]
-
-{ #category : #serialization }
 GtLValueSerializer >> serializeClass: aClass [
 	^ NeoJSONObject new
 		at: 'class' put: aClass name;

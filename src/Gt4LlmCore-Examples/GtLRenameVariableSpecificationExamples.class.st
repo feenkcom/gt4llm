@@ -507,10 +507,10 @@ GtLRenameVariableSpecificationExamples >> renameInAnAddedClassIsRefused [
 	| problems |
 	problems := (GtLCodeTransformations new
 			transformations: {GtLAddClassSpecification new
-						newClassName: 'GtLAddedClassForRenames';
+						targetClassName: 'GtLAddedClassForRenames';
 						superclassName: 'Object';
 						packageName: self class package name;
-						slotNames: 'a';
+						instanceSlotNames: #('a');
 						yourself.
 					self
 						renameInstanceVariable: 'a'

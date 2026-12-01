@@ -7,12 +7,17 @@ Class {
 	#category : #'Gt4LlmCore-Domain Objects'
 }
 
+{ #category : #accessing }
+GtLUnexpectedDomainObject >> errorMessage [
+	^ self messageText
+]
+
 { #category : #'magritte-description' }
 GtLUnexpectedDomainObject >> errorMessageDescription [
 	<magritteDescription>
 	^ MAStringDescription new
-		label: 'Error';
-		accessor: #messageText;
+		label: 'Error message';
+		accessor: #errorMessage;
 		beRequired
 ]
 

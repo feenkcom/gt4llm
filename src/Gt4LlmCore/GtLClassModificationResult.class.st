@@ -235,6 +235,20 @@ GtLClassModificationResult >> isClassRenameResult [
 				and: [ self originalClassName ~= self currentClassName asString ] ]
 ]
 
+{ #category : #'accessing - delegated' }
+GtLClassModificationResult >> isTrait [
+	^ self updatedClass isTrait
+]
+
+{ #category : #'magritte-description' }
+GtLClassModificationResult >> isTraitDescription [
+	<magritteDescription>
+	^ MABooleanDescription new
+		label: 'Is trait';
+		accessor: #isTrait;
+		yourself
+]
+
 { #category : #refactoring }
 GtLClassModificationResult >> llmChangeEntry [
 	"A renamed class is listed under both names. Its new definition is listed only when it changed by more than the name, as when the same refactoring also added a slot"
@@ -338,6 +352,20 @@ GtLClassModificationResult >> packageNameDescription [
 		label: 'Package';
 		accessor: #packageName;
 		beRequired;
+		yourself
+]
+
+{ #category : #'accessing - delegated' }
+GtLClassModificationResult >> packageTagName [
+	^ self updatedClass packageTagName
+]
+
+{ #category : #'magritte-description' }
+GtLClassModificationResult >> packageTagNameDescription [
+	<magritteDescription>
+	^ MAStringDescription new
+		label: 'Package tag';
+		accessor: #packageTagName;
 		yourself
 ]
 

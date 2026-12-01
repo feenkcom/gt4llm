@@ -79,7 +79,7 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMixedResults 
 	"Fourth element: could not create class error"
 	self assert: (classesJson fourth at: 'targetClassName') equals: 'FailedClass'.
 	self assert: (classesJson fourth at: 'packageName') equals: 'TestPackage'.
-	self assert: (classesJson fourth at: 'messageText') equals: 'Class creation error: unknown error'.
+	self assert: (classesJson fourth at: 'errorMessage') equals: 'Class creation error: unknown error'.
 	
 	^ dataBlock
 ]
@@ -90,38 +90,41 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMultipleClass
 	<return: #GtLPrimitiveMessageDataBlock>
 	| result compositeView dataBlock firstClassJson secondClassJson expectedJson |
 	result := self creationResultWithMultipleClasses.
-	
+
 	compositeView := result llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
+
 	firstClassJson := NeoJSONObject new
-		at: 'currentClassName' put: 'SampleCreatedClass';
-		at: 'superclassName' put: 'Object';
-		at: 'packageName' put: 'SamplePackage';
-		at: 'comment' put: 'A sample class';
-		at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
-		at: 'classSlotNames' put: NeoJSONArray new;
-		at: 'classVariableNames' put: NeoJSONArray new;
-		at: 'traitCompositionString' put: '{}';
-		yourself.
+			at: 'currentClassName' put: 'SampleCreatedClass';
+			at: 'isTrait' put: false;
+			at: 'superclassName' put: 'Object';
+			at: 'packageName' put: 'SamplePackage';
+			at: 'packageTagName' put: nil;
+			at: 'comment' put: 'A sample class';
+			at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
+			at: 'classSlotNames' put: NeoJSONArray new;
+			at: 'classVariableNames' put: NeoJSONArray new;
+			at: 'traitCompositionString' put: '{}';
+			yourself.
 	secondClassJson := NeoJSONObject new
-		at: 'currentClassName' put: 'AnotherCreatedClass';
-		at: 'superclassName' put: 'Exception';
-		at: 'packageName' put: 'SamplePackage';
-		at: 'comment' put: 'Another sample class';
-		at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('value' 'count'));
-		at: 'classSlotNames' put: NeoJSONArray new;
-		at: 'classVariableNames' put: NeoJSONArray new;
-		at: 'traitCompositionString' put: '{}';
-		yourself.
-	expectedJson := {
-		'classes' -> (NeoJSONArray with: firstClassJson with: secondClassJson)
-	} asDictionary.
+			at: 'currentClassName' put: 'AnotherCreatedClass';
+			at: 'isTrait' put: false;
+			at: 'superclassName' put: 'Exception';
+			at: 'packageName' put: 'SamplePackage';
+			at: 'packageTagName' put: nil;
+			at: 'comment' put: 'Another sample class';
+			at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('value' 'count'));
+			at: 'classSlotNames' put: NeoJSONArray new;
+			at: 'classVariableNames' put: NeoJSONArray new;
+			at: 'traitCompositionString' put: '{}';
+			yourself.
+	expectedJson := {'classes'
+				-> (NeoJSONArray with: firstClassJson with: secondClassJson)} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 
@@ -131,28 +134,29 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithSingleClass [
 	<return: #GtLPrimitiveMessageDataBlock>
 	| result compositeView dataBlock expectedClassJson expectedJson |
 	result := self creationResultWithSingleClass.
-	
+
 	compositeView := result llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
+
 	expectedClassJson := NeoJSONObject new
-		at: 'currentClassName' put: 'SampleCreatedClass';
-		at: 'superclassName' put: 'Object';
-		at: 'packageName' put: 'SamplePackage';
-		at: 'comment' put: 'A sample class';
-		at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
-		at: 'classSlotNames' put: NeoJSONArray new;
-		at: 'classVariableNames' put: NeoJSONArray new;
-		at: 'traitCompositionString' put: '{}';
-		yourself.
-	expectedJson := {
-		'classes' -> (NeoJSONArray with: expectedClassJson)
-	} asDictionary.
+			at: 'currentClassName' put: 'SampleCreatedClass';
+			at: 'isTrait' put: false;
+			at: 'superclassName' put: 'Object';
+			at: 'packageName' put: 'SamplePackage';
+			at: 'packageTagName' put: nil;
+			at: 'comment' put: 'A sample class';
+			at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
+			at: 'classSlotNames' put: NeoJSONArray new;
+			at: 'classVariableNames' put: NeoJSONArray new;
+			at: 'traitCompositionString' put: '{}';
+			yourself.
+	expectedJson := {'classes' -> (NeoJSONArray with: expectedClassJson)}
+			asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 

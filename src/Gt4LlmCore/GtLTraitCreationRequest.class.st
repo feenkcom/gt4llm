@@ -3,53 +3,41 @@ Class {
 	#superclass : #Object,
 	#instVars : [
 		'targetTraitName',
-		'instanceVariables',
-		'classVariables',
 		'traitCompositionString',
-		'package',
 		'comment',
-		'packageTag',
-		'classInstanceVariables'
+		'packageName',
+		'packageTagName',
+		'instanceSlotNames',
+		'classSlotNames'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
 { #category : #accessing }
-GtLTraitCreationRequest >> classInstanceVariables [
-	^ classInstanceVariables
+GtLTraitCreationRequest >> classSlotNames [
+	^ classSlotNames
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> classInstanceVariables: aStringOrCollection [
-	classInstanceVariables := aStringOrCollection
+GtLTraitCreationRequest >> classSlotNames: aCollection [
+	classSlotNames := aCollection
 ]
 
-{ #category : #'magritte - descriptions' }
-GtLTraitCreationRequest >> classInstanceVariablesDescription [
+{ #category : #'magritte-description' }
+GtLTraitCreationRequest >> classSlotNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Class instance variables';
-		accessor: #classInstanceVariables;
+	^ MAToManyScalarRelationDescription new
+		label: 'Class slots';
+		accessor: #classSlotNames;
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> classVariables [
-	^ classVariables
-]
+GtLTraitCreationRequest >> classVariableNames [
+	"A trait has no class variables, so its request has no field for them"
 
-{ #category : #accessing }
-GtLTraitCreationRequest >> classVariables: aStringOrCollection [
-	classVariables := aStringOrCollection
-]
-
-{ #category : #'magritte - descriptions' }
-GtLTraitCreationRequest >> classVariablesDescription [
-	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Class variables';
-		accessor: #classVariables;
-		beOptional
+	^ #()
 ]
 
 { #category : #accessing }
@@ -72,21 +60,22 @@ GtLTraitCreationRequest >> commentDescription [
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> instanceVariables [
-	^ instanceVariables
+GtLTraitCreationRequest >> instanceSlotNames [
+	^ instanceSlotNames
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> instanceVariables: aStringOrCollection [
-	instanceVariables := aStringOrCollection
+GtLTraitCreationRequest >> instanceSlotNames: aCollection [
+	instanceSlotNames := aCollection
 ]
 
-{ #category : #'magritte - descriptions' }
-GtLTraitCreationRequest >> instanceVariablesDescription [
+{ #category : #'magritte-description' }
+GtLTraitCreationRequest >> instanceSlotNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Instance variables';
-		accessor: #instanceVariables;
+	^ MAToManyScalarRelationDescription new
+		label: 'Instance slots';
+		accessor: #instanceSlotNames;
+		classes: {String};
 		beOptional
 ]
 
@@ -95,41 +84,46 @@ GtLTraitCreationRequest >> isErrorDomainObject [
 	^false
 ]
 
-{ #category : #accessing }
-GtLTraitCreationRequest >> package [
-	^ package
+{ #category : #testing }
+GtLTraitCreationRequest >> isTraitCreationRequest [
+	^ true
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> package: aString [
-	package := aString
+GtLTraitCreationRequest >> packageName [
+	^ packageName
+]
+
+{ #category : #accessing }
+GtLTraitCreationRequest >> packageName: aString [
+	packageName := aString
 ]
 
 { #category : #'magritte-description' }
-GtLTraitCreationRequest >> packageDescription [
+GtLTraitCreationRequest >> packageNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package';
-		accessor: #package;
+		accessor: #packageName;
 		beRequired
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> packageTag [
-	^ packageTag
+GtLTraitCreationRequest >> packageTagName [
+	^ packageTagName
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> packageTag: aString [
-	packageTag := aString
+GtLTraitCreationRequest >> packageTagName: aString [
+	packageTagName := aString
 ]
 
 { #category : #'magritte-description' }
-GtLTraitCreationRequest >> packageTagDescription [
+GtLTraitCreationRequest >> packageTagNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package tag';
-		accessor: #packageTag;
+		accessor: #packageTagName;
 		beOptional
 ]
 
@@ -150,6 +144,11 @@ GtLTraitCreationRequest >> superclassName [
 { #category : #accessing }
 GtLTraitCreationRequest >> targetClassName [
 	^ self targetTraitName
+]
+
+{ #category : #accessing }
+GtLTraitCreationRequest >> targetNameKey [
+	^ 'targetTraitName'
 ]
 
 { #category : #accessing }

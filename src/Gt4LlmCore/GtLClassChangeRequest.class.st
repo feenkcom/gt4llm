@@ -4,131 +4,137 @@ Class {
 	#instVars : [
 		'targetClassName',
 		'superclassName',
-		'instanceVariables',
-		'classVariables',
-		'package',
-		'packageTag',
-		'classInstanceVariables',
-		'traitCompositionString'
+		'traitCompositionString',
+		'packageName',
+		'packageTagName',
+		'instanceSlotNames',
+		'classSlotNames',
+		'classVariableNames'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
 { #category : #accessing }
-GtLClassChangeRequest >> classInstanceVariables [
-	^ classInstanceVariables ifNil: [ #() ]
+GtLClassChangeRequest >> classSlotNames [
+	^ classSlotNames
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> classInstanceVariables: aStringOrCollection [
-	classInstanceVariables := aStringOrCollection
+GtLClassChangeRequest >> classSlotNames: aCollection [
+	classSlotNames := aCollection
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> classInstanceVariablesDescription [
+GtLClassChangeRequest >> classSlotNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'Instance variables';
-		accessor: #classInstanceVariables;
-		classes: { String };
+		label: 'Class slots';
+		accessor: #classSlotNames;
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> classVariables [
-	^ classVariables ifNil: [ #() ]
+GtLClassChangeRequest >> classVariableNames [
+	^ classVariableNames
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> classVariables: aStringOrCollection [
-	classVariables := aStringOrCollection
+GtLClassChangeRequest >> classVariableNames: aCollection [
+	classVariableNames := aCollection
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> classVariablesDescription [
+GtLClassChangeRequest >> classVariableNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
 		label: 'Class variables';
-		accessor: #classVariables;
-		classes: { String };
+		accessor: #classVariableNames;
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> instanceVariables [
-	^ instanceVariables ifNil: [ #() ]
+GtLClassChangeRequest >> instanceSlotNames [
+	^ instanceSlotNames
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> instanceVariables: aStringOrCollection [
-	instanceVariables := aStringOrCollection
+GtLClassChangeRequest >> instanceSlotNames: aCollection [
+	instanceSlotNames := aCollection
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> instanceVariablesDescription [
+GtLClassChangeRequest >> instanceSlotNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'Instance variables';
-		accessor: #instanceVariables;
-		classes: { String };
+		label: 'Instance slots';
+		accessor: #instanceSlotNames;
+		classes: {String};
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> package [
-	^ package
+GtLClassChangeRequest >> packageName [
+	^ packageName
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> package: aString [
-	package := aString
+GtLClassChangeRequest >> packageName: aString [
+	packageName := aString
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> packageDescription [
+GtLClassChangeRequest >> packageNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package';
-		accessor: #package;
+		accessor: #packageName;
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> packageTag [
-	^ packageTag
+GtLClassChangeRequest >> packageTagName [
+	^ packageTagName
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> packageTag: aString [
-	packageTag := aString
+GtLClassChangeRequest >> packageTagName: aString [
+	packageTagName := aString
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> packageTagDescription [
+GtLClassChangeRequest >> packageTagNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package tag';
-		accessor: #packageTag;
+		accessor: #packageTagName;
 		beOptional
 ]
 
 { #category : #printing }
 GtLClassChangeRequest >> printOn: aStream [
 	super printOn: aStream.
-	aStream parenthesize: [
-		aStream nextPutAll: (targetClassName ifNil: [ 'unnamed' ]).
-		superclassName ifNotNil: [ 
-			aStream nextPutAll: ' < ';
-				nextPutAll: superclassName ].
-		self instanceVariables ifNotEmpty: [ :ivars |
-			aStream nextPutAll: ' ivars: ';
-				nextPutAll: ivars asArray asString ].
-		self classVariables ifNotEmpty: [ :cvars |
-			aStream nextPutAll: ' cvars: ';
-				nextPutAll: cvars asArray asString ].
-		package ifNotNil: [ 
-			aStream nextPutAll: ' in ';
-				nextPutAll: package ] ]
+	aStream
+		parenthesize: [ aStream nextPutAll: (targetClassName ifNil: [ 'unnamed' ]).
+			superclassName
+				ifNotNil: [ aStream
+						nextPutAll: ' < ';
+						nextPutAll: superclassName ].
+			instanceSlotNames
+				ifNotNil: [ :ivars | 
+					aStream
+						nextPutAll: ' ivars: ';
+						nextPutAll: ivars asArray asString ].
+			classVariableNames
+				ifNotNil: [ :cvars | 
+					aStream
+						nextPutAll: ' cvars: ';
+						nextPutAll: cvars asArray asString ].
+			packageName
+				ifNotNil: [ aStream
+						nextPutAll: ' in ';
+						nextPutAll: packageName ] ]
 ]
 
 { #category : #accessing }

@@ -8,14 +8,14 @@ Class {
 
 { #category : #helpers }
 GtLToolForPreviewRefactoringExamples >> addClassTransformation [
-	^(Dictionary new)
+	^ Dictionary new
 		at: 'AddClass'
-			put: ((Dictionary new)
-					at: 'newClassName' put: 'GtLPreviewedExampleClass';
+			put: (Dictionary new
+					at: 'targetClassName' put: 'GtLPreviewedExampleClass';
 					at: 'superclassName' put: 'Object';
 					at: 'packageName' put: 'Gt4LlmCore-Examples';
-					at: 'slotNames' put: 'first second';
-					at: 'tagName' put: '';
+					at: 'instanceSlotNames' put: #('first' 'second');
+					at: 'packageTagName' put: '';
 					yourself);
 		yourself
 ]
@@ -63,6 +63,33 @@ GtLToolForPreviewRefactoringExamples >> previewAddClass [
 				, 'slots: { #first . #second };' , String cr , String tab
 				, 'package: ''Gt4LlmCore-Examples'''.
 	self assert: (Smalltalk globals includesKey: #GtLPreviewedExampleClass) not.
+	^ call
+]
+
+{ #category : #examples }
+GtLToolForPreviewRefactoringExamples >> previewAddClassTrimsTheNames [
+	"Like the other class tools, AddClass trims the names it is given"
+
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLToolForPreviewRefactoring new
+			withArguments: (self
+					argumentsWithTransformations: {Dictionary new
+								at: 'AddClass'
+									put: (Dictionary new
+											at: 'targetClassName' put: ' GtLPreviewedExampleClass ';
+											at: 'superclassName' put: ' Object ';
+											at: 'packageName' put: ' Gt4LlmCore-Examples ';
+											at: 'instanceSlotNames' put: #(' first ');
+											yourself);
+								yourself})
+			inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new).
+	self
+		assert: (self modelOf: call) changes first newSource
+		equals: 'Object << #GtLPreviewedExampleClass' , String cr , String tab
+				, 'slots: { #first };' , String cr , String tab
+				, 'package: ''Gt4LlmCore-Examples'''.
 	^ call
 ]
 
@@ -553,13 +580,43 @@ GtLToolForPreviewRefactoringExamples >> refuseAddClassWith: aDictionary [
 ]
 
 { #category : #examples }
+GtLToolForPreviewRefactoringExamples >> refuseAddClassWithInvalidSlotsOrSuperclass [
+	"The slot names are checked as in the other class tools, and the superclass must be a class: not a trait, Trait or another global"
+
+	<gtExample>
+	| arguments call |
+	arguments := Dictionary new
+			at: 'targetClassName' put: 'GtLPreviewedExampleClass';
+			at: 'superclassName' put: 'Object';
+			at: 'packageName' put: 'Gt4LlmCore-Examples';
+			at: 'instanceSlotNames' put: #('first' 'first');
+			yourself.
+	call := self refuseAddClassWith: arguments.
+	self
+		assertProblem: (self modelOf: call)
+		withErrorMessage: 'Invalid transformations: first is given more than once in instanceSlotNames'.
+	arguments at: 'instanceSlotNames' put: #('first').
+	{'TGtLExampleTrait' -> 'TGtLExampleTrait is not a class'.
+		'Trait' -> 'A class cannot have Trait as superclass'.
+		'Transcript' -> 'Transcript is not a class'.
+		'Object class' -> 'Class not found: Object class'}
+		do: [ :each | 
+			arguments at: 'superclassName' put: each key.
+			call := self refuseAddClassWith: arguments.
+			self
+				assertProblem: (self modelOf: call)
+				withErrorMessage: 'Invalid transformations: ' , each value ].
+	^ call
+]
+
+{ #category : #examples }
 GtLToolForPreviewRefactoringExamples >> refuseInvalidAddClass [
 	"The names of an added class are checked before the refactoring engine runs, and all the problems of a kind are named: the problems with the parameters first, then, once the parameters are valid, the problems with the code"
 
 	<gtExample>
 	| arguments call |
 	arguments := Dictionary new
-			at: 'newClassName' put: 'Object';
+			at: 'targetClassName' put: 'Object';
 			at: 'superclassName' put: 'GtLNoSuchSuperclass';
 			at: 'packageName' put: ' ';
 			yourself.

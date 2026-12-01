@@ -34,6 +34,32 @@ GtLACPClaudeCodeTranscriptExamples >> browsingDoesNotDecodeSnapshot [
 ]
 
 { #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> creationTimeLeavesTitleDiscoveryLazy [
+	<gtExample>
+	| entries session timestamp |
+	timestamp := '2026-11-01T10:00:00Z'.
+	entries := {{'cwd' -> '/other-project'.
+				'sessionId' -> self secondId.
+				'timestamp' -> '2026-10-31T10:00:00Z'} asDictionary.
+			{'cwd' -> self projectDirectory fullName.
+				'sessionId' -> self firstId.
+				'timestamp' -> timestamp} asDictionary.
+			self titleRecord: 'Initial title' field: 'aiTitle'}.
+	session := self transcriptWithRecords: entries.
+	self
+		assert: session createdAt
+		equals: (DateAndTime fromString: timestamp) asUTC.
+	self assert: session directoryRecord lineNumber equals: 2.
+	self assert: session hasRawBytes not.
+	self
+		writeRecords: entries , {self titleRecord: 'Later title' field: 'aiTitle'}
+		to: session file.
+	self assert: session title equals: 'Later title'.
+	self assert: session selectedTitleRecord lineNumber equals: 4.
+	^ session
+]
+
+{ #category : #examples }
 GtLACPClaudeCodeTranscriptExamples >> decodedTextSharesByteSnapshot [
 	<gtExample>
 	| session |
@@ -195,6 +221,22 @@ GtLACPClaudeCodeTranscriptExamples >> metadataLineNumbersWithMixedLineEndings [
 ]
 
 { #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> missingDirectoryIsCachedUntilRead [
+	<gtExample>
+	| session |
+	session := self
+			transcriptWithRecords: {self titleRecord: 'Title only' field: 'aiTitle'}.
+	self assert: session directoryRecord isNil.
+	self
+		writeRecords: {{'cwd' -> self projectDirectory fullName} asDictionary}
+		to: session file.
+	self assert: session directoryRecord isNil.
+	session read.
+	self assert: session directory equals: self projectDirectory.
+	^ session
+]
+
+{ #category : #examples }
 GtLACPClaudeCodeTranscriptExamples >> rawDataReadsFileAfterBrowsing [
 	<gtExample>
 	| session |
@@ -204,6 +246,30 @@ GtLACPClaudeCodeTranscriptExamples >> rawDataReadsFileAfterBrowsing [
 	self assert: session hasRawBytes.
 	self assert: session recordCount equals: 1.
 	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> readLinesAcrossChunkBoundaries [
+	<gtExample>
+	| session bytes lines |
+	session := self transcriptWithRecords: #().
+	bytes := (String
+			streamContents: [ :stream | 
+				stream
+					nextPutAll: 'abc';
+					cr;
+					lf;
+					lf;
+					nextPutAll: 'éx🦊 encore';
+					cr;
+					nextPutAll: 'final' ]) utf8Encoded.
+	lines := OrderedCollection new.
+	session
+		readLinesFrom: bytes readStream
+		chunkSize: 4
+		do: [ :line | lines add: line asByteArray utf8Decoded ].
+	self assert: lines asArray equals: #('abc' '' 'éx🦊 encore' 'final').
+	^ lines
 ]
 
 { #category : #examples }

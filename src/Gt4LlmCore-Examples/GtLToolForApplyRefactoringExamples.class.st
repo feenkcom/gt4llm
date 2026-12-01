@@ -11,11 +11,11 @@ GtLToolForApplyRefactoringExamples >> addClassTransformationNamed: aClassName in
 	^ Dictionary new
 		at: 'AddClass'
 			put: (Dictionary new
-					at: 'newClassName' put: aClassName asString;
+					at: 'targetClassName' put: aClassName asString;
 					at: 'superclassName' put: 'Object';
 					at: 'packageName' put: aPackageName asString;
-					at: 'slotNames' put: 'first second';
-					at: 'tagName' put: '';
+					at: 'instanceSlotNames' put: #('first' 'second');
+					at: 'packageTagName' put: '';
 					yourself);
 		yourself
 ]
@@ -71,7 +71,7 @@ GtLToolForApplyRefactoringExamples >> applyAddClass [
 
 { #category : #examples }
 GtLToolForApplyRefactoringExamples >> applyAddClassInTag [
-	"An added class can go to a tag of its package; without slotNames, it has no slots"
+	"An added class can go to a tag of its package; without instanceSlotNames, it has no slots"
 
 	<gtExample>
 	^ self
@@ -83,10 +83,10 @@ GtLToolForApplyRefactoringExamples >> applyAddClassInTag [
 					previewTransformation: (Dictionary new
 							at: 'AddClass'
 								put: (Dictionary new
-										at: 'newClassName' put: newClassName;
+										at: 'targetClassName' put: newClassName;
 										at: 'superclassName' put: 'Object';
 										at: 'packageName' put: aRootClass package name asString;
-										at: 'tagName' put: 'Support';
+										at: 'packageTagName' put: 'Support';
 										yourself);
 							yourself)
 					in: objectStorage.
