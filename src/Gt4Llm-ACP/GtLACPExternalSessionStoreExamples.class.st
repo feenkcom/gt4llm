@@ -201,6 +201,30 @@ GtLACPExternalSessionStoreExamples >> loadableStoredSession [
 ]
 
 { #category : #examples }
+GtLACPExternalSessionStoreExamples >> loadedClaudeSessionRestoresStoredTitle [
+	<gtExample>
+	| root client session |
+	root := (FileLocator temp / ('gt-acp-claude-' , UUID new asString))
+			asFileReference.
+	client := GtLACPClaudeCodeClient new
+			transportFactory: [ :configuration :directory | GtLACPExamples new transport ];
+			yourself.
+	client configuration
+		environment: {'CLAUDE_CONFIG_DIR' -> root fullName} asDictionary.
+	[ self
+		writeRecords: {{'type' -> 'ai-title'.
+					'sessionId' -> self firstId.
+					'aiTitle' -> 'Restored title'} asDictionary}
+		to: root / 'projects' / 'fixture' / (self firstId , '.jsonl').
+	session := client loadSession: self firstId in: root.
+	self assert: session isReady.
+	self assert: session conversationTitle equals: 'Restored title' ]
+		ensure: [ client stop.
+			root ensureDeleteAll ].
+	^ session
+]
+
+{ #category : #examples }
 GtLACPExternalSessionStoreExamples >> malformedRecordIsReported [
  <gtExample>
  | root file store |
