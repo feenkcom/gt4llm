@@ -49,14 +49,14 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
  composition := (request traitCompositionString ifNil: [ '''' ]) asString trimBoth.
  (composition isEmpty or: [ composition = ''{}'' ]) ifFalse: [
  ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait composition'') ].
- self extractVariables.
+ self extractVariablesIfError: [ :error | ^ errorBlock value: error ].
  traitComposition := ''{}''.
  self extractPackageIfError: [ :error | ^ errorBlock value: error ].
  self extractPackageTagIfError: [ :error | ^ errorBlock value: error ]'>
 	self extractTargetClassIfError: errorBlock.
 	self validateTraitRequestIfError: errorBlock.
 	self extractSuperclassIfError: errorBlock.
-	self extractVariables.
+	self extractVariablesIfError: errorBlock.
 	self extractTraitCompositionIfError: errorBlock.
 	self extractPackageIfError: errorBlock.
 	self extractPackageTagIfError: errorBlock
@@ -64,20 +64,15 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractPackageIfError: errorBlock [
-	"Extract the package name from the request.
-	If not provided, use the current package of the target class."
+	"An omitted package keeps the current one"
 
 	<gsCode: ' packageName := request packageName ifNil: [ targetClass category ] ifNotNil: [ :value | value asString trimBoth ].
- packageName isEmpty ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: ''packageName'') ]'>
-	| packageValue |
-	packageValue := request packageName.
-	packageValue notNil
-		ifTrue: [ | pkgName |
-			pkgName := packageValue asString trimBoth.
-			pkgName isEmpty
-				ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'packageName') ].
-			packageName := pkgName ]
-		ifFalse: [ packageName := targetClass package name ]
+ packageName isEmpty ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''packageName is empty'') ]'>
+	request packageName ifNil: [ ^ packageName := targetClass package name ].
+	packageName := request packageName asString trimBoth.
+	packageName isEmpty
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: 'packageName is empty') ]
 ]
 
 { #category : #extraction }
@@ -162,23 +157,45 @@ GtLClassChangeDataExtractor >> extractTraitCompositionIfError: errorBlock [
 					ifError: [ :anError | ^ errorBlock value: anError ] ]
 ]
 
-{ #category : #extracting }
-GtLClassChangeDataExtractor >> extractVariables [
+{ #category : #extraction }
+GtLClassChangeDataExtractor >> extractVariablesIfError: errorBlock [
 	"An omitted list keeps the current variables; a given list replaces them, so an empty one removes them all"
 
-	<gsCode: ' instanceVariables := (self namesIn: request instanceSlotNames)
+	<gsCode: ' | validator |
+	validator := GtLVariableNamesValidator new.
+	instanceVariables := (validator
+			namesIn: request instanceSlotNames
+			field: ''instanceSlotNames''
+			ifError: [ :error | ^ errorBlock value: error ])
 		ifNil: [ targetClass instVarNames collect: #asString ].
-	classInstanceVariables := (self namesIn: request classSlotNames)
+	classInstanceVariables := (validator
+			namesIn: request classSlotNames
+			field: ''classSlotNames''
+			ifError: [ :error | ^ errorBlock value: error ])
 		ifNil: [ targetClass class instVarNames collect: #asString ].
-	classVariables := (self namesIn: request classVariableNames)
+	classVariables := (validator
+			namesIn: request classVariableNames
+			field: ''classVariableNames''
+			ifError: [ :error | ^ errorBlock value: error ])
 		ifNil: [ targetClass classVarNames collect: #asString ]'>
-	instanceVariables := (self namesIn: request instanceSlotNames)
+	| validator |
+	validator := GtLVariableNamesValidator new.
+	instanceVariables := (validator
+			namesIn: request instanceSlotNames
+			field: 'instanceSlotNames'
+			ifError: [ :anError | ^ errorBlock value: anError ])
 			ifNil: [ targetClass localSlots collect: [ :slot | slot copy ] ]
 			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
-	classInstanceVariables := (self namesIn: request classSlotNames)
+	classInstanceVariables := (validator
+			namesIn: request classSlotNames
+			field: 'classSlotNames'
+			ifError: [ :anError | ^ errorBlock value: anError ])
 			ifNil: [ targetClass classSide localSlots collect: [ :slot | slot copy ] ]
 			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
-	classVariables := (self namesIn: request classVariableNames)
+	classVariables := (validator
+			namesIn: request classVariableNames
+			field: 'classVariableNames'
+			ifError: [ :anError | ^ errorBlock value: anError ])
 			ifNil: [ targetClass classVariables collect: [ :variable | variable copy ] ]
 			ifNotNil: [ :names | names collect: [ :each | each asSymbol asClassVariable ] ]
 ]
@@ -210,12 +227,6 @@ GtLClassChangeDataExtractor >> instanceVariables [
 { #category : #accessing }
 GtLClassChangeDataExtractor >> instanceVariables: aCollection [
 	instanceVariables := aCollection
-]
-
-{ #category : #private }
-GtLClassChangeDataExtractor >> namesIn: aCollectionOrNil [
-	^ aCollectionOrNil
-		ifNotNil: [ :names | names collect: [ :each | each asString trimBoth ] ]
 ]
 
 { #category : #accessing }

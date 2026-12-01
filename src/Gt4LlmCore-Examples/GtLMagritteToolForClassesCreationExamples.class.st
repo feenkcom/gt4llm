@@ -104,6 +104,51 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithCodeAsTraitCompositi
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassesCreationExamples >> createClassWithEmptyPackageName [
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassesCreationExamplesNoPackage.
+	self removeClassNamedIfPresent: className.
+	[ call := self
+			executeTool: GtLMagritteToolForClassesCreation new
+			withArguments: {'classes'
+						-> {{'targetClassName' -> className.
+									'superclassName' -> 'Object'.
+									'packageName' -> ' '} asDictionary}.
+					'traits' -> {}} asDictionary.
+	self
+		assert: call result targetObject classes first errorMessage
+		equals: 'packageName is empty'.
+	self assert: (Smalltalk globals includesKey: className) not ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassesCreationExamples >> createClassWithInvalidVariableNames [
+	"An empty name is refused, and the class is not created"
+
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassesCreationExamplesInvalidNames.
+	self removeClassNamedIfPresent: className.
+	[ call := self
+			executeTool: GtLMagritteToolForClassesCreation new
+			withArguments: {'classes'
+						-> {{'targetClassName' -> className.
+									'superclassName' -> 'Object'.
+									'packageName' -> 'Gt4LlmCoreNewPackage'.
+									'instanceSlotNames' -> #('first' '')} asDictionary}.
+					'traits' -> {}} asDictionary.
+	self
+		assert: call result targetObject classes first errorMessage
+		equals: 'instanceSlotNames has an empty name'.
+	self assert: (Smalltalk globals includesKey: className) not ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassName [
 	<gtExample>
 	| call |

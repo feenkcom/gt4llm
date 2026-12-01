@@ -56,7 +56,7 @@ GtLClassCreationDataExtractor >> extractAllIfError: errorBlock [
 
 	self extractTargetClassNameIfError: errorBlock.
 	self extractSuperclassIfError: errorBlock.
-	self extractVariables.
+	self extractVariablesIfError: errorBlock.
 	self extractTraitCompositionIfError: errorBlock.
 	self extractPackageIfError: errorBlock.
 	self extractPackageTagIfError: errorBlock.
@@ -80,15 +80,10 @@ GtLClassCreationDataExtractor >> extractComment [
 
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractPackageIfError: errorBlock [
-	"Extract and validate the package name from the request."
-
-	| packageValue pkgName |
-	packageValue := request packageName.
-	pkgName := (packageValue ifNil: [ '' ]) asString trimBoth.
-	pkgName isEmpty
-		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'packageName') ].
-
-	packageName := pkgName
+	packageName := (request packageName ifNil: [ '' ]) asString trimBoth.
+	packageName isEmpty
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: 'packageName is empty') ]
 ]
 
 { #category : #extraction }
@@ -145,14 +140,25 @@ GtLClassCreationDataExtractor >> extractTraitCompositionIfError: errorBlock [
 ]
 
 { #category : #extraction }
-GtLClassCreationDataExtractor >> extractVariables [
-	"Extract the instance, class instance and class variables from the request, none when omitted"
+GtLClassCreationDataExtractor >> extractVariablesIfError: errorBlock [
+	"An omitted list gives no variables"
 
-	instanceSlots := (self trimmedNamesIn: request instanceSlotNames)
+	| validator |
+	validator := GtLVariableNamesValidator new.
+	instanceSlots := ((validator
+			namesIn: request instanceSlotNames
+			field: 'instanceSlotNames'
+			ifError: [ :anError | ^ errorBlock value: anError ]) ifNil: [ #() ])
 			collect: [ :each | each asSymbol asSlot ].
-	classSlots := (self trimmedNamesIn: request classSlotNames)
+	classSlots := ((validator
+			namesIn: request classSlotNames
+			field: 'classSlotNames'
+			ifError: [ :anError | ^ errorBlock value: anError ]) ifNil: [ #() ])
 			collect: [ :each | each asSymbol asSlot ].
-	classVariables := (self trimmedNamesIn: request classVariableNames)
+	classVariables := ((validator
+			namesIn: request classVariableNames
+			field: 'classVariableNames'
+			ifError: [ :anError | ^ errorBlock value: anError ]) ifNil: [ #() ])
 			collect: [ :each | each asSymbol asClassVariable ]
 ]
 
@@ -256,11 +262,4 @@ GtLClassCreationDataExtractor >> traitComposition [
 { #category : #accessing }
 GtLClassCreationDataExtractor >> traitComposition: aTraitComposition [
 	traitComposition := aTraitComposition
-]
-
-{ #category : #private }
-GtLClassCreationDataExtractor >> trimmedNamesIn: aCollectionOrNil [
-	^ (aCollectionOrNil ifNil: [ #() ])
-		collect: [ :each | each asString trimBoth ]
-		as: Array
 ]

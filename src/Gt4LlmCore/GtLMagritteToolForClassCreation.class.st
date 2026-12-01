@@ -21,7 +21,7 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 	"Create a class from a request. Returns a GtLClassModificationResult or an error domain object.
 	This method is reused by GtLMagritteToolForClassesCreation."
 
-	<gsCode: '	| className superclassName superclass packageName traitComposition variables createdClass description |
+	<gsCode: '	| className superclassName superclass packageName traitComposition validator variables createdClass description |
 	(aRequest isKindOf: GtLTraitCreationRequest)
 		ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait creation'' ].
 	className := (aRequest targetClassName ifNil: [ '''' ]) asString trimBoth.
@@ -35,17 +35,19 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 	superclass := GsSession currentSession objectNamed: superclassName asSymbol.
 	superclass ifNil: [ ^ GtLMissingDomainObject new objectName: superclassName ].
 	packageName := (aRequest packageName ifNil: [ '''' ]) asString trimBoth.
-	packageName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''packageName'' ].
+	packageName isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''packageName is empty'' ].
 	traitComposition := (aRequest traitCompositionString ifNil: [ '''' ]) asString trimBoth.
 	(traitComposition isEmpty or: [ traitComposition = ''{}'' ]) ifFalse: [
 		^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait composition'' ].
-	variables := [ :names | (names ifNil: [ #() ]) collect: [ :each | each asString trimBoth ] ].
+	validator := GtLVariableNamesValidator new.
+	variables := [ :names :field |
+		(validator namesIn: names field: field ifError: [ :error | ^ error ]) ifNil: [ #() ] ].
 	[
 		createdClass := superclass
 			subclass: className asSymbol
-			instVarNames: (variables value: aRequest instanceSlotNames)
-			classVars: (variables value: aRequest classVariableNames)
-			classInstVars: (variables value: aRequest classSlotNames)
+			instVarNames: (variables value: aRequest instanceSlotNames value: ''instanceSlotNames'')
+			classVars: (variables value: aRequest classVariableNames value: ''classVariableNames'')
+			classInstVars: (variables value: aRequest classSlotNames value: ''classSlotNames'')
 			poolDictionaries: #()
 			category: packageName
 			inDictionary: System myUserProfile symbolList first

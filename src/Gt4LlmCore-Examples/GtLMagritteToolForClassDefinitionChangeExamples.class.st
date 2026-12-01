@@ -845,6 +845,121 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithATraitAsSuperclass 
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeWithEmptyPackageName [
+	"A class is always in a package: an empty packageName is refused"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesNoPackage.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''packageName'' -> ''  ''} asDictionary} asDictionary.
+		self assert: call result targetObject errorMessage equals: ''packageName is empty''.
+		self
+			assert: (GsSession currentSession objectNamed: className) category
+			equals: ''Gt4LlmCoreNewPackage'' ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesNoPackage.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+	targetClass := (Object << className)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'packageName' -> '  '} asDictionary} asDictionary.
+	self
+		assert: call result targetObject errorMessage
+		equals: 'packageName is empty'.
+	self assert: targetClass package name equals: #Gt4LlmCoreNewPackage ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeWithInvalidVariableNames [
+	"An empty or repeated name is refused before the class changes"
+
+	<gsCode: '	<gtExample>
+	| className emptyNameCall repeatedNameCall targetClass |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesNames.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #(''first'')
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		emptyNameCall := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''instanceSlotNames'' -> #(''first'' '''')} asDictionary} asDictionary.
+		repeatedNameCall := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''classVariableNames'' -> #(''Cache'' ''Cache'')} asDictionary} asDictionary.
+		self
+			assert: emptyNameCall result targetObject errorMessage
+			equals: ''instanceSlotNames has an empty name''.
+		self
+			assert: repeatedNameCall result targetObject errorMessage
+			equals: ''Cache is given more than once in classVariableNames''.
+		targetClass := GsSession currentSession objectNamed: className.
+		self assert: (targetClass instVarNames collect: #asString) equals: #(''first'').
+		self assert: targetClass classVarNames isEmpty ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ repeatedNameCall'>
+	<gtExample>
+	| className emptyNameCall repeatedNameCall |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesNames.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+	targetClass := ((Object << className)
+			slots: {#first};
+			package: 'Gt4LlmCoreNewPackage') install.
+	emptyNameCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'instanceSlotNames' -> #('first' '')} asDictionary} asDictionary.
+	repeatedNameCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'classVariableNames' -> #('Cache' 'Cache')} asDictionary} asDictionary.
+	self
+		assert: emptyNameCall result targetObject errorMessage
+		equals: 'instanceSlotNames has an empty name'.
+	self
+		assert: repeatedNameCall result targetObject errorMessage
+		equals: 'Cache is given more than once in classVariableNames'.
+	self assert: (targetClass instanceVariables collect: #name) equals: #(#first).
+	self assert: targetClass classVariables isEmpty ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ repeatedNameCall
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeWithMissingClassChangeRequest [
 	<gtExample>
 	| call |
