@@ -19,29 +19,29 @@ GtLMagritteToolForClassesCreation >> classesDescription [
 { #category : #accessing }
 GtLMagritteToolForClassesCreation >> description [
 	^ 'Creates multiple classes and traits in a single request and reports each result. 
-Trait names usually starts with "T".
+Trait names usually start with "T". traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits.
 
 Example JSON arguments:
 {
   "classes": [
-    {"targetClassName": "MyClass", "superclassName": "Object", "package": "MyPackage", "packageTag": "MyTag", "traitCompositionString": "{TMyTrait}"},
+    {"targetClassName": "MyClass", "superclassName": "Object", "package": "MyPackage", "packageTag": "MyTag", "traitCompositionString": "TMyTrait"},
     {"targetClassName": "MySubclass", "superclassName": "MyClass", "package": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo"}
   ],
   "traits": [
     {"targetTraitName": "TMyTrait", "package": "MyPackage", "packageTag": "MyTag", "traitCompositionString": "{}"},
-    {"targetTraitName": "TMyTraitTwo", "package": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo", "traitCompositionString": "{TMyTrait}"}
+    {"targetTraitName": "TMyTraitTwo", "package": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo", "traitCompositionString": "TMyTrait"}
   ]
 }
 
 Example JSON response:
 {
   "classes": [
-    {"currentClassName": "MyClass", "superclassName": "Object", "packageName": "MyPackage", "instanceSlotNames": [], "classSlotNames": [], "classVariableNames": [], "traitCompositionString": "{TMyTrait}"},
+    {"currentClassName": "MyClass", "superclassName": "Object", "packageName": "MyPackage", "instanceSlotNames": [], "classSlotNames": [], "classVariableNames": [], "traitCompositionString": "TMyTrait"},
     {"currentClassName": "MySubclass", "superclassName": "MyClass", "packageName": "MyPackage", "instanceSlotNames": ["value"], "classSlotNames": [ "valueTwo" ], "traitCompositionString": "{}"}
   ],
   "traits": [
     {"currentTraitName": "TMyTrait", "packageName": "MyPackage", "instanceSlotNames": [], "classSlotNames": [], "traitCompositionString": "{}"},
-    {"currentTraitName": "TMyTraitTwo", "packageName": "MyPackage", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "traitCompositionString": "{TMyTrait}"}
+    {"currentTraitName": "TMyTraitTwo", "packageName": "MyPackage", "instanceSlotNames": ["value"], "classSlotNames": ["valueTwo"], "traitCompositionString": "TMyTrait"}
   ]
 }'
 ]

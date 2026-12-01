@@ -57,7 +57,7 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
 	self validateTraitRequestIfError: errorBlock.
 	self extractSuperclassIfError: errorBlock.
 	self extractVariables.
-	self extractTraitComposition.
+	self extractTraitCompositionIfError: errorBlock.
 	self extractPackageIfError: errorBlock.
 	self extractPackageTagIfError: errorBlock
 ]
@@ -152,16 +152,15 @@ GtLClassChangeDataExtractor >> extractTargetClassIfError: errorBlock [
 ]
 
 { #category : #extraction }
-GtLClassChangeDataExtractor >> extractTraitComposition [
-	"An omitted composition keeps the current one; an empty one, '' or '{}', removes all the traits"
+GtLClassChangeDataExtractor >> extractTraitCompositionIfError: errorBlock [
+	"An omitted composition keeps the current one"
 
-	| aString |
-	request traitCompositionString
-		ifNil: [ ^ traitComposition := targetClass traitComposition copyTraitExpression ].
-	aString := request traitCompositionString asString trimBoth.
-	traitComposition := aString isEmpty
-			ifTrue: [ #() ]
-			ifFalse: [ targetClass compiler evaluate: aString ]
+	traitComposition := request traitCompositionString
+			ifNil: [ targetClass traitComposition copyTraitExpression ]
+			ifNotNil: [ :aString | 
+				GtLTraitCompositionParser new
+					compositionFrom: aString asString
+					ifError: [ :anError | ^ errorBlock value: anError ] ]
 ]
 
 { #category : #extracting }

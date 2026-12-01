@@ -427,6 +427,61 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeSuperclassWithPartialAr
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionRefusesCode [
+	"The trait composition is read, not evaluated. GemStone has no traits, so it refuses any composition"
+
+	<gsCode: '	<gtExample>
+	| className globalName call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTraitCode.
+	globalName := #GtLMagritteToolForClassSignatureChangeExamplesGlobal.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''traitCompositionString'' -> ''Smalltalk globals at: #GtLMagritteToolForClassSignatureChangeExamplesGlobal put: 1. {}''} asDictionary} asDictionary.
+		self
+			assert: call result targetObject errorMessage
+			equals: ''GemStone does not support Trait composition''.
+		self assert: (Smalltalk globals includesKey: globalName) not ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			Smalltalk globals removeKey: globalName ifAbsent: [  ] ].
+	^ call'>
+	<gtExample>
+	| className globalName call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTraitCode.
+	globalName := #GtLMagritteToolForClassSignatureChangeExamplesGlobal.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+	targetClass := (Object << className)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'traitCompositionString'
+									-> 'Smalltalk globals at: #GtLMagritteToolForClassSignatureChangeExamplesGlobal put: 1. {}'}
+								asDictionary} asDictionary.
+	self
+		assert: (call result targetObject errorMessage
+				beginsWith: 'traitCompositionString takes only trait names joined with +').
+	self assert: (Smalltalk globals includesKey: globalName) not.
+	self assert: targetClass traitComposition isEmpty ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			Smalltalk globals removeKey: globalName ifAbsent: [  ] ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionToEmptyString [
 	"An empty trait composition removes all the traits, like {}. GemStone has no traits, so it only accepts the empty composition"
 

@@ -61,6 +61,41 @@ GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassesCreationExamples >> createClassWithCodeAsTraitComposition [
+	"The trait composition is read, not evaluated. GemStone has no traits, so it refuses any composition"
+
+	<gtExample>
+	| className globalName call result |
+	className := #GtLMagritteToolForClassesCreationExamplesTraitCode.
+	globalName := #GtLMagritteToolForClassesCreationExamplesGlobal.
+	self removeClassNamedIfPresent: className.
+	[ call := self
+			executeTool: GtLMagritteToolForClassesCreation new
+			withArguments: {'classes'
+						-> {{'targetClassName' -> className.
+									'superclassName' -> 'Object'.
+									'package' -> 'Gt4LlmCoreNewPackage'.
+									'traitCompositionString'
+										-> 'Smalltalk globals at: #GtLMagritteToolForClassesCreationExamplesGlobal put: 1. {}'}
+									asDictionary}.
+					'traits' -> {}} asDictionary.
+	result := call result targetObject classes first.
+	self assert: result isGtLlmErrorDomainObject.
+	self
+		gtDo: [ self
+				assert: (result errorMessage
+						beginsWith: 'traitCompositionString takes only trait names joined with +') ]
+		gemstoneDo: [ self
+				assert: result errorMessage
+				equals: 'GemStone does not support Trait composition' ].
+	self assert: (Smalltalk globals includesKey: className) not.
+	self assert: (Smalltalk globals includesKey: globalName) not ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			Smalltalk globals removeKey: globalName ifAbsent: [  ] ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassName [
 	<gtExample>
 	| call |

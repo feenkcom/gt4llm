@@ -53,11 +53,11 @@ GtLClassCreationDataExtractor >> comment: aString [
 GtLClassCreationDataExtractor >> extractAllIfError: errorBlock [
 	"Extract all data from the request.
 	Calls errorBlock for validation errors."
-	
+
 	self extractTargetClassNameIfError: errorBlock.
 	self extractSuperclassIfError: errorBlock.
 	self extractVariables.
-	self extractTraitComposition.
+	self extractTraitCompositionIfError: errorBlock.
 	self extractPackageIfError: errorBlock.
 	self extractPackageTagIfError: errorBlock.
 	self extractComment
@@ -138,17 +138,10 @@ GtLClassCreationDataExtractor >> extractTargetClassNameIfError: errorBlock [
 ]
 
 { #category : #extraction }
-GtLClassCreationDataExtractor >> extractTraitComposition [
-	"Extract the trait composition from the request."
-	| traitCompositionValue traitCompositionString |
-	
-	traitCompositionValue := request traitCompositionString.
-	traitCompositionString := traitCompositionValue ifNil: [ Behavior traitCompositionString ].
-	traitCompositionString := traitCompositionString asString trimBoth.
-	traitCompositionString isEmpty
-		ifTrue: [ traitCompositionString := Behavior traitCompositionString ].
-	
-	traitComposition := self class compiler evaluate: traitCompositionString
+GtLClassCreationDataExtractor >> extractTraitCompositionIfError: errorBlock [
+	traitComposition := GtLTraitCompositionParser new
+			compositionFrom: (request traitCompositionString ifNil: [ '' ]) asString
+			ifError: [ :anError | ^ errorBlock value: anError ]
 ]
 
 { #category : #extraction }
