@@ -534,6 +534,66 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionToEmpty
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionToOneTrait [
+	"A single trait name gives the class that trait. GemStone has no traits, so it refuses any composition"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesOneTrait.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''traitCompositionString'' -> ''TGtLMagritteToolForClassSignatureChangeExamplesTrait''} asDictionary} asDictionary.
+		self
+			assert: call result targetObject errorMessage
+			equals: ''GemStone does not support Trait composition'' ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className traitName call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesOneTrait.
+	traitName := #TGtLMagritteToolForClassSignatureChangeExamplesTrait.
+	self removeClassNamedIfPresent: className.
+	self removeClassNamedIfPresent: traitName.
+	[ | trait targetClass |
+	trait := (Trait << traitName)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	trait compile: 'traitAnswer ^ 42' classified: 'examples'.
+	targetClass := (Object << className)
+			slots: {#first};
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	call := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'traitCompositionString' -> traitName asString} asDictionary}
+					asDictionary.
+	self
+		assert: call result targetObject traitCompositionString
+		equals: traitName asString.
+	self
+		assert: targetClass traitComposition traitCompositionExpression
+		equals: traitName asString.
+	self assert: (targetClass new perform: #traitAnswer) equals: 42.
+	self assert: (targetClass instanceVariables collect: #name) equals: #(#first) ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			self removeClassNamedIfPresent: traitName ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitWithSuperclassOrClassVariables [
 	"A trait has no superclass and no class variables. GemStone has no traits, so it refuses a trait as target"
 
