@@ -341,6 +341,20 @@ GtLClassModificationResult >> packageNameDescription [
 		yourself
 ]
 
+{ #category : #'accessing - delegated' }
+GtLClassModificationResult >> packageTagName [
+	^ self updatedClass packageTagName
+]
+
+{ #category : #'magritte-description' }
+GtLClassModificationResult >> packageTagNameDescription [
+	<magritteDescription>
+	^ MAStringDescription new
+		label: 'Package tag';
+		accessor: #packageTagName;
+		yourself
+]
+
 { #category : #printing }
 GtLClassModificationResult >> printOn: aStream [
 	super printOn: aStream.

@@ -275,6 +275,56 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeInstanceVariablesWithPa
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changePackageTagAndRemoveIt [
+	"The answer has the package tag of the class, null without one. GemStone has no package tags, so its answer is always null"
+
+	<gsCode: '	<gtExample>
+	| className call |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTag.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		call := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''packageTag'' -> ''IgnoredByGemStone''} asDictionary} asDictionary.
+		self assert: call result targetObject packageTagName isNil ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ call'>
+	<gtExample>
+	| className tagCall noTagCall |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesTag.
+	self removeClassNamedIfPresent: className.
+	[ | targetClass |
+	targetClass := (Object << className)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
+	tagCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'packageTag' -> 'Tag'} asDictionary} asDictionary.
+	self assert: tagCall result targetObject packageTagName equals: #Tag.
+	self assert: targetClass packageTag name equals: #Tag.
+	noTagCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'packageTag' -> ''} asDictionary} asDictionary.
+	self assert: noTagCall result targetObject packageTagName isNil.
+	self assert: targetClass packageTag isRoot ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ noTagCall
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changePackageWithPartialArguments [
 	<gsCode: '	<gtExample>
 	| className call |

@@ -75,54 +75,53 @@ GtLClassModificationResultExamples >> classModificationResultSerialization [
 	<return: #GtLPrimitiveMessageDataBlock>
 	| result compositeView dataBlock expectedJson |
 	result := self classModificationResultCreation.
-	
+
 	compositeView := result llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
-	expectedJson := {
-		'currentClassName' -> 'MyExampleClass'.
-		'superclassName' -> 'Exception'.
-		'packageName' -> 'NewPackage'.
-		'comment' -> 'Updated comment'.
-		'instanceSlotNames' -> (NeoJSONArray withAll: #('slot1' 'slot2' 'slot3')).
-		'classSlotNames' -> (NeoJSONArray withAll: #('classSlot')).
-		'classVariableNames' -> (NeoJSONArray withAll: #('SharedVar')).
-		'traitCompositionString' -> '{}'
-	} asDictionary.
+
+	expectedJson := {'currentClassName' -> 'MyExampleClass'.
+			'superclassName' -> 'Exception'.
+			'packageName' -> 'NewPackage'.
+			'packageTagName' -> nil.
+			'comment' -> 'Updated comment'.
+			'instanceSlotNames' -> (NeoJSONArray withAll: #('slot1' 'slot2' 'slot3')).
+			'classSlotNames' -> (NeoJSONArray withAll: #('classSlot')).
+			'classVariableNames' -> (NeoJSONArray withAll: #('SharedVar')).
+			'traitCompositionString' -> '{}'} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 
 { #category : #examples }
 GtLClassModificationResultExamples >> classModificationResultSerializationWithoutOriginal [
+	"Verify serialization works when originalClass is nil"
+
 	<gtExample>
 	<return: #GtLPrimitiveMessageDataBlock>
-	"Verify serialization works when originalClass is nil"
 	| result compositeView dataBlock expectedJson |
 	result := self classModificationResultWithoutOriginal.
-	
+
 	compositeView := result llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
-	expectedJson := {
-		'currentClassName' -> 'MyExampleClass'.
-		'superclassName' -> 'Exception'.
-		'packageName' -> 'NewPackage'.
-		'comment' -> 'Updated comment'.
-		'instanceSlotNames' -> (NeoJSONArray withAll: #('slot1' 'slot2' 'slot3')).
-		'classSlotNames' -> (NeoJSONArray withAll: #('classSlot')).
-		'classVariableNames' -> (NeoJSONArray withAll: #('SharedVar')).
-		'traitCompositionString' -> '{}'
-	} asDictionary.
+
+	expectedJson := {'currentClassName' -> 'MyExampleClass'.
+			'superclassName' -> 'Exception'.
+			'packageName' -> 'NewPackage'.
+			'packageTagName' -> nil.
+			'comment' -> 'Updated comment'.
+			'instanceSlotNames' -> (NeoJSONArray withAll: #('slot1' 'slot2' 'slot3')).
+			'classSlotNames' -> (NeoJSONArray withAll: #('classSlot')).
+			'classVariableNames' -> (NeoJSONArray withAll: #('SharedVar')).
+			'traitCompositionString' -> '{}'} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 

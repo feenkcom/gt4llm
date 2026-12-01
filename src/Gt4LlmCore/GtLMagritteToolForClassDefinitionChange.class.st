@@ -83,9 +83,9 @@ GtLMagritteToolForClassDefinitionChange >> classChangeRequestDescription [
 GtLMagritteToolForClassDefinitionChange >> description [
 	^ 'Changes the definition of a class or trait: its superclass, instance variables, class instance variables, class variables, trait composition, package and package tag. A trait takes no superclassName and no classVariables.
 
-An omitted field keeps its current value. A given value replaces the current one, so include what to keep, as lookupClass answers it: instanceVariables, classInstanceVariables and classVariables take its instanceSlotNames, classSlotNames and classVariableNames, which leave out the slots of the traits; traitCompositionString, package and packageTag take its traitCompositionString, such as "TFoo + TBar", packageName and packageTagName. A traitCompositionString takes only trait names joined with +. An empty value empties the field: [] removes all the variables of a list, "" or "{}" all the traits, and a packageTag "" puts the class in no tag.
+An omitted field keeps its current value. A given value replaces the current one, so include what to keep, as lookupClass answers it: instanceVariables, classInstanceVariables and classVariables take its instanceSlotNames, classSlotNames and classVariableNames, which leave out the slots of the traits; traitCompositionString, package and packageTag take its traitCompositionString, such as "TFoo + TBar", packageName and packageTagName, or "" when packageTagName is null. A traitCompositionString takes only trait names joined with +. An empty value empties the field: [] removes all the variables of a list, "" or "{}" all the traits, and a packageTag "" puts the class in no tag.
 
-The response is the new definition: currentClassName, superclassName, packageName, instanceSlotNames, classSlotNames, classVariableNames, traitCompositionString and comment.
+The response is the new definition: currentClassName, superclassName, packageName, packageTagName (null without a tag), instanceSlotNames, classSlotNames, classVariableNames, traitCompositionString and comment.
 
 Example JSON arguments, adding the trait TBar and the class variable Cache to a class that uses TFoo and has the class variables A and B:
 {"classChangeRequest": {"targetClassName": "MyClass", "traitCompositionString": "TFoo + TBar", "classVariables": ["A", "B", "Cache"]}}'
