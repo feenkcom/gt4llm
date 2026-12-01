@@ -8,14 +8,14 @@ Class {
 
 { #category : #helpers }
 GtLToolForPreviewRefactoringExamples >> addClassTransformation [
-	^(Dictionary new)
+	^ Dictionary new
 		at: 'AddClass'
-			put: ((Dictionary new)
-					at: 'newClassName' put: 'GtLPreviewedExampleClass';
+			put: (Dictionary new
+					at: 'targetClassName' put: 'GtLPreviewedExampleClass';
 					at: 'superclassName' put: 'Object';
 					at: 'packageName' put: 'Gt4LlmCore-Examples';
-					at: 'slotNames' put: 'first second';
-					at: 'tagName' put: '';
+					at: 'instanceVariables' put: 'first second';
+					at: 'packageTagName' put: '';
 					yourself);
 		yourself
 ]
@@ -559,7 +559,7 @@ GtLToolForPreviewRefactoringExamples >> refuseInvalidAddClass [
 	<gtExample>
 	| arguments call |
 	arguments := Dictionary new
-			at: 'newClassName' put: 'Object';
+			at: 'targetClassName' put: 'Object';
 			at: 'superclassName' put: 'GtLNoSuchSuperclass';
 			at: 'packageName' put: ' ';
 			yourself.

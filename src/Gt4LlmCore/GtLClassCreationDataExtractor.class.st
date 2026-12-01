@@ -81,13 +81,13 @@ GtLClassCreationDataExtractor >> extractComment [
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractPackageIfError: errorBlock [
 	"Extract and validate the package name from the request."
+
 	| packageValue pkgName |
-	
-	packageValue := request package.
+	packageValue := request packageName.
 	pkgName := (packageValue ifNil: [ '' ]) asString trimBoth.
 	pkgName isEmpty
-		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'package') ].
-	
+		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'packageName') ].
+
 	packageName := pkgName
 ]
 
@@ -96,7 +96,7 @@ GtLClassCreationDataExtractor >> extractPackageTagIfError: errorBlock [
 	"Extract and validate the package tag name from the request."
 
 	| packageTagValue pkgTagName |
-	packageTagValue := request packageTag.
+	packageTagValue := request packageTagName.
 	pkgTagName := (packageTagValue ifNil: [ '' ]) asString trimBoth.
 	pkgTagName isEmpty
 		ifTrue: [ packageTagName := nil ]

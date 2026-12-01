@@ -6,10 +6,10 @@ Class {
 		'superclassName',
 		'instanceVariables',
 		'classVariables',
-		'package',
-		'packageTag',
 		'classInstanceVariables',
-		'traitCompositionString'
+		'traitCompositionString',
+		'packageName',
+		'packageTagName'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
@@ -75,40 +75,40 @@ GtLClassChangeRequest >> instanceVariablesDescription [
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> package [
-	^ package
+GtLClassChangeRequest >> packageName [
+	^ packageName
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> package: aString [
-	package := aString
+GtLClassChangeRequest >> packageName: aString [
+	packageName := aString
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> packageDescription [
+GtLClassChangeRequest >> packageNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package';
-		accessor: #package;
+		accessor: #packageName;
 		beOptional
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> packageTag [
-	^ packageTag
+GtLClassChangeRequest >> packageTagName [
+	^ packageTagName
 ]
 
 { #category : #accessing }
-GtLClassChangeRequest >> packageTag: aString [
-	packageTag := aString
+GtLClassChangeRequest >> packageTagName: aString [
+	packageTagName := aString
 ]
 
 { #category : #magritte }
-GtLClassChangeRequest >> packageTagDescription [
+GtLClassChangeRequest >> packageTagNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package tag';
-		accessor: #packageTag;
+		accessor: #packageTagName;
 		beOptional
 ]
 
@@ -131,10 +131,10 @@ GtLClassChangeRequest >> printOn: aStream [
 					aStream
 						nextPutAll: ' cvars: ';
 						nextPutAll: cvars asArray asString ].
-			package
+			packageName
 				ifNotNil: [ aStream
 						nextPutAll: ' in ';
-						nextPutAll: package ] ]
+						nextPutAll: packageName ] ]
 ]
 
 { #category : #accessing }

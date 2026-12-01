@@ -18,20 +18,20 @@ GtLMagritteToolForClassesCreation >> classesDescription [
 
 { #category : #accessing }
 GtLMagritteToolForClassesCreation >> description [
-	^ 'Creates multiple classes and traits in a single request and reports each result. 
-Trait names usually start with "T". traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits. A packageTag that is omitted or "" puts the class in no tag.
+	^ 'Creates multiple classes and traits in a single request and reports each result. classes and traits are both required: [] when there are none.
+Trait names usually start with "T". instanceVariables, classInstanceVariables and classVariables are names separated by spaces. traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits. A packageTagName that is omitted or "" puts the class in no tag.
 
 The response lists the traits, then the classes, under classes, each with currentClassName, superclassName (null for a trait), packageName, packageTagName (null without a tag), comment, instanceSlotNames, classSlotNames, classVariableNames and traitCompositionString, or with the error of its creation.
 
 Example JSON arguments:
 {
   "classes": [
-    {"targetClassName": "MyClass", "superclassName": "Object", "package": "MyPackage", "packageTag": "MyTag", "traitCompositionString": "TMyTrait"},
-    {"targetClassName": "MySubclass", "superclassName": "MyClass", "package": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo"}
+    {"targetClassName": "MyClass", "superclassName": "Object", "packageName": "MyPackage", "packageTagName": "MyTag", "traitCompositionString": "TMyTrait"},
+    {"targetClassName": "MySubclass", "superclassName": "MyClass", "packageName": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo"}
   ],
   "traits": [
-    {"targetTraitName": "TMyTrait", "package": "MyPackage", "packageTag": "MyTag", "traitCompositionString": "{}"},
-    {"targetTraitName": "TMyTraitTwo", "package": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo", "traitCompositionString": "TMyTrait"}
+    {"targetTraitName": "TMyTrait", "packageName": "MyPackage", "packageTagName": "MyTag", "traitCompositionString": "{}"},
+    {"targetTraitName": "TMyTraitTwo", "packageName": "MyPackage", "instanceVariables": "value", "classInstanceVariables": "valueTwo", "traitCompositionString": "TMyTrait"}
   ]
 }
 

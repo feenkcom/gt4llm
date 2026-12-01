@@ -18,6 +18,9 @@ GtLMagritteToolForClassCreation >> classCreationRequestDescription [
 
 { #category : #private }
 GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
+	"Create a class from a request. Returns a GtLClassModificationResult or an error domain object.
+	This method is reused by GtLMagritteToolForClassesCreation."
+
 	<gsCode: '	| className superclassName superclass packageName traitComposition variables createdClass description |
 	(aRequest isKindOf: GtLTraitCreationRequest)
 		ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait creation'' ].
@@ -31,8 +34,8 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 	superclassName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''superclassName'' ].
 	superclass := GsSession currentSession objectNamed: superclassName asSymbol.
 	superclass ifNil: [ ^ GtLMissingDomainObject new objectName: superclassName ].
-	packageName := (aRequest package ifNil: [ '''' ]) asString trimBoth.
-	packageName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''package'' ].
+	packageName := (aRequest packageName ifNil: [ '''' ]) asString trimBoth.
+	packageName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''packageName'' ].
 	traitComposition := (aRequest traitCompositionString ifNil: [ '''' ]) asString trimBoth.
 	(traitComposition isEmpty or: [ traitComposition = ''{}'' ]) ifFalse: [
 		^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait composition'' ].
@@ -68,13 +71,10 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 		originalClass: nil;
 		updatedClass: description;
 		yourself'>
-	"Create a class from a request. Returns a GtLClassModificationResult or an error domain object.
-	This method is reused by GtLMagritteToolForClassesCreation."
 	| extractor |
-	
 	extractor := GtLClassCreationDataExtractor new.
 	extractor request: aRequest.
-	
+
 	extractor extractAllIfError: [ :anError | ^ anError ].
 	^ self createClassUsing: extractor ifError: [ :anError | ^ anError ]
 ]
@@ -125,8 +125,8 @@ Example JSON arguments:
   "classCreationRequest": {
     "targetClassName": "MyClass",
     "superclassName": "Object",
-    "package": "MyPackage",
-    "packageTag": "MyTag",
+    "packageName": "MyPackage",
+    "packageTagName": "MyTag",
     "instanceVariables": "slot1 slot2",
     "classVariables": "SharedValue",
     "traitCompositionString": "{}",
@@ -139,6 +139,7 @@ Example JSON response:
   "currentClassName": "MyClass",
   "superclassName": "Object",
   "packageName": "MyPackage",
+  "packageTagName": "MyTag",
   "instanceSlotNames": ["slot1", "slot2"],
   "classSlotNames": [],
   "classVariableNames": ["SharedValue"],

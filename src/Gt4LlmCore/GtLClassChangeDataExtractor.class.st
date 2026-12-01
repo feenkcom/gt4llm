@@ -64,31 +64,30 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractPackageIfError: errorBlock [
-	<gsCode: ' packageName := request package ifNil: [ targetClass category ] ifNotNil: [ :value | value asString trimBoth ].
- packageName isEmpty ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: ''package'') ]'>
 	"Extract the package name from the request.
 	If not provided, use the current package of the target class."
+
+	<gsCode: ' packageName := request packageName ifNil: [ targetClass category ] ifNotNil: [ :value | value asString trimBoth ].
+ packageName isEmpty ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: ''packageName'') ]'>
 	| packageValue |
-	
-	packageValue := request package.
+	packageValue := request packageName.
 	packageValue notNil
-		ifTrue: [
-			| pkgName |
+		ifTrue: [ | pkgName |
 			pkgName := packageValue asString trimBoth.
 			pkgName isEmpty
-				ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'package') ].
+				ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'packageName') ].
 			packageName := pkgName ]
 		ifFalse: [ packageName := targetClass package name ]
 ]
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractPackageTagIfError: errorBlock [
-	<gsCode: ' packageTagName := nil'>
 	"Extract the package tag name from the request.
-	If not provided, use the current package of the target class."
+	If not provided, use the current package tag of the target class."
 
+	<gsCode: ' packageTagName := nil'>
 	| packageTagValue |
-	packageTagValue := request packageTag.
+	packageTagValue := request packageTagName.
 	packageTagValue notNil
 		ifTrue: [ | pkgTagName |
 			pkgTagName := packageTagValue asString trimBoth.

@@ -6,10 +6,10 @@ Class {
 		'instanceVariables',
 		'classVariables',
 		'traitCompositionString',
-		'package',
 		'comment',
-		'packageTag',
-		'classInstanceVariables'
+		'classInstanceVariables',
+		'packageName',
+		'packageTagName'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
@@ -96,40 +96,40 @@ GtLTraitCreationRequest >> isErrorDomainObject [
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> package [
-	^ package
+GtLTraitCreationRequest >> packageName [
+	^ packageName
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> package: aString [
-	package := aString
+GtLTraitCreationRequest >> packageName: aString [
+	packageName := aString
 ]
 
 { #category : #'magritte-description' }
-GtLTraitCreationRequest >> packageDescription [
+GtLTraitCreationRequest >> packageNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package';
-		accessor: #package;
+		accessor: #packageName;
 		beRequired
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> packageTag [
-	^ packageTag
+GtLTraitCreationRequest >> packageTagName [
+	^ packageTagName
 ]
 
 { #category : #accessing }
-GtLTraitCreationRequest >> packageTag: aString [
-	packageTag := aString
+GtLTraitCreationRequest >> packageTagName: aString [
+	packageTagName := aString
 ]
 
 { #category : #'magritte-description' }
-GtLTraitCreationRequest >> packageTagDescription [
+GtLTraitCreationRequest >> packageTagNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Package tag';
-		accessor: #packageTag;
+		accessor: #packageTagName;
 		beOptional
 ]
 

@@ -442,7 +442,7 @@ GtLCodeChangesToolCallsSummarizerExamples >> summarizerWithAppliedAddClassRefact
 						performPreviewRefactoring: {self
 									addClassTransformationNamed: aClassName
 									superclass: aRootClass
-									slotNames: 'first'}
+									instanceVariables: 'first'}
 						inContext: aContext).
 			aPreview := self modelOf: toolCalls last.
 			self assert: aPreview refactoringName equals: 'Add class'.

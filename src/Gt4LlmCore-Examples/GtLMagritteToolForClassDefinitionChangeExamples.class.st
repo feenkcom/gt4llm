@@ -32,7 +32,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassInstanceVariables 
 					''superclassName'' -> #Object.
 					''instanceVariables'' -> #(''alpha'' ''beta'').
 					''classVariables'' -> #().
-					''package'' -> ''Gt4LlmCoreNewPackage''
+					''packageName'' -> ''Gt4LlmCoreNewPackage''
 				} asDictionary
 			} asDictionary.
 		targetObject := call result targetObject.
@@ -46,33 +46,30 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeClassInstanceVariables 
 	^ call'>
 	<gtExample>
 	| className call |
-	
 	className := #GtLMagritteToolForClassSignatureChangeExamplesWithIvars.
 	self removeClassNamedIfPresent: className.
-	[
-		| targetClass targetObject |
-		targetClass := (Object << className
-			slots: { 'first' };
+	[ | targetClass targetObject |
+	targetClass := ((Object << className)
+			slots: {'first'};
 			classSlots: {};
 			package: 'Gt4LlmCoreNewPackage') install.
-		call := self
+	call := self
 			executeTool: GtLMagritteToolForClassDefinitionChange new
-			withArguments: {
-				'classChangeRequest' -> {
-					'targetClassName' -> className.
-					'superclassName' -> 'Object'.
-					'instanceVariables' -> #('alpha' 'beta').
-					'classVariables' -> #().
-					'package' -> 'Gt4LlmCoreNewPackage'
-				} asDictionary
-			} asDictionary.
-		targetObject := call result targetObject.
-		
-		self assert: (targetObject isKindOf: GtLClassModificationResult).
-		self assert: (targetClass instanceVariables collect: #name) equals: #(#alpha #beta).
-		self assert: targetObject instanceSlotNames asArray equals: #(#alpha #beta)
-	] ensure: [ self removeClassNamedIfPresent: className ].
-		
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'superclassName' -> 'Object'.
+								'instanceVariables' -> #('alpha' 'beta').
+								'classVariables' -> #().
+								'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asDictionary.
+	targetObject := call result targetObject.
+
+	self assert: (targetObject isKindOf: GtLClassModificationResult).
+	self
+		assert: (targetClass instanceVariables collect: #name)
+		equals: #(#alpha #beta).
+	self assert: targetObject instanceSlotNames asArray equals: #(#alpha #beta) ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+
 	^ call
 ]
 
@@ -294,7 +291,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changePackageTagAndRemoveIt [
 				executeTool: GtLMagritteToolForClassDefinitionChange new
 				withArguments: {''classChangeRequest''
 							-> {''targetClassName'' -> className.
-									''packageTag'' -> ''IgnoredByGemStone''} asDictionary} asDictionary.
+									''packageTagName'' -> ''IgnoredByGemStone''} asDictionary} asDictionary.
 		self assert: call result targetObject packageTagName isNil ]
 		ensure: [ self removeClassNamedIfPresent: className ].
 	^ call'>
@@ -310,14 +307,14 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changePackageTagAndRemoveIt [
 			executeTool: GtLMagritteToolForClassDefinitionChange new
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> className.
-								'packageTag' -> 'Tag'} asDictionary} asDictionary.
+								'packageTagName' -> 'Tag'} asDictionary} asDictionary.
 	self assert: tagCall result targetObject packageTagName equals: #Tag.
 	self assert: targetClass packageTag name equals: #Tag.
 	noTagCall := self
 			executeTool: GtLMagritteToolForClassDefinitionChange new
 			withArguments: {'classChangeRequest'
 						-> {'targetClassName' -> className.
-								'packageTag' -> ''} asDictionary} asDictionary.
+								'packageTagName' -> ''} asDictionary} asDictionary.
 	self assert: noTagCall result targetObject packageTagName isNil.
 	self assert: targetClass packageTag isRoot ]
 		ensure: [ self removeClassNamedIfPresent: className ].
@@ -346,7 +343,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changePackageWithPartialArgum
 			withArguments: {
 				''classChangeRequest'' -> {
 					''targetClassName'' -> className.
-					''package'' -> ''Gt4LlmCoreNewPackage2''
+					''packageName'' -> ''Gt4LlmCoreNewPackage2''
 				} asDictionary
 			} asDictionary.
 		targetObject := call result targetObject.
@@ -366,37 +363,36 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changePackageWithPartialArgum
 	^ call'>
 	<gtExample>
 	| className call |
-	
 	className := #GtLMagritteToolForClassSignatureChangeExamplesPartialPkg.
 	self removeClassNamedIfPresent: className.
-	[
-		| targetClass targetObject |
-		targetClass := ((Object
-			<< className)
-			slots: { #first . #second };
-			sharedVariables: { #SharedValue };
+	[ | targetClass targetObject |
+	targetClass := ((Object << className)
+			slots: {#first.
+					#second};
+			sharedVariables: {#SharedValue};
 			package: 'Gt4LlmCoreNewPackage') install.
-		call := self
+	call := self
 			executeTool: GtLMagritteToolForClassDefinitionChange new
-			withArguments: {
-				'classChangeRequest' -> {
-					'targetClassName' -> className.
-					'package' -> 'Gt4LlmCoreNewPackage2'
-				} asDictionary
-			} asDictionary.
-		targetObject := call result targetObject.
-		
-		self assert: (targetObject isKindOf: GtLClassModificationResult).
-		self assert: (targetClass instanceVariables collect: #name) equals: #(#first #second).
-		self assert: (targetClass classVariables collect: #name) equals: #(#SharedValue).
-		self assert: targetClass superclass equals: Object.
-		self assert: targetClass package name equals: #Gt4LlmCoreNewPackage2.
-		self assert: targetObject instanceSlotNames asArray equals: #(#first #second).
-		self assert: targetObject classVariableNames asArray equals: #(#SharedValue).
-		self assert: targetObject superclassName equals: #Object.
-		self assert: targetObject packageName equals: #Gt4LlmCoreNewPackage2
-	] ensure: [ self removeClassNamedIfPresent: className ].
-		
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'packageName' -> 'Gt4LlmCoreNewPackage2'} asDictionary} asDictionary.
+	targetObject := call result targetObject.
+
+	self assert: (targetObject isKindOf: GtLClassModificationResult).
+	self
+		assert: (targetClass instanceVariables collect: #name)
+		equals: #(#first #second).
+	self
+		assert: (targetClass classVariables collect: #name)
+		equals: #(#SharedValue).
+	self assert: targetClass superclass equals: Object.
+	self assert: targetClass package name equals: #Gt4LlmCoreNewPackage2.
+	self assert: targetObject instanceSlotNames asArray equals: #(#first #second).
+	self assert: targetObject classVariableNames asArray equals: #(#SharedValue).
+	self assert: targetObject superclassName equals: #Object.
+	self assert: targetObject packageName equals: #Gt4LlmCoreNewPackage2 ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+
 	^ call
 ]
 
@@ -700,7 +696,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeUnknownClass [
 				''superclassName'' -> #Object.
 				''instanceVariables'' -> #().
 				''classVariables'' -> #().
-				''package'' -> ''Gt4LlmCoreNewPackage''
+				''packageName'' -> ''Gt4LlmCoreNewPackage''
 			} asDictionary
 		} asDictionary.
 	
@@ -712,26 +708,22 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeUnknownClass [
 	^ call'>
 	<gtExample>
 	| call className |
-	
 	className := #GtLMagritteToolForClassSignatureChangeExamplesMissing.
 	self removeClassNamedIfPresent: className.
 	call := self
-		executeTool: GtLMagritteToolForClassDefinitionChange new
-		withArguments: {
-			'classChangeRequest' -> {
-				'targetClassName' -> className.
-				'superclassName' -> 'Object'.
-				'instanceVariables' -> #().
-				'classVariables' -> #().
-				'package' -> 'Gt4LlmCoreNewPackage'
-			} asDictionary
-		} asDictionary.
-	
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'superclassName' -> 'Object'.
+								'instanceVariables' -> #().
+								'classVariables' -> #().
+								'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary} asDictionary.
+
 	self
 		assertMissingObject: call result targetObject
 		withObjectName: className asString
-		errorMessage: className asString, ' is not found'.
-		
+		errorMessage: className asString , ' is not found'.
+
 	^ call
 ]
 
@@ -873,22 +865,18 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithMissingClassChangeR
 GtLMagritteToolForClassDefinitionChangeExamples >> changeWithMissingTargetClassName [
 	<gtExample>
 	| call |
-	
 	call := self
-		executeTool: GtLMagritteToolForClassDefinitionChange new
-		withArguments: {
-			'classChangeRequest' -> {
-				'superclassName' -> 'Object'.
-				'package' -> 'SomePackage'
-			} asDictionary
-		} asDictionary.
-	
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'superclassName' -> 'Object'.
+								'packageName' -> 'SomePackage'} asDictionary} asDictionary.
+
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('targetClassName')
 		path: #('classChangeRequest')
 		errorMessage: '@[classChangeRequest] required properties missing [targetClassName]'.
-		
+
 	^ call
 ]
 
@@ -922,7 +910,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithNilTargetClassName 
 			''classChangeRequest'' -> {
 				''targetClassName'' -> nil.
 				''superclassName'' -> ''Object''.
-				''package'' -> ''SomePackage''
+				''packageName'' -> ''SomePackage''
 			} asDictionary
 		} asDictionary.
 	
@@ -934,22 +922,18 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithNilTargetClassName 
 	^ call'>
 	<gtExample>
 	| call |
-	
 	call := self
-		executeTool: GtLMagritteToolForClassDefinitionChange new
-		withArguments: {
-			'classChangeRequest' -> {
-				'targetClassName' -> nil.
-				'superclassName' -> 'Object'.
-				'package' -> 'SomePackage'
-			} asDictionary
-		} asDictionary.
-	
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> nil.
+								'superclassName' -> 'Object'.
+								'packageName' -> 'SomePackage'} asDictionary} asDictionary.
+
 	self
 		assertJSONSchemaValidationError: call result targetObject
 		withPath: #('classChangeRequest' 'targetClassName')
 		errorMessage: '@[classChangeRequest/targetClassName] string expected'.
-		
+
 	^ call
 ]
 

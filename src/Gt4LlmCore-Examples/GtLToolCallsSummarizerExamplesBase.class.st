@@ -8,17 +8,17 @@ Class {
 }
 
 { #category : #'utilities - refactorings' }
-GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName superclass: aSuperclass slotNames: aString [
+GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName superclass: aSuperclass instanceVariables: aString [
 	"An AddClass transformation that adds the class to the package of aSuperclass"
 
 	^ Dictionary new
 		at: 'AddClass'
 			put: (Dictionary new
-					at: 'newClassName' put: aClassName asString;
+					at: 'targetClassName' put: aClassName asString;
 					at: 'superclassName' put: aSuperclass name asString;
 					at: 'packageName' put: aSuperclass package name asString;
-					at: 'slotNames' put: aString;
-					at: 'tagName' put: '';
+					at: 'instanceVariables' put: aString;
+					at: 'packageTagName' put: '';
 					yourself);
 		yourself
 ]
@@ -97,30 +97,37 @@ GtLToolCallsSummarizerExamplesBase >> performClassCommentChangeFor: aClass to: a
 
 { #category : #utilities }
 GtLToolCallsSummarizerExamplesBase >> performClassCreationNamed: aClassName [
-	^ self performTool: GtLMagritteToolForClassCreation new withArguments: (Dictionary new
-		at: 'classCreationRequest' put: (Dictionary new
-			at: 'targetClassName' put: aClassName;
-			at: 'superclassName' put: 'Object';
-			at: 'package' put: 'Gt4LlmCore-Examples';
-			at: 'packageTag' put: 'Summarizers';
-			at: 'instanceVariables' put: '';
-			at: 'classVariables' put: '';
-			at: 'classInstanceVariables' put: '';
-			at: 'traitCompositionString' put: '';
-			at: 'comment' put: 'temporary example class';
-			yourself);
-		yourself)
+	^ self
+		performTool: GtLMagritteToolForClassCreation new
+		withArguments: (Dictionary new
+				at: 'classCreationRequest'
+					put: (Dictionary new
+							at: 'targetClassName' put: aClassName;
+							at: 'superclassName' put: 'Object';
+							at: 'packageName' put: 'Gt4LlmCore-Examples';
+							at: 'packageTagName' put: 'Summarizers';
+							at: 'instanceVariables' put: '';
+							at: 'classVariables' put: '';
+							at: 'classInstanceVariables' put: '';
+							at: 'traitCompositionString' put: '';
+							at: 'comment' put: 'temporary example class';
+							yourself);
+				yourself)
 ]
 
 { #category : #'tool execution' }
 GtLToolCallsSummarizerExamplesBase >> performClassPackageChangeFor: aClassName toPackage: aPackageName [
 	"Change the package of an existing class"
-	^ self performTool: GtLMagritteToolForClassDefinitionChange new withArguments: (Dictionary new
-		at: 'classChangeRequest' put: (Dictionary new
-			at: 'targetClassName' put: aClassName;
-			at: 'package' put: aPackageName;
-			yourself);
-		yourself)
+
+	^ self
+		performTool: GtLMagritteToolForClassDefinitionChange new
+		withArguments: (Dictionary new
+				at: 'classChangeRequest'
+					put: (Dictionary new
+							at: 'targetClassName' put: aClassName;
+							at: 'packageName' put: aPackageName;
+							yourself);
+				yourself)
 ]
 
 { #category : #utilities }

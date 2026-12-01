@@ -2,11 +2,11 @@ Class {
 	#name : #GtLAddClassSpecification,
 	#superclass : #GtLClassTransformationSpecification,
 	#instVars : [
-		'newClassName',
 		'packageName',
-		'slotNames',
-		'tagName',
-		'superclassName'
+		'superclassName',
+		'targetClassName',
+		'instanceVariables',
+		'packageTagName'
 	],
 	#category : #'Gt4LlmCore-Formats'
 }
@@ -23,19 +23,19 @@ GtLAddClassSpecification class >> jsonSchemaLabel [
 
 { #category : #accessing }
 GtLAddClassSpecification >> addedClassName [
-	^ newClassName
+	^ targetClassName
 ]
 
 { #category : #'as yet unclassified' }
 GtLAddClassSpecification >> asRefactoringIn: aNamespace [
 	^ (GtRBAddClassWithVarsRefactoring
 		model: aNamespace
-		addClass: newClassName asSymbol
+		addClass: targetClassName asSymbol
 		superclass: superclassName asSymbol
 		subclasses: {}
 		package: packageName trimBoth
-		tag: (self hasTag ifTrue: [ tagName trimBoth ]))
-		instanceVariableNames: self slotNameList;
+		tag: (self hasTag ifTrue: [ packageTagName trimBoth ]))
+		instanceVariableNames: self instanceVariableNameList;
 		yourself
 ]
 
@@ -44,24 +44,24 @@ GtLAddClassSpecification >> category [
 	"RB takes the package and the tag of the new class as one category, Package-Tag"
 
 	^ self hasTag
-		ifTrue: [ packageName trimBoth , '-' , tagName trimBoth ]
+		ifTrue: [ packageName trimBoth , '-' , packageTagName trimBoth ]
 		ifFalse: [ packageName trimBoth ]
 ]
 
 { #category : #'as yet unclassified' }
 GtLAddClassSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Adds the class newClassName, a subclass of superclassName, to the package packageName, in the package tag tagName when given. slotNames are its instance variable names, separated by spaces.'
+		comment: 'Adds the class targetClassName, a subclass of superclassName, to the package packageName, in the package tag packageTagName when given. instanceVariables are its instance variable names, separated by spaces.'
 ]
 
 { #category : #printing }
 GtLAddClassSpecification >> gtDisplayOn: aStream [
 	aStream
 		nextPutAll: 'Add class ';
-		nextPutAll: newClassName asString;
+		nextPutAll: targetClassName asString;
 		nextPutAll: ' as subclass of ';
 		nextPutAll: superclassName asString.
-	self slotNameList
+	self instanceVariableNameList
 		ifNotEmpty: [ :someNames | 
 			aStream
 				nextPutAll: ' with slots ';
@@ -69,18 +69,18 @@ GtLAddClassSpecification >> gtDisplayOn: aStream [
 	self hasTag
 		ifTrue: [ aStream
 				nextPutAll: ' in tag ';
-				nextPutAll: tagName trimBoth ]
+				nextPutAll: packageTagName trimBoth ]
 ]
 
 { #category : #validation }
 GtLAddClassSpecification >> gtParameterProblems [
 	| problems |
 	problems := OrderedCollection new.
-	newClassName isEmptyOrNil
+	targetClassName isEmptyOrNil
 		ifTrue: [ problems add: 'Missing new class name' ]
-		ifFalse: [ (RBCondition isValidClassName: newClassName asString) check
+		ifFalse: [ (RBCondition isValidClassName: targetClassName asString) check
 				ifFalse: [ problems
-						add: newClassName
+						add: targetClassName
 								, ' is not a valid class name: it must start with an uppercase letter and contain only letters, digits and underscores' ] ].
 	superclassName isEmptyOrNil ifTrue: [ problems add: 'Missing superclass name' ].
 	(packageName isNil or: [ packageName trimBoth isEmpty ])
@@ -94,10 +94,10 @@ GtLAddClassSpecification >> gtPreconditionProblemsAfterAdding: someClassNames [
 
 	| problems |
 	problems := OrderedCollection new.
-	((Smalltalk globals includesKey: newClassName asSymbol)
-		or: [ someClassNames includes: newClassName asString ])
+	((Smalltalk globals includesKey: targetClassName asSymbol)
+		or: [ someClassNames includes: targetClassName asString ])
 		ifTrue: [ problems
-				add: newClassName , ' is already the name of a class or global variable' ].
+				add: targetClassName , ' is already the name of a class or global variable' ].
 	((Smalltalk globals classNamed: superclassName) isNil
 		and: [ (someClassNames includes: superclassName asString) not ])
 		ifTrue: [ problems add: 'Class not found: ' , superclassName ].
@@ -106,26 +106,34 @@ GtLAddClassSpecification >> gtPreconditionProblemsAfterAdding: someClassNames [
 
 { #category : #testing }
 GtLAddClassSpecification >> hasTag [
-	^ tagName notNil and: [ tagName trimBoth notEmpty ]
+	^ packageTagName notNil and: [ packageTagName trimBoth notEmpty ]
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> newClassName [
-	^ newClassName
+GtLAddClassSpecification >> instanceVariableNameList [
+	"The instance variable names are optional and separated by any whitespace"
+
+	^ instanceVariables
+		ifNil: [ #() ]
+		ifNotNil: [ :aString | aString substrings asArray ]
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> newClassName: anObject [
-	newClassName := anObject
+GtLAddClassSpecification >> instanceVariables [
+	^ instanceVariables
+]
+
+{ #category : #accessing }
+GtLAddClassSpecification >> instanceVariables: aString [
+	instanceVariables := aString
 ]
 
 { #category : #description }
-GtLAddClassSpecification >> newClassNameDescription [
+GtLAddClassSpecification >> instanceVariablesDescription [
 	<magritteDescription>
-	
-	 ^ MAStringDescription new
-		  accessor: #newClassName;
-		  beRequired
+	^ MAStringDescription new
+		accessor: #instanceVariables;
+		comment: 'The instance variable names, separated by spaces.'
 ]
 
 { #category : #accessing }
@@ -148,28 +156,21 @@ GtLAddClassSpecification >> packageNameDescription [
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> slotNameList [
-	"The slot names are optional and separated by any whitespace"
-
-	^ slotNames ifNil: [ #() ] ifNotNil: [ :aString | aString substrings asArray ]
+GtLAddClassSpecification >> packageTagName [
+	^ packageTagName
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> slotNames [
-	^ slotNames
-]
-
-{ #category : #accessing }
-GtLAddClassSpecification >> slotNames: anObject [
-	slotNames := anObject
+GtLAddClassSpecification >> packageTagName: aString [
+	packageTagName := aString
 ]
 
 { #category : #description }
-GtLAddClassSpecification >> slotNamesDescription [
+GtLAddClassSpecification >> packageTagNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
-		accessor: #slotNames;
-		comment: 'The instance variable names, separated by spaces.'
+		accessor: #packageTagName;
+		comment: 'The package tag of the class, or "" for no tag.'
 ]
 
 { #category : #accessing }
@@ -192,21 +193,22 @@ GtLAddClassSpecification >> superclassNameDescription [
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> tagName [
-	^ tagName
+GtLAddClassSpecification >> targetClassName [
+	^ targetClassName
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> tagName: anObject [
-	tagName := anObject
+GtLAddClassSpecification >> targetClassName: aString [
+	targetClassName := aString
 ]
 
 { #category : #description }
-GtLAddClassSpecification >> tagNameDescription [
+GtLAddClassSpecification >> targetClassNameDescription [
 	<magritteDescription>
 	^ MAStringDescription new
-		accessor: #tagName;
-		comment: 'The package tag of the class.'
+		accessor: #targetClassName;
+		comment: 'The name of the class to add.';
+		beRequired
 ]
 
 { #category : #accessing }
