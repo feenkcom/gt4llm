@@ -129,13 +129,17 @@ GtLACPClient >> initialize [
 
 { #category : #sessions }
 GtLACPClient >> loadSession: anId in: aDirectory [
- | aConnection aSession |
- aDirectory asFileReference isDirectory ifFalse: [ self error: 'Session directory must exist' ].
- aConnection := self connectionIn: aDirectory asFileReference asAbsolute.
- [ aSession := self newSessionIn: aDirectory connection: aConnection.
- aSession load: anId ]
- on: Error do: [ :ex | aConnection stop. ex pass ].
- ^ aSession
+	| aConnection aSession |
+	aDirectory asFileReference isDirectory
+		ifFalse: [ self error: 'Session directory must exist' ].
+	aConnection := self connectionIn: aDirectory asFileReference asAbsolute.
+	[ aSession := self newSessionIn: aDirectory connection: aConnection.
+	aSession load: anId ]
+		on: Error
+		do: [ :ex | 
+			aConnection stop.
+			ex pass ].
+	^ aSession
 ]
 
 { #category : #'gt - actions' }
