@@ -71,7 +71,7 @@ GtLToolForApplyRefactoringExamples >> applyAddClass [
 
 { #category : #examples }
 GtLToolForApplyRefactoringExamples >> applyAddClassInTag [
-	"An added class can go to a tag of its package; without instanceVariables, it has no slots"
+	"An added class can go to a tag of its package; without instanceSlotNames, it has no slots"
 
 	<gtExample>
 	^ self

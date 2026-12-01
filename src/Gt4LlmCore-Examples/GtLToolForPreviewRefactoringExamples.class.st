@@ -67,6 +67,33 @@ GtLToolForPreviewRefactoringExamples >> previewAddClass [
 ]
 
 { #category : #examples }
+GtLToolForPreviewRefactoringExamples >> previewAddClassTrimsTheNames [
+	"Like the other class tools, AddClass trims the names it is given"
+
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLToolForPreviewRefactoring new
+			withArguments: (self
+					argumentsWithTransformations: {Dictionary new
+								at: 'AddClass'
+									put: (Dictionary new
+											at: 'targetClassName' put: ' GtLPreviewedExampleClass ';
+											at: 'superclassName' put: ' Object ';
+											at: 'packageName' put: ' Gt4LlmCore-Examples ';
+											at: 'instanceSlotNames' put: #(' first ');
+											yourself);
+								yourself})
+			inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new).
+	self
+		assert: (self modelOf: call) changes first newSource
+		equals: 'Object << #GtLPreviewedExampleClass' , String cr , String tab
+				, 'slots: { #first };' , String cr , String tab
+				, 'package: ''Gt4LlmCore-Examples'''.
+	^ call
+]
+
+{ #category : #examples }
 GtLToolForPreviewRefactoringExamples >> previewAddClassWithMethod [
 	<gtExample>
 	| methodTransformation call targetObject |
@@ -550,6 +577,36 @@ GtLToolForPreviewRefactoringExamples >> refuseAddClassWith: aDictionary [
 							at: 'AddClass' put: aDictionary copy;
 							yourself})
 		inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new)
+]
+
+{ #category : #examples }
+GtLToolForPreviewRefactoringExamples >> refuseAddClassWithInvalidSlotsOrSuperclass [
+	"The slot names are checked as in the other class tools, and the superclass must be a class: not a trait, Trait or another global"
+
+	<gtExample>
+	| arguments call |
+	arguments := Dictionary new
+			at: 'targetClassName' put: 'GtLPreviewedExampleClass';
+			at: 'superclassName' put: 'Object';
+			at: 'packageName' put: 'Gt4LlmCore-Examples';
+			at: 'instanceSlotNames' put: #('first' 'first');
+			yourself.
+	call := self refuseAddClassWith: arguments.
+	self
+		assertProblem: (self modelOf: call)
+		withErrorMessage: 'Invalid transformations: first is given more than once in instanceSlotNames'.
+	arguments at: 'instanceSlotNames' put: #('first').
+	{'TGtLExampleTrait' -> 'TGtLExampleTrait is not a class'.
+		'Trait' -> 'A class cannot have Trait as superclass'.
+		'Transcript' -> 'Transcript is not a class'.
+		'Object class' -> 'Class not found: Object class'}
+		do: [ :each | 
+			arguments at: 'superclassName' put: each key.
+			call := self refuseAddClassWith: arguments.
+			self
+				assertProblem: (self modelOf: call)
+				withErrorMessage: 'Invalid transformations: ' , each value ].
+	^ call
 ]
 
 { #category : #examples }

@@ -25,15 +25,16 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 	(aRequest isKindOf: GtLTraitCreationRequest)
 		ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait creation'' ].
 	className := (aRequest targetClassName ifNil: [ '''' ]) asString trimBoth.
-	className isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''targetClassName'' ].
+	className isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''targetClassName is empty'' ].
 	(GsSession currentSession objectNamed: className asSymbol) notNil
 		ifTrue: [ ^ GtLUnexpectedDomainObject new objectName: className ].
 	superclassName := (aRequest superclassName ifNil: [ '''' ]) asString trimBoth.
 	superclassName = ''Trait''
 		ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait creation'' ].
-	superclassName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''superclassName'' ].
+	superclassName isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''superclassName is empty'' ].
 	superclass := GsSession currentSession objectNamed: superclassName asSymbol.
 	superclass ifNil: [ ^ GtLMissingDomainObject new objectName: superclassName ].
+	superclass isBehavior ifFalse: [ ^ GtLProblemDomainObject new errorMessage: superclassName , '' is not a class'' ].
 	packageName := (aRequest packageName ifNil: [ '''' ]) asString trimBoth.
 	packageName isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''packageName is empty'' ].
 	traitComposition := (aRequest traitCompositionString ifNil: [ '''' ]) asString trimBoth.
@@ -94,9 +95,7 @@ GtLMagritteToolForClassCreation >> createClassUsing: extractor ifError: errorBlo
 					tag: extractor packageTagName;
 					comment: extractor comment;
 					environment: extractor superclass environment.
-
-				(extractor superclass = Trait or: extractor superclass isTrait)
-					ifTrue: [ builder beTrait ] ] ]
+				extractor request isTraitCreationRequest ifTrue: [ builder beTrait ] ] ]
 			on: Error
 			do: [ :error | 
 				^ errorBlock

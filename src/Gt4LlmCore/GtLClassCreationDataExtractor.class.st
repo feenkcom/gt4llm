@@ -51,15 +51,14 @@ GtLClassCreationDataExtractor >> comment: aString [
 
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractAllIfError: errorBlock [
-	"Extract all data from the request.
-	Calls errorBlock for validation errors."
+	"Extract all data from the request, or answer the first validation error through errorBlock"
 
-	self extractTargetClassNameIfError: errorBlock.
-	self extractSuperclassIfError: errorBlock.
-	self extractVariablesIfError: errorBlock.
-	self extractTraitCompositionIfError: errorBlock.
-	self extractPackageIfError: errorBlock.
-	self extractPackageTagIfError: errorBlock.
+	self extractTargetClassNameIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractSuperclassIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractVariablesIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractTraitCompositionIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractPackageIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractPackageTagIfError: [ :anError | ^ errorBlock value: anError ].
 	self extractComment
 ]
 
@@ -100,36 +99,36 @@ GtLClassCreationDataExtractor >> extractPackageTagIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractSuperclassIfError: errorBlock [
-	"Extract and validate the superclass from the request."
-	| superclassValue superclassName |
-	
-	superclassValue := request superclassName.
-	superclassName := (superclassValue ifNil: [ '' ]) asString trimBoth.
+	"A trait request answers Trait as its superclass; a class takes a class, not a trait, as superclass"
+
+	| superclassName |
+	superclassName := (request superclassName ifNil: [ '' ]) asString trimBoth.
 	superclassName isEmpty
-		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'superclassName') ].
-	
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: 'superclassName is empty') ].
 	superclass := Smalltalk globals
-		at: superclassName asSymbol
-		ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: superclassName) ]
+			at: superclassName asSymbol
+			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: superclassName) ].
+	request isTraitCreationRequest ifTrue: [ ^ self ].
+	superclass == Trait
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new
+						errorMessage: 'A class cannot have Trait as superclass: give traits under traits') ].
+	(superclass isBehavior and: [ superclass isTrait not ])
+		ifFalse: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: superclassName , ' is not a class') ]
 ]
 
 { #category : #extraction }
 GtLClassCreationDataExtractor >> extractTargetClassNameIfError: errorBlock [
-	"Extract and validate the target class name from the request."
-	| classNameValue classNameString classNameSymbol |
-	
-	classNameValue := request targetClassName.
-	classNameString := (classNameValue ifNil: [ '' ]) asString trimBoth.
-	classNameString isEmpty
-		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'targetClassName') ].
-	
-	classNameSymbol := classNameString asSymbol.
-	
-	(Smalltalk globals includesKey: classNameSymbol)
-		ifTrue: [ ^ errorBlock value: (GtLUnexpectedDomainObject new 
-			objectName: classNameString) ].
-	
-	targetClassName := classNameSymbol
+	| aName |
+	aName := (request targetClassName ifNil: [ '' ]) asString trimBoth.
+	aName isEmpty
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: request targetNameKey , ' is empty') ].
+	(Smalltalk globals includesKey: aName asSymbol)
+		ifTrue: [ ^ errorBlock value: (GtLUnexpectedDomainObject new objectName: aName) ].
+	targetClassName := aName asSymbol
 ]
 
 { #category : #extraction }

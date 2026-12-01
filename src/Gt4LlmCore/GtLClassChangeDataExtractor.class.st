@@ -40,8 +40,7 @@ GtLClassChangeDataExtractor >> classVariables: aCollection [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
-	"Extract all data from the request.
-	Calls errorBlock for validation errors."
+	"Extract all data from the request, or answer the first validation error through errorBlock"
 
 	<gsCode: ' | composition |
  self extractTargetClassIfError: [ :error | ^ errorBlock value: error ].
@@ -53,13 +52,13 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
  traitComposition := ''{}''.
  self extractPackageIfError: [ :error | ^ errorBlock value: error ].
  self extractPackageTagIfError: [ :error | ^ errorBlock value: error ]'>
-	self extractTargetClassIfError: errorBlock.
-	self validateTraitRequestIfError: errorBlock.
-	self extractSuperclassIfError: errorBlock.
-	self extractVariablesIfError: errorBlock.
-	self extractTraitCompositionIfError: errorBlock.
-	self extractPackageIfError: errorBlock.
-	self extractPackageTagIfError: errorBlock
+	self extractTargetClassIfError: [ :anError | ^ errorBlock value: anError ].
+	self validateTraitRequestIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractSuperclassIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractVariablesIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractTraitCompositionIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractPackageIfError: [ :anError | ^ errorBlock value: anError ].
+	self extractPackageTagIfError: [ :anError | ^ errorBlock value: anError ]
 ]
 
 { #category : #extraction }
@@ -96,12 +95,12 @@ GtLClassChangeDataExtractor >> extractPackageTagIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
-	"Extract and validate the superclass from the request.
-	If not provided, use the current superclass of the target class."
+	"An omitted superclass keeps the current one"
 
 	<gsCode: ' | name |
  request superclassName ifNil: [ superclass := targetClass superclass. ^ self ].
  name := request superclassName asString trimBoth.
+ name isEmpty ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''superclassName is empty'') ].
  name = ''Trait'' ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait modification'') ].
  superclass := GsSession currentSession objectNamed: name asSymbol.
  superclass ifNil: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: name) ].
@@ -111,10 +110,15 @@ GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
 	request superclassName ifNil: [ ^ superclass := targetClass superclass ].
 	superclassName := request superclassName asString trimBoth.
 	superclassName isEmpty
-		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'superclassName') ].
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: 'superclassName is empty') ].
 	superclass := Smalltalk globals
 			at: superclassName asSymbol
 			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: superclassName) ].
+	superclass == Trait
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new
+						errorMessage: 'A class cannot have Trait as superclass') ].
 	(superclass isBehavior and: [ superclass isTrait not ])
 		ifFalse: [ ^ errorBlock
 				value: (GtLProblemDomainObject new errorMessage: superclassName , ' is not a class') ]
@@ -122,11 +126,9 @@ GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
 
 { #category : #extraction }
 GtLClassChangeDataExtractor >> extractTargetClassIfError: errorBlock [
-	"Extract and validate the target class from the request."
-
 	<gsCode: ' | name |
  name := (request targetClassName ifNil: [ '''' ]) asString trimBoth.
- name isEmpty ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: ''targetClassName'') ].
+ name isEmpty ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''targetClassName is empty'') ].
  name = ''Trait'' ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait modification'') ].
  targetClass := GsSession currentSession objectNamed: name asSymbol.
  targetClass ifNil: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: name) ].
@@ -135,7 +137,8 @@ GtLClassChangeDataExtractor >> extractTargetClassIfError: errorBlock [
 	| className |
 	className := (request targetClassName ifNil: [ '' ]) asString trimBoth.
 	className isEmpty
-		ifTrue: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: 'targetClassName') ].
+		ifTrue: [ ^ errorBlock
+				value: (GtLProblemDomainObject new errorMessage: 'targetClassName is empty') ].
 	targetClass := Smalltalk globals
 			at: className asSymbol
 			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: className) ].

@@ -39,15 +39,6 @@ GtLAddClassSpecification >> asRefactoringIn: aNamespace [
 		yourself
 ]
 
-{ #category : #accessing }
-GtLAddClassSpecification >> category [
-	"RB takes the package and the tag of the new class as one category, Package-Tag"
-
-	^ self hasTag
-		ifTrue: [ packageName trimBoth , '-' , packageTagName trimBoth ]
-		ifFalse: [ packageName trimBoth ]
-]
-
 { #category : #'as yet unclassified' }
 GtLAddClassSpecification >> descriptionContainer [
 	^ super descriptionContainer
@@ -83,8 +74,11 @@ GtLAddClassSpecification >> gtParameterProblems [
 						add: targetClassName
 								, ' is not a valid class name: it must start with an uppercase letter and contain only letters, digits and underscores' ] ].
 	superclassName isEmptyOrNil ifTrue: [ problems add: 'Missing superclass name' ].
-	(packageName isNil or: [ packageName trimBoth isEmpty ])
-		ifTrue: [ problems add: 'Missing package name' ].
+	packageName isEmptyOrNil ifTrue: [ problems add: 'Missing package name' ].
+	GtLVariableNamesValidator new
+		namesIn: instanceSlotNames
+		field: 'instanceSlotNames'
+		ifError: [ :anError | problems add: anError errorMessage ].
 	^ problems collect: [ :each | self parameterProblem: each ] as: Array
 ]
 
@@ -92,15 +86,21 @@ GtLAddClassSpecification >> gtParameterProblems [
 GtLAddClassSpecification >> gtPreconditionProblemsAfterAdding: someClassNames [
 	"RB reports most of these problems as a failed precondition, so check them first. The superclass may be added by an earlier transformation of the same call"
 
-	| problems |
+	| problems superclass |
 	problems := OrderedCollection new.
 	((Smalltalk globals includesKey: targetClassName asSymbol)
 		or: [ someClassNames includes: targetClassName asString ])
 		ifTrue: [ problems
 				add: targetClassName , ' is already the name of a class or global variable' ].
-	((Smalltalk globals classNamed: superclassName) isNil
+	superclass := Smalltalk globals at: superclassName asSymbol ifAbsent: [ nil ].
+	(superclass isNil
 		and: [ (someClassNames includes: superclassName asString) not ])
 		ifTrue: [ problems add: 'Class not found: ' , superclassName ].
+	superclass == Trait
+		ifTrue: [ problems add: 'A class cannot have Trait as superclass' ]
+		ifFalse: [ (superclass notNil
+				and: [ superclass isBehavior not or: [ superclass isTrait ] ])
+				ifTrue: [ problems add: superclassName , ' is not a class' ] ].
 	^ problems collect: [ :each | self preconditionProblem: each ] as: Array
 ]
 
@@ -134,8 +134,8 @@ GtLAddClassSpecification >> packageName [
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> packageName: anObject [
-	packageName := anObject
+GtLAddClassSpecification >> packageName: aString [
+	packageName := aString ifNotNil: [ :aName | aName asString trimBoth ]
 ]
 
 { #category : #description }
@@ -154,7 +154,7 @@ GtLAddClassSpecification >> packageTagName [
 
 { #category : #accessing }
 GtLAddClassSpecification >> packageTagName: aString [
-	packageTagName := aString
+	packageTagName := aString ifNotNil: [ :aName | aName asString trimBoth ]
 ]
 
 { #category : #description }
@@ -171,8 +171,8 @@ GtLAddClassSpecification >> superclassName [
 ]
 
 { #category : #accessing }
-GtLAddClassSpecification >> superclassName: anObject [
-	superclassName := anObject
+GtLAddClassSpecification >> superclassName: aString [
+	superclassName := aString ifNotNil: [ :aName | aName asString trimBoth ]
 ]
 
 { #category : #description }
@@ -191,7 +191,7 @@ GtLAddClassSpecification >> targetClassName [
 
 { #category : #accessing }
 GtLAddClassSpecification >> targetClassName: aString [
-	targetClassName := aString
+	targetClassName := aString ifNotNil: [ :aName | aName asString trimBoth ]
 ]
 
 { #category : #description }
@@ -206,7 +206,7 @@ GtLAddClassSpecification >> targetClassNameDescription [
 { #category : #accessing }
 GtLAddClassSpecification >> trimmedInstanceSlotNames [
 	^ (instanceSlotNames ifNil: [ #() ])
-		collect: [ :each | each trimBoth ]
+		collect: [ :each | each asString trimBoth ]
 		as: Array
 ]
 

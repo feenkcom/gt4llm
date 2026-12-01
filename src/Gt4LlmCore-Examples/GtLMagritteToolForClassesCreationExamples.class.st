@@ -69,6 +69,44 @@ GtLMagritteToolForClassesCreationExamples >> createClassAlongsideTrait [
 ]
 
 { #category : #examples }
+GtLMagritteToolForClassesCreationExamples >> createClassUsingTraitOfTheSameCall [
+	"The traits are created first, so a class can use a trait of the same request. GemStone has no traits, so it refuses both"
+
+	<gtExample>
+	| className traitName call result |
+	className := #GtLMagritteToolForClassesCreationExamplesTraitUser.
+	traitName := #TGtLMagritteToolForClassesCreationExamplesUsedTrait.
+	self removeClassNamedIfPresent: className.
+	self removeClassNamedIfPresent: traitName.
+	[ call := self
+			executeTool: GtLMagritteToolForClassesCreation new
+			withArguments: {'classes'
+						-> {{'targetClassName' -> className.
+									'superclassName' -> 'Object'.
+									'packageName' -> 'Gt4LlmCoreNewPackage'.
+									'traitCompositionString' -> traitName asString} asDictionary}.
+					'traits'
+						-> {{'targetTraitName' -> traitName.
+									'packageName' -> 'Gt4LlmCoreNewPackage'.
+									'packageTagName' -> 'Traits'} asDictionary}} asDictionary.
+	result := call result targetObject classes.
+	self assert: result size equals: 2.
+	self
+		gtDo: [ self assert: result first isTrait.
+			self assert: result first packageTagName equals: #Traits.
+			self assert: result last isTrait not.
+			self assert: result last traitCompositionString equals: traitName asString.
+			self
+				assert: (Smalltalk globals at: className) traitComposition traitCompositionExpression
+				equals: traitName asString ]
+		gemstoneDo: [ self
+				assert: (result allSatisfy: [ :each | each isGtLlmErrorDomainObject ]) ] ]
+		ensure: [ self removeClassNamedIfPresent: className.
+			self removeClassNamedIfPresent: traitName ].
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForClassesCreationExamples >> createClassWithCodeAsTraitComposition [
 	"The trait composition is read, not evaluated. GemStone has no traits, so it refuses any composition"
 
@@ -165,6 +203,39 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithMissingTargetClassNa
 		path: (self gtDo: [ #('classes' 0) ] gemstoneDo: [ #('classes' 0) ])
 		errorMessage: '@[classes/0] required properties missing [targetClassName]'.
 
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassesCreationExamples >> createClassWithTraitOrNonClassAsSuperclass [
+	"A class entry takes a class as superclass: a trait, Trait or another global is refused, and nothing is created. Traits go under traits"
+
+	<gtExample>
+	| classNames call result |
+	classNames := #(#GtLMagritteToolForClassesCreationExamplesOverTraitClass #GtLMagritteToolForClassesCreationExamplesOverTrait #GtLMagritteToolForClassesCreationExamplesOverGlobal).
+	classNames do: [ :each | self removeClassNamedIfPresent: each ].
+	[ call := self
+			executeTool: GtLMagritteToolForClassesCreation new
+			withArguments: {'classes'
+						-> ({'Trait'.
+								'TGtLExampleTrait'.
+								'Transcript'}
+								with: classNames
+								collect: [ :aSuperclassName :aClassName | 
+									{'targetClassName' -> aClassName.
+										'superclassName' -> aSuperclassName.
+										'packageName' -> 'Gt4LlmCoreNewPackage'} asDictionary ]).
+					'traits' -> {}} asDictionary.
+	result := call result targetObject classes.
+	self assert: (result allSatisfy: [ :each | each isGtLlmErrorDomainObject ]).
+	self
+		gtDo: [ self
+				assert: (result collect: [ :each | each errorMessage ])
+				equals: #('A class cannot have Trait as superclass: give traits under traits' 'TGtLExampleTrait is not a class' 'Transcript is not a class') ]
+		gemstoneDo: [  ].
+	self
+		assert: (classNames noneSatisfy: [ :each | Smalltalk globals includesKey: each ]) ]
+		ensure: [ classNames do: [ :each | self removeClassNamedIfPresent: each ] ].
 	^ call
 ]
 

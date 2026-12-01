@@ -99,6 +99,11 @@ GtLClassCreationRequest >> isErrorDomainObject [
 	^false
 ]
 
+{ #category : #testing }
+GtLClassCreationRequest >> isTraitCreationRequest [
+	^ false
+]
+
 { #category : #accessing }
 GtLClassCreationRequest >> packageName [
 	^ packageName
@@ -182,6 +187,11 @@ GtLClassCreationRequest >> targetClassNameDescription [
 		label: 'Target class name';
 		accessor: #targetClassName;
 		beRequired
+]
+
+{ #category : #accessing }
+GtLClassCreationRequest >> targetNameKey [
+	^ 'targetClassName'
 ]
 
 { #category : #accessing }

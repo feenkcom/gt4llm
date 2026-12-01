@@ -84,6 +84,11 @@ GtLTraitCreationRequest >> isErrorDomainObject [
 	^false
 ]
 
+{ #category : #testing }
+GtLTraitCreationRequest >> isTraitCreationRequest [
+	^ true
+]
+
 { #category : #accessing }
 GtLTraitCreationRequest >> packageName [
 	^ packageName
@@ -139,6 +144,11 @@ GtLTraitCreationRequest >> superclassName [
 { #category : #accessing }
 GtLTraitCreationRequest >> targetClassName [
 	^ self targetTraitName
+]
+
+{ #category : #accessing }
+GtLTraitCreationRequest >> targetNameKey [
+	^ 'targetTraitName'
 ]
 
 { #category : #accessing }

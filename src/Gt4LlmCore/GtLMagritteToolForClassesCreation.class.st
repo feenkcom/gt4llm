@@ -18,8 +18,8 @@ GtLMagritteToolForClassesCreation >> classesDescription [
 
 { #category : #accessing }
 GtLMagritteToolForClassesCreation >> description [
-	^ 'Creates multiple classes and traits in a single request and reports each result. classes and traits are both required: [] when there are none.
-Trait names usually start with "T". instanceSlotNames, classSlotNames and classVariableNames are lists of names; a trait has no classVariableNames. traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits. A packageTagName that is omitted or "" puts the class in no tag.
+	^ 'Creates multiple classes and traits in a single request and reports each result. classes and traits are both required: [] when there are none. The traits are created first, in the order given, then the classes, so that a class or a later trait can use a trait of the same request, and a class can subclass an earlier class.
+instanceSlotNames, classSlotNames and classVariableNames are lists of names; a trait has no classVariableNames. traitCompositionString takes trait names joined with +, such as "TFoo + TBar", or "{}" for no traits. A packageTagName that is omitted or "" puts the class in no tag.
 
 The response has, under classes, one entry per trait and then per class, in the order of the request: the new definition, with currentClassName, isTrait, superclassName (null for a trait), packageName, packageTagName (null without a tag), comment, instanceSlotNames, classSlotNames, classVariableNames and traitCompositionString, or, when the creation failed, an errorMessage.
 

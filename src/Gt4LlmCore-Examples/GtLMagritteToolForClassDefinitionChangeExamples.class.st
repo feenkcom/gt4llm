@@ -475,7 +475,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeSuperclassWithPartialAr
 
 { #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionRefusesCode [
-	"The trait composition is read, not evaluated. GemStone has no traits, so it refuses any composition"
+	"The trait composition is read, not evaluated, and the class keeps its traits. GemStone has no traits, so it refuses any composition"
 
 	<gsCode: '	<gtExample>
 	| className globalName call |
@@ -503,12 +503,18 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionRefuses
 			Smalltalk globals removeKey: globalName ifAbsent: [  ] ].
 	^ call'>
 	<gtExample>
-	| className globalName call |
+	| className traitName globalName call |
 	className := #GtLMagritteToolForClassSignatureChangeExamplesTraitCode.
+	traitName := #TGtLMagritteToolForClassSignatureChangeExamplesTrait.
 	globalName := #GtLMagritteToolForClassSignatureChangeExamplesGlobal.
 	self removeClassNamedIfPresent: className.
-	[ | targetClass |
+	self removeClassNamedIfPresent: traitName.
+	[ | trait targetClass |
+	trait := (Trait << traitName)
+			package: 'Gt4LlmCoreNewPackage';
+			install.
 	targetClass := (Object << className)
+			traits: trait;
 			package: 'Gt4LlmCoreNewPackage';
 			install.
 	call := self
@@ -522,8 +528,11 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionRefuses
 		assert: (call result targetObject errorMessage
 				beginsWith: 'traitCompositionString takes only trait names joined with +').
 	self assert: (Smalltalk globals includesKey: globalName) not.
-	self assert: targetClass traitComposition isEmpty ]
+	self
+		assert: targetClass traitComposition traitCompositionExpression
+		equals: traitName asString ]
 		ensure: [ self removeClassNamedIfPresent: className.
+			self removeClassNamedIfPresent: traitName.
 			Smalltalk globals removeKey: globalName ifAbsent: [  ] ].
 	^ call
 ]
@@ -793,7 +802,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeVariablesToEmptyLists [
 
 { #category : #examples }
 GtLMagritteToolForClassDefinitionChangeExamples >> changeWithATraitAsSuperclass [
-	"The superclass must be a class: not a trait or another global"
+	"The superclass must be a class: not a trait, Trait or another global"
 
 	<gsCode: '	<gtExample>
 	| className call |
@@ -818,7 +827,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithATraitAsSuperclass 
 		ensure: [ self removeClassNamedIfPresent: className ].
 	^ call'>
 	<gtExample>
-	| className traitName call |
+	| className traitName errors |
 	className := #GtLMagritteToolForClassSignatureChangeExamplesTraitSuper.
 	traitName := #TGtLMagritteToolForClassSignatureChangeExamplesTrait.
 	self removeClassNamedIfPresent: className.
@@ -830,18 +839,82 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithATraitAsSuperclass 
 	targetClass := ((Object << className)
 			slots: {};
 			package: 'Gt4LlmCoreNewPackage') install.
-	call := self
-			executeTool: GtLMagritteToolForClassDefinitionChange new
-			withArguments: {'classChangeRequest'
-						-> {'targetClassName' -> className.
-								'superclassName' -> traitName} asDictionary} asDictionary.
+	errors := {traitName.
+			#Trait.
+			#Transcript}
+			collect: [ :aSuperclassName | 
+				(self
+					executeTool: GtLMagritteToolForClassDefinitionChange new
+					withArguments: {'classChangeRequest'
+								-> {'targetClassName' -> className.
+										'superclassName' -> aSuperclassName} asDictionary} asDictionary)
+					result targetObject ].
 	self
-		assert: call result targetObject errorMessage
-		equals: traitName , ' is not a class'.
+		assert: (errors collect: [ :each | each errorMessage ])
+		equals: {traitName , ' is not a class'.
+				'A class cannot have Trait as superclass'.
+				'Transcript is not a class'}.
 	self assert: targetClass superclass equals: Object ]
 		ensure: [ self removeClassNamedIfPresent: className.
 			self removeClassNamedIfPresent: traitName ].
-	^ call
+	^ errors
+]
+
+{ #category : #examples }
+GtLMagritteToolForClassDefinitionChangeExamples >> changeWithEmptyNames [
+	"An empty targetClassName or superclassName is refused, as an empty packageName is"
+
+	<gsCode: '	<gtExample>
+	| className emptyTargetCall emptySuperclassCall |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesEmptyNames.
+	self removeClassNamedIfPresent: className.
+	[ Object subclass: className
+			instVarNames: #()
+			classVars: #()
+			classInstVars: #()
+			poolDictionaries: #()
+			category: ''Gt4LlmCoreNewPackage''
+			inDictionary: System myUserProfile symbolList first
+			options: #().
+		emptyTargetCall := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest'' -> {''targetClassName'' -> '' ''} asDictionary} asDictionary.
+		emptySuperclassCall := self
+				executeTool: GtLMagritteToolForClassDefinitionChange new
+				withArguments: {''classChangeRequest''
+							-> {''targetClassName'' -> className.
+									''superclassName'' -> ''''} asDictionary} asDictionary.
+		self
+			assert: emptyTargetCall result targetObject errorMessage
+			equals: ''targetClassName is empty''.
+		self
+			assert: emptySuperclassCall result targetObject errorMessage
+			equals: ''superclassName is empty'' ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ emptySuperclassCall'>
+	<gtExample>
+	| className emptyTargetCall emptySuperclassCall |
+	className := #GtLMagritteToolForClassSignatureChangeExamplesEmptyNames.
+	self removeClassNamedIfPresent: className.
+	[ (Object << className)
+		package: 'Gt4LlmCoreNewPackage';
+		install.
+	emptyTargetCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest' -> {'targetClassName' -> ' '} asDictionary} asDictionary.
+	emptySuperclassCall := self
+			executeTool: GtLMagritteToolForClassDefinitionChange new
+			withArguments: {'classChangeRequest'
+						-> {'targetClassName' -> className.
+								'superclassName' -> ''} asDictionary} asDictionary.
+	self
+		assert: emptyTargetCall result targetObject errorMessage
+		equals: 'targetClassName is empty'.
+	self
+		assert: emptySuperclassCall result targetObject errorMessage
+		equals: 'superclassName is empty' ]
+		ensure: [ self removeClassNamedIfPresent: className ].
+	^ emptySuperclassCall
 ]
 
 { #category : #examples }
