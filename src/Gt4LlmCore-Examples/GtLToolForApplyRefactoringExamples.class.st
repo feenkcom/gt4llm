@@ -300,7 +300,7 @@ GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterAnotherApply [
 			self
 				assertOutdated: (self modelOf: call)
 				withId: secondId
-				changesSincePreview: {aLeafClass name , '>>#outdatedProbe (modified method)'}.
+				changesSincePreview: {aLeafClass name asString , '>>#outdatedProbe (modified method)'}.
 			json := self jsonOf: call.
 			self
 				assert: json keys asSet
@@ -338,7 +338,7 @@ GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterClassChange [
 			self
 				assertOutdated: (self modelOf: call)
 				withId: objectId
-				changesSincePreview: {aLeafClass name , ' (changed class)'}.
+				changesSincePreview: {aLeafClass name asString , ' (changed class)'}.
 			self assert: (aLeafClass includesSelector: #appliedRefactoringMethod) not.
 			call ]
 ]
@@ -358,7 +358,7 @@ GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterClassCommentChang
 			self
 				assertOutdated: (self modelOf: call)
 				withId: objectId
-				changesSincePreview: {aLeafClass name , ' (changed class comment)'}.
+				changesSincePreview: {aLeafClass name asString , ' (changed class comment)'}.
 			self assert: (aLeafClass includesSelector: #appliedRefactoringMethod) not.
 			call ]
 ]
@@ -378,7 +378,7 @@ GtLToolForApplyRefactoringExamples >> applyOutdatedPreviewAfterMethodCompilation
 			self
 				assertOutdated: (self modelOf: call)
 				withId: objectId
-				changesSincePreview: {aLeafClass name
+				changesSincePreview: {aLeafClass name asString
 							, '>>#appliedRefactoringMethod (added method)'}.
 			self
 				assert: (aLeafClass >> #appliedRefactoringMethod) sourceCode
