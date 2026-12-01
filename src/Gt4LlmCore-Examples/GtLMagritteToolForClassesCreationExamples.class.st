@@ -231,7 +231,7 @@ GtLMagritteToolForClassesCreationExamples >> createClassWithTraitOrNonClassAsSup
 	self
 		gtDo: [ self
 				assert: (result collect: [ :each | each errorMessage ])
-				equals: #('A class cannot have Trait as superclass: give traits under traits' 'TGtLExampleTrait is not a class' 'Transcript is not a class') ]
+				equals: #('A class cannot have Trait as superclass' 'TGtLExampleTrait is not a class' 'Transcript is not a class') ]
 		gemstoneDo: [  ].
 	self
 		assert: (classNames noneSatisfy: [ :each | Smalltalk globals includesKey: each ]) ]

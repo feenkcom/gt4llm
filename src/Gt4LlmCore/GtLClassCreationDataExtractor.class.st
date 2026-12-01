@@ -1,52 +1,29 @@
 "
-Extracts and holds intermediate data needed to create a class from a GtLClassCreationRequest.
+Reads a GtLClassCreationRequest or a GtLTraitCreationRequest for a new class or trait. An omitted field gives no value: no variables, no traits and no tag. A trait request answers Trait as its superclass.
 "
 Class {
 	#name : #GtLClassCreationDataExtractor,
-	#superclass : #Object,
+	#superclass : #GtLClassDataExtractor,
 	#instVars : [
-		'request',
 		'targetClassName',
-		'superclass',
-		'classVariables',
-		'traitComposition',
-		'packageName',
-		'comment',
-		'packageTagName',
-		'instanceSlots',
-		'classSlots'
+		'comment'
 	],
 	#category : #'Gt4LlmCore-Tools'
 }
 
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> classInstanceVariables [
-	^ classSlots
+{ #category : #'omitted fields' }
+GtLClassCreationDataExtractor >> classSlotsWhenOmitted [
+	^ #()
 ]
 
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> classInstanceVariables: aCollection [
-	classSlots := aCollection
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> classVariables [
-	^ classVariables
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> classVariables: aCollection [
-	classVariables := aCollection
+{ #category : #'omitted fields' }
+GtLClassCreationDataExtractor >> classVariablesWhenOmitted [
+	^ #()
 ]
 
 { #category : #accessing }
 GtLClassCreationDataExtractor >> comment [
 	^ comment
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> comment: aString [
-	comment := aString
 ]
 
 { #category : #extraction }
@@ -78,45 +55,13 @@ GtLClassCreationDataExtractor >> extractComment [
 ]
 
 { #category : #extraction }
-GtLClassCreationDataExtractor >> extractPackageIfError: errorBlock [
-	packageName := (request packageName ifNil: [ '' ]) asString trimBoth.
-	packageName isEmpty
-		ifTrue: [ ^ errorBlock
-				value: (GtLProblemDomainObject new errorMessage: 'packageName is empty') ]
-]
-
-{ #category : #extraction }
-GtLClassCreationDataExtractor >> extractPackageTagIfError: errorBlock [
-	"Extract and validate the package tag name from the request."
-
-	| packageTagValue pkgTagName |
-	packageTagValue := request packageTagName.
-	pkgTagName := (packageTagValue ifNil: [ '' ]) asString trimBoth.
-	pkgTagName isEmpty
-		ifTrue: [ packageTagName := nil ]
-		ifFalse: [ packageTagName := pkgTagName ]
-]
-
-{ #category : #extraction }
 GtLClassCreationDataExtractor >> extractSuperclassIfError: errorBlock [
-	"A trait request answers Trait as its superclass; a class takes a class, not a trait, as superclass"
+	"A trait request answers Trait as its superclass"
 
-	| superclassName |
-	superclassName := (request superclassName ifNil: [ '' ]) asString trimBoth.
-	superclassName isEmpty
-		ifTrue: [ ^ errorBlock
-				value: (GtLProblemDomainObject new errorMessage: 'superclassName is empty') ].
-	superclass := Smalltalk globals
-			at: superclassName asSymbol
-			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: superclassName) ].
-	request isTraitCreationRequest ifTrue: [ ^ self ].
-	superclass == Trait
-		ifTrue: [ ^ errorBlock
-				value: (GtLProblemDomainObject new
-						errorMessage: 'A class cannot have Trait as superclass: give traits under traits') ].
-	(superclass isBehavior and: [ superclass isTrait not ])
-		ifFalse: [ ^ errorBlock
-				value: (GtLProblemDomainObject new errorMessage: superclassName , ' is not a class') ]
+	request isTraitCreationRequest ifTrue: [ ^ superclass := Trait ].
+	superclass := self
+			superclassNamed: (request superclassName ifNil: [ '' ]) asString trimBoth
+			ifError: [ :anError | ^ errorBlock value: anError ]
 ]
 
 { #category : #extraction }
@@ -129,36 +74,6 @@ GtLClassCreationDataExtractor >> extractTargetClassNameIfError: errorBlock [
 	(Smalltalk globals includesKey: aName asSymbol)
 		ifTrue: [ ^ errorBlock value: (GtLUnexpectedDomainObject new objectName: aName) ].
 	targetClassName := aName asSymbol
-]
-
-{ #category : #extraction }
-GtLClassCreationDataExtractor >> extractTraitCompositionIfError: errorBlock [
-	traitComposition := GtLTraitCompositionParser new
-			compositionFrom: (request traitCompositionString ifNil: [ '' ]) asString
-			ifError: [ :anError | ^ errorBlock value: anError ]
-]
-
-{ #category : #extraction }
-GtLClassCreationDataExtractor >> extractVariablesIfError: errorBlock [
-	"An omitted list gives no variables"
-
-	| validator |
-	validator := GtLVariableNamesValidator new.
-	instanceSlots := ((validator
-			namesIn: request instanceSlotNames
-			field: 'instanceSlotNames'
-			ifError: [ :anError | ^ errorBlock value: anError ]) ifNil: [ #() ])
-			collect: [ :each | each asSymbol asSlot ].
-	classSlots := ((validator
-			namesIn: request classSlotNames
-			field: 'classSlotNames'
-			ifError: [ :anError | ^ errorBlock value: anError ]) ifNil: [ #() ])
-			collect: [ :each | each asSymbol asSlot ].
-	classVariables := ((validator
-			namesIn: request classVariableNames
-			field: 'classVariableNames'
-			ifError: [ :anError | ^ errorBlock value: anError ]) ifNil: [ #() ])
-			collect: [ :each | each asSymbol asClassVariable ]
 ]
 
 { #category : #views }
@@ -183,34 +98,19 @@ GtLClassCreationDataExtractor >> gtDetailsFor: aView [
 		send: #value
 ]
 
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> instanceVariables [
-	^ instanceSlots
+{ #category : #'omitted fields' }
+GtLClassCreationDataExtractor >> instanceSlotsWhenOmitted [
+	^ #()
 ]
 
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> instanceVariables: aCollection [
-	instanceSlots := aCollection
+{ #category : #'omitted fields' }
+GtLClassCreationDataExtractor >> packageNameWhenOmitted [
+	^ ''
 ]
 
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> packageName [
-	^ packageName
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> packageName: aString [
-	packageName := aString
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> packageTagName [
-	^ packageTagName
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> packageTagName: aString [
-	packageTagName := aString
+{ #category : #'omitted fields' }
+GtLClassCreationDataExtractor >> packageTagNameWhenOmitted [
+	^ nil
 ]
 
 { #category : #printing }
@@ -224,41 +124,11 @@ GtLClassCreationDataExtractor >> printOn: aStream [
 ]
 
 { #category : #accessing }
-GtLClassCreationDataExtractor >> request [
-	^ request
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> request: aGtLClassCreationRequest [
-	request := aGtLClassCreationRequest
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> superclass [
-	^ superclass
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> superclass: aClass [
-	superclass := aClass
-]
-
-{ #category : #accessing }
 GtLClassCreationDataExtractor >> targetClassName [
 	^ targetClassName
 ]
 
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> targetClassName: aSymbol [
-	targetClassName := aSymbol
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> traitComposition [
-	^ traitComposition
-]
-
-{ #category : #accessing }
-GtLClassCreationDataExtractor >> traitComposition: aTraitComposition [
-	traitComposition := aTraitComposition
+{ #category : #'omitted fields' }
+GtLClassCreationDataExtractor >> traitCompositionWhenOmitted [
+	^ #() asTraitComposition
 ]

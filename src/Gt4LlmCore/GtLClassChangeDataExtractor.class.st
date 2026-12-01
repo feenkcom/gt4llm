@@ -1,41 +1,25 @@
 "
-Extracts and holds intermediate data needed to change a class signature from a GtLClassChangeRequest.
+Reads a GtLClassChangeRequest for an existing class or trait. An omitted field keeps the current value of the class; a trait takes no superclass and no class variables.
 "
 Class {
 	#name : #GtLClassChangeDataExtractor,
-	#superclass : #Object,
+	#superclass : #GtLClassDataExtractor,
 	#instVars : [
-		'request',
-		'targetClass',
-		'superclass',
-		'instanceVariables',
-		'classVariables',
-		'packageName',
-		'packageTagName',
-		'classInstanceVariables',
-		'traitComposition'
+		'targetClass'
 	],
 	#category : #'Gt4LlmCore-Tools'
 }
 
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> classInstanceVariables [
-	^ classInstanceVariables
+{ #category : #'omitted fields' }
+GtLClassChangeDataExtractor >> classSlotsWhenOmitted [
+	<gsCode: '^ targetClass class instVarNames collect: #asString'>
+	^ targetClass classSide localSlots collect: [ :slot | slot copy ]
 ]
 
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> classInstanceVariables: aCollection [
-	classInstanceVariables := aCollection
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> classVariables [
-	^ classVariables
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> classVariables: aCollection [
-	classVariables := aCollection
+{ #category : #'omitted fields' }
+GtLClassChangeDataExtractor >> classVariablesWhenOmitted [
+	<gsCode: '^ targetClass classVarNames collect: #asString'>
+	^ targetClass classVariables collect: [ :variable | variable copy ]
 ]
 
 { #category : #extraction }
@@ -62,38 +46,6 @@ GtLClassChangeDataExtractor >> extractAllIfError: errorBlock [
 ]
 
 { #category : #extraction }
-GtLClassChangeDataExtractor >> extractPackageIfError: errorBlock [
-	"An omitted package keeps the current one"
-
-	<gsCode: ' packageName := request packageName ifNil: [ targetClass category ] ifNotNil: [ :value | value asString trimBoth ].
- packageName isEmpty ifTrue: [ ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''packageName is empty'') ]'>
-	request packageName ifNil: [ ^ packageName := targetClass package name ].
-	packageName := request packageName asString trimBoth.
-	packageName isEmpty
-		ifTrue: [ ^ errorBlock
-				value: (GtLProblemDomainObject new errorMessage: 'packageName is empty') ]
-]
-
-{ #category : #extraction }
-GtLClassChangeDataExtractor >> extractPackageTagIfError: errorBlock [
-	"Extract the package tag name from the request.
-	If not provided, use the current package tag of the target class."
-
-	<gsCode: ' packageTagName := nil'>
-	| packageTagValue |
-	packageTagValue := request packageTagName.
-	packageTagValue notNil
-		ifTrue: [ | pkgTagName |
-			pkgTagName := packageTagValue asString trimBoth.
-			pkgTagName isEmpty
-				ifTrue: [ packageTagName := nil ]
-				ifFalse: [ packageTagName := pkgTagName ] ]
-		ifFalse: [ targetClass packageTag isRoot
-				ifTrue: [ packageTagName := nil ]
-				ifFalse: [ packageTagName := targetClass packageTag name ] ]
-]
-
-{ #category : #extraction }
 GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
 	"An omitted superclass keeps the current one"
 
@@ -106,22 +58,10 @@ GtLClassChangeDataExtractor >> extractSuperclassIfError: errorBlock [
  superclass ifNil: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: name) ].
  (superclass isBehavior and: [ superclass isTrait not ]) ifFalse: [
  ^ errorBlock value: (GtLProblemDomainObject new errorMessage: ''Superclass must be a class; Traits are not supported in GemStone'') ]'>
-	| superclassName |
 	request superclassName ifNil: [ ^ superclass := targetClass superclass ].
-	superclassName := request superclassName asString trimBoth.
-	superclassName isEmpty
-		ifTrue: [ ^ errorBlock
-				value: (GtLProblemDomainObject new errorMessage: 'superclassName is empty') ].
-	superclass := Smalltalk globals
-			at: superclassName asSymbol
-			ifAbsent: [ ^ errorBlock value: (GtLMissingDomainObject new objectName: superclassName) ].
-	superclass == Trait
-		ifTrue: [ ^ errorBlock
-				value: (GtLProblemDomainObject new
-						errorMessage: 'A class cannot have Trait as superclass') ].
-	(superclass isBehavior and: [ superclass isTrait not ])
-		ifFalse: [ ^ errorBlock
-				value: (GtLProblemDomainObject new errorMessage: superclassName , ' is not a class') ]
+	superclass := self
+			superclassNamed: request superclassName asString trimBoth
+			ifError: [ :anError | ^ errorBlock value: anError ]
 ]
 
 { #category : #extraction }
@@ -148,61 +88,6 @@ GtLClassChangeDataExtractor >> extractTargetClassIfError: errorBlock [
 						errorMessage: className , ' is not a class or a trait') ]
 ]
 
-{ #category : #extraction }
-GtLClassChangeDataExtractor >> extractTraitCompositionIfError: errorBlock [
-	"An omitted composition keeps the current one"
-
-	traitComposition := request traitCompositionString
-			ifNil: [ targetClass traitComposition copyTraitExpression ]
-			ifNotNil: [ :aString | 
-				GtLTraitCompositionParser new
-					compositionFrom: aString asString
-					ifError: [ :anError | ^ errorBlock value: anError ] ]
-]
-
-{ #category : #extraction }
-GtLClassChangeDataExtractor >> extractVariablesIfError: errorBlock [
-	"An omitted list keeps the current variables; a given list replaces them, so an empty one removes them all"
-
-	<gsCode: ' | validator |
-	validator := GtLVariableNamesValidator new.
-	instanceVariables := (validator
-			namesIn: request instanceSlotNames
-			field: ''instanceSlotNames''
-			ifError: [ :error | ^ errorBlock value: error ])
-		ifNil: [ targetClass instVarNames collect: #asString ].
-	classInstanceVariables := (validator
-			namesIn: request classSlotNames
-			field: ''classSlotNames''
-			ifError: [ :error | ^ errorBlock value: error ])
-		ifNil: [ targetClass class instVarNames collect: #asString ].
-	classVariables := (validator
-			namesIn: request classVariableNames
-			field: ''classVariableNames''
-			ifError: [ :error | ^ errorBlock value: error ])
-		ifNil: [ targetClass classVarNames collect: #asString ]'>
-	| validator |
-	validator := GtLVariableNamesValidator new.
-	instanceVariables := (validator
-			namesIn: request instanceSlotNames
-			field: 'instanceSlotNames'
-			ifError: [ :anError | ^ errorBlock value: anError ])
-			ifNil: [ targetClass localSlots collect: [ :slot | slot copy ] ]
-			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
-	classInstanceVariables := (validator
-			namesIn: request classSlotNames
-			field: 'classSlotNames'
-			ifError: [ :anError | ^ errorBlock value: anError ])
-			ifNil: [ targetClass classSide localSlots collect: [ :slot | slot copy ] ]
-			ifNotNil: [ :names | names collect: [ :each | each asSymbol asSlot ] ].
-	classVariables := (validator
-			namesIn: request classVariableNames
-			field: 'classVariableNames'
-			ifError: [ :anError | ^ errorBlock value: anError ])
-			ifNil: [ targetClass classVariables collect: [ :variable | variable copy ] ]
-			ifNotNil: [ :names | names collect: [ :each | each asSymbol asClassVariable ] ]
-]
-
 { #category : #views }
 GtLClassChangeDataExtractor >> gtDetailsFor: aView [
 	<gtView>
@@ -212,8 +97,8 @@ GtLClassChangeDataExtractor >> gtDetailsFor: aView [
 		items: [ {'Request' -> request.
 				'Target class' -> targetClass.
 				'Superclass' -> superclass.
-				'Instance slots' -> instanceVariables.
-				'Class slots' -> classInstanceVariables.
+				'Instance slots' -> instanceSlots.
+				'Class slots' -> classSlots.
 				'Class variables' -> classVariables.
 				'Package name' -> packageName.
 				'Package tag name' -> packageTagName} ];
@@ -222,34 +107,23 @@ GtLClassChangeDataExtractor >> gtDetailsFor: aView [
 		send: #value
 ]
 
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> instanceVariables [
-	^ instanceVariables
+{ #category : #'omitted fields' }
+GtLClassChangeDataExtractor >> instanceSlotsWhenOmitted [
+	<gsCode: '^ targetClass instVarNames collect: #asString'>
+	^ targetClass localSlots collect: [ :slot | slot copy ]
 ]
 
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> instanceVariables: aCollection [
-	instanceVariables := aCollection
+{ #category : #'omitted fields' }
+GtLClassChangeDataExtractor >> packageNameWhenOmitted [
+	<gsCode: '^ targetClass category'>
+	^ targetClass package name
 ]
 
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> packageName [
-	^ packageName
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> packageName: aString [
-	packageName := aString
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> packageTagName [
-	^ packageTagName
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> packageTagName: aString [
-	packageTagName := aString
+{ #category : #'omitted fields' }
+GtLClassChangeDataExtractor >> packageTagNameWhenOmitted [
+	^ targetClass packageTag isRoot
+		ifTrue: [ nil ]
+		ifFalse: [ targetClass packageTag name ]
 ]
 
 { #category : #printing }
@@ -264,43 +138,13 @@ GtLClassChangeDataExtractor >> printOn: aStream [
 ]
 
 { #category : #accessing }
-GtLClassChangeDataExtractor >> request [
-	^ request
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> request: aGtLClassChangeRequest [
-	request := aGtLClassChangeRequest
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> superclass [
-	^ superclass
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> superclass: aClass [
-	superclass := aClass
-]
-
-{ #category : #accessing }
 GtLClassChangeDataExtractor >> targetClass [
 	^ targetClass
 ]
 
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> targetClass: aClass [
-	targetClass := aClass
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> traitComposition [
-	^ traitComposition
-]
-
-{ #category : #accessing }
-GtLClassChangeDataExtractor >> traitComposition: anObject [
-	traitComposition := anObject
+{ #category : #'omitted fields' }
+GtLClassChangeDataExtractor >> traitCompositionWhenOmitted [
+	^ targetClass traitComposition copyTraitExpression
 ]
 
 { #category : #extracting }

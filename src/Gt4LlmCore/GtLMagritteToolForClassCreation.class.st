@@ -87,8 +87,8 @@ GtLMagritteToolForClassCreation >> createClassUsing: extractor ifError: errorBlo
 				builder
 					superclass: extractor superclass;
 					name: extractor targetClassName;
-					slots: extractor instanceVariables;
-					classSlots: extractor classInstanceVariables;
+					slots: extractor instanceSlots;
+					classSlots: extractor classSlots;
 					sharedVariables: extractor classVariables;
 					traitComposition: extractor traitComposition;
 					package: extractor packageName;
@@ -104,7 +104,7 @@ GtLMagritteToolForClassCreation >> createClassUsing: extractor ifError: errorBlo
 							targetClassName: extractor targetClassName;
 							packageName: extractor packageName;
 							packageTagName: extractor packageTagName;
-							instanceSlotNames: (extractor instanceVariables collect: #name) asArray;
+							instanceSlotNames: (extractor instanceSlots collect: #name) asArray;
 							classVariableNames: (extractor classVariables collect: #name) asArray;
 							freeze: error) ].
 

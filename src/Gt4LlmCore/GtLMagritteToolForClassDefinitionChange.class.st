@@ -17,9 +17,9 @@ GtLMagritteToolForClassDefinitionChange >> applyClassChangeUsing: extractor [
  (each at: oldClass name ifAbsent: [ nil ]) == oldClass ].
  updatedClass := extractor superclass
  subclass: oldClass name
- instVarNames: extractor instanceVariables
+ instVarNames: extractor instanceSlots
  classVars: extractor classVariables
- classInstVars: extractor classInstanceVariables
+ classInstVars: extractor classSlots
  poolDictionaries: oldClass sharedPools
  category: extractor packageName
  inDictionary: dictionary
@@ -39,31 +39,29 @@ GtLMagritteToolForClassDefinitionChange >> applyClassChangeUsing: extractor [
  updatedClass: (GtLClassDefinitionDescription fromClass: updatedClass);
  yourself'>
 	| updatedClass originalDescription |
-	
 	"Capture original state before modifying"
-	originalDescription := GtLClassDefinitionDescription 
-		fromClass: extractor targetClass.
-	
-	updatedClass := [
-		| builder |
+	originalDescription := GtLClassDefinitionDescription
+			fromClass: extractor targetClass.
+
+	updatedClass := [ | builder |
 		builder := ShiftClassBuilder new.
 		builder fillFor: extractor targetClass.
 		builder superclass: extractor superclass.
-		builder traitComposition: extractor traitComposition. 
-		builder slots: extractor instanceVariables.
-		builder classSlots: extractor classInstanceVariables.
+		builder traitComposition: extractor traitComposition.
+		builder slots: extractor instanceSlots.
+		builder classSlots: extractor classSlots.
 		builder sharedVariables: extractor classVariables.
 		builder package: extractor packageName.
 		builder tag: extractor packageTagName.
-		
+
 		extractor targetClass isTrait ifTrue: [ builder beTrait ].
-		
+
 		builder install ]
-		on: Error
-		do: [ :error |
-			^ (GtLExceptionDomainObject freeze: error)
+			on: Error
+			do: [ :error | 
+				^ (GtLExceptionDomainObject freeze: error)
 					errorReason: 'Error while changing class signature' ].
-	
+
 	^ GtLClassModificationResult new
 		originalClass: originalDescription;
 		updatedClass: (GtLClassDefinitionDescription fromClass: updatedClass);
