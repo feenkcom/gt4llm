@@ -64,7 +64,7 @@ GtLAbstractMagritteFunctionToolExamples >> modelOf: aToolCall [
 GtLAbstractMagritteFunctionToolExamples >> removeDummies: anEnvironment [
 	"Remove the temporary classes, the classes added to their packages and the packages, and the names the classes leave in Undeclared.
 	Remove the methods first: the method index then forgets them, and a later rename does not find them. The generated traits are removed by the environment, after the generated classes that use them"
-
+	<gsCode: '	self error: ''Environments on GemStone to be fixed''.'>
 	| allClasses dummyClasses names |
 	allClasses := anEnvironment realPackages
 			flatCollect: [ :aPackage | aPackage definedClasses ].
