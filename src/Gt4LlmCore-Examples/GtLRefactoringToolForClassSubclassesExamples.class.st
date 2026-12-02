@@ -13,7 +13,7 @@ GtLRefactoringToolForClassSubclassesExamples >> classSubclassesForClassWithNoSub
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'GtLRefactoringToolForClassSubclassesExampleChild'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject targetClass name equals: #GtLRefactoringToolForClassSubclassesExampleChild.
 	self assert: targetObject subclasses equals: #().
 	^ call
@@ -28,7 +28,7 @@ GtLRefactoringToolForClassSubclassesExamples >> classSubclassesForExistingClass 
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'GtLRefactoringToolForClassSubclassesExampleBase'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self
 		assert: targetObject targetClass name
 		equals: #GtLRefactoringToolForClassSubclassesExampleBase.
@@ -46,7 +46,7 @@ GtLRefactoringToolForClassSubclassesExamples >> classSubclassesForUnknownClass [
 	call := self
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'NonExistingClassName'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

@@ -18,34 +18,37 @@ GtLMagritteToolForClassCreation >> classCreationRequestDescription [
 
 { #category : #private }
 GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
-	<gsCode: '	| className superclassName superclass packageName traitComposition variables createdClass description |
+	"Create a class from a request. Returns a GtLClassModificationResult or an error domain object.
+	This method is reused by GtLMagritteToolForClassesCreation."
+
+	<gsCode: '	| className superclassName superclass packageName traitComposition validator variables createdClass description |
 	(aRequest isKindOf: GtLTraitCreationRequest)
 		ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait creation'' ].
 	className := (aRequest targetClassName ifNil: [ '''' ]) asString trimBoth.
-	className isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''targetClassName'' ].
+	className isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''targetClassName is empty'' ].
 	(GsSession currentSession objectNamed: className asSymbol) notNil
 		ifTrue: [ ^ GtLUnexpectedDomainObject new objectName: className ].
 	superclassName := (aRequest superclassName ifNil: [ '''' ]) asString trimBoth.
 	superclassName = ''Trait''
 		ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait creation'' ].
-	superclassName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''superclassName'' ].
+	superclassName isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''superclassName is empty'' ].
 	superclass := GsSession currentSession objectNamed: superclassName asSymbol.
 	superclass ifNil: [ ^ GtLMissingDomainObject new objectName: superclassName ].
-	packageName := (aRequest package ifNil: [ '''' ]) asString trimBoth.
-	packageName isEmpty ifTrue: [ ^ GtLMissingDomainObject new objectName: ''package'' ].
+	superclass isBehavior ifFalse: [ ^ GtLProblemDomainObject new errorMessage: superclassName , '' is not a class'' ].
+	packageName := (aRequest packageName ifNil: [ '''' ]) asString trimBoth.
+	packageName isEmpty ifTrue: [ ^ GtLProblemDomainObject new errorMessage: ''packageName is empty'' ].
 	traitComposition := (aRequest traitCompositionString ifNil: [ '''' ]) asString trimBoth.
 	(traitComposition isEmpty or: [ traitComposition = ''{}'' ]) ifFalse: [
 		^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait composition'' ].
-	variables := [ :value | value ifNil: [ #() ] ifNotNil: [
-		value isString
-			ifTrue: [ value asString subStrings ]
-			ifFalse: [ value collect: [ :each | each asString ] ] ] ].
+	validator := GtLVariableNamesValidator new.
+	variables := [ :names :field |
+		(validator namesIn: names field: field ifError: [ :error | ^ error ]) ifNil: [ #() ] ].
 	[
 		createdClass := superclass
 			subclass: className asSymbol
-			instVarNames: (variables value: aRequest instanceVariables)
-			classVars: (variables value: aRequest classVariables)
-			classInstVars: (variables value: aRequest classInstanceVariables)
+			instVarNames: (variables value: aRequest instanceSlotNames value: ''instanceSlotNames'')
+			classVars: (variables value: aRequest classVariableNames value: ''classVariableNames'')
+			classInstVars: (variables value: aRequest classSlotNames value: ''classSlotNames'')
 			poolDictionaries: #()
 			category: packageName
 			inDictionary: System myUserProfile symbolList first
@@ -68,13 +71,10 @@ GtLMagritteToolForClassCreation >> createClassFromRequest: aRequest [
 		originalClass: nil;
 		updatedClass: description;
 		yourself'>
-	"Create a class from a request. Returns a GtLClassModificationResult or an error domain object.
-	This method is reused by GtLMagritteToolForClassesCreation."
 	| extractor |
-	
 	extractor := GtLClassCreationDataExtractor new.
 	extractor request: aRequest.
-	
+
 	extractor extractAllIfError: [ :anError | ^ anError ].
 	^ self createClassUsing: extractor ifError: [ :anError | ^ anError ]
 ]
@@ -87,17 +87,15 @@ GtLMagritteToolForClassCreation >> createClassUsing: extractor ifError: errorBlo
 				builder
 					superclass: extractor superclass;
 					name: extractor targetClassName;
-					slots: extractor instanceVariables;
-					classSlots: extractor classInstanceVariables;
+					slots: extractor instanceSlots;
+					classSlots: extractor classSlots;
 					sharedVariables: extractor classVariables;
 					traitComposition: extractor traitComposition;
 					package: extractor packageName;
 					tag: extractor packageTagName;
 					comment: extractor comment;
 					environment: extractor superclass environment.
-
-				(extractor superclass = Trait or: extractor superclass isTrait)
-					ifTrue: [ builder beTrait ] ] ]
+				extractor request isTraitCreationRequest ifTrue: [ builder beTrait ] ] ]
 			on: Error
 			do: [ :error | 
 				^ errorBlock
@@ -106,7 +104,7 @@ GtLMagritteToolForClassCreation >> createClassUsing: extractor ifError: errorBlo
 							targetClassName: extractor targetClassName;
 							packageName: extractor packageName;
 							packageTagName: extractor packageTagName;
-							instanceVariableNames: (extractor instanceVariables collect: #name) asArray;
+							instanceSlotNames: (extractor instanceSlots collect: #name) asArray;
 							classVariableNames: (extractor classVariables collect: #name) asArray;
 							freeze: error) ].
 
@@ -125,10 +123,10 @@ Example JSON arguments:
   "classCreationRequest": {
     "targetClassName": "MyClass",
     "superclassName": "Object",
-    "package": "MyPackage",
-    "packageTag": "MyTag",
-    "instanceVariables": "slot1 slot2",
-    "classVariables": "SharedValue",
+    "packageName": "MyPackage",
+    "packageTagName": "MyTag",
+    "instanceSlotNames": ["slot1", "slot2"],
+    "classVariableNames": ["SharedValue"],
     "traitCompositionString": "{}",
     "comment": "A description of the class"
   }
@@ -137,8 +135,10 @@ Example JSON arguments:
 Example JSON response:
 {
   "currentClassName": "MyClass",
+  "isTrait": false,
   "superclassName": "Object",
   "packageName": "MyPackage",
+  "packageTagName": "MyTag",
   "instanceSlotNames": ["slot1", "slot2"],
   "classSlotNames": [],
   "classVariableNames": ["SharedValue"],

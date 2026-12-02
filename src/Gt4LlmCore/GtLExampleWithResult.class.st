@@ -1,9 +1,7 @@
 Class {
 	#name : #GtLExampleWithResult,
-	#superclass : #Object,
+	#superclass : #GtLAbstractExampleResult,
 	#instVars : [
-		'exampleWithResult',
-		'objectId',
 		'playgroundPageReference'
 	],
 	#category : #'Gt4LlmCore-Domain Objects'
@@ -19,34 +17,25 @@ GtLExampleWithResult >> asExampleExecutionSummary [
 		result: self
 ]
 
-{ #category : #accessing }
-GtLExampleWithResult >> exampleReference [
-	^ GtLExampleReference new 
-			methodName: self exampleWithResult selector asString;
-			exampleClassName: self exampleWithResult methodClass name asString;
-			classSide: self exampleWithResult methodClass isClassSide
+{ #category : #magritte }
+GtLExampleWithResult >> definingMethodReferenceDescription [
+	<magritteDescription>
+	^ GtLStringEncodedValueDescription new
+		label: 'Defining method reference';
+		accessor: #definingMethodReference;
+		valueClass: GtLMethodReference;
+		comment: 'The method that defines an inherited example method; null for a method of the example class.';
+		beOptional
 ]
 
 { #category : #magritte }
 GtLExampleWithResult >> exampleReferenceDescription [
 	<magritteDescription>
-	^ MAToOneRelationDescription new
+	^ GtLStringEncodedValueDescription new
 		label: 'Example reference';
 		accessor: #exampleReference;
-		classes: { GtLExampleReference };
+		valueClass: GtLExampleReference;
 		beOptional
-]
-
-{ #category : #accessing }
-GtLExampleWithResult >> exampleWithResult [
-	^ exampleWithResult
-]
-
-{ #category : #accessing }
-GtLExampleWithResult >> exampleWithResult: anObject [
-	self assert: [ anObject isKindOf: GtExampleWithResult ].
-
-	exampleWithResult := anObject
 ]
 
 { #category : #views }
@@ -74,38 +63,14 @@ GtLExampleWithResult >> gtExampleSourceAndResultFor: aView [
 						hMatchParent) ]
 ]
 
-{ #category : #'api - testing' }
-GtLExampleWithResult >> isErrorResult [
-	^ self exampleWithResult isError
-]
-
-{ #category : #'api - testing' }
-GtLExampleWithResult >> isFailureResult [
-	^ self exampleWithResult isFailure
-]
-
-{ #category : #'api - testing' }
-GtLExampleWithResult >> isSkippedResult [
-	^ self exampleWithResult isSkipped
-]
-
-{ #category : #'api - testing' }
-GtLExampleWithResult >> isSuccessResult [
-	^ self exampleWithResult isSuccess
-]
-
 { #category : #'llm views' }
 GtLExampleWithResult >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>
-	
-	^aDataView compositeData
-		title: 'Example details';
-		addDataView: (aDataView magritteObject 
-			dataKey: 'exampleReference';
-			object: [ self exampleReference ]);
-		addDataView: (aDataView jsonObject: [ :aJson |
-			aJson
-				at: 'exampleStatus' put: self statusText	])
+	^ aDataView
+		jsonObject: [ :aJson | 
+			self addExampleReferenceTo: aJson.
+			aJson at: 'exampleStatus' put: self statusText.
+			self addProblemsTo: aJson ]
 ]
 
 { #category : #views }
@@ -121,16 +86,6 @@ GtLExampleWithResult >> llmResultObjectViewFor: aDataView [
 						withId: self objectId)
 							playgroundPageReference: self playgroundPageReference;
 							yourself ]
-]
-
-{ #category : #accessing }
-GtLExampleWithResult >> objectId [
-	^ objectId
-]
-
-{ #category : #accessing }
-GtLExampleWithResult >> objectId: anObject [
-	objectId := anObject
 ]
 
 { #category : #magritte }
@@ -169,12 +124,6 @@ GtLExampleWithResult >> resultDescription [
 		accessor: #result;
 		classes: { GtLObjectStorageValueResult };
 		beOptional
-]
-
-{ #category : #accessing }
-GtLExampleWithResult >> statusText [
-	self isSkippedResult ifTrue: [ ^ 'skipped' ].
-	^ self exampleWithResult statusText asString asLowercase
 ]
 
 { #category : #magritte }

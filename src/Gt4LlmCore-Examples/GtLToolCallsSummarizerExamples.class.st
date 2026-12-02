@@ -23,7 +23,7 @@ GtLToolCallsSummarizerExamples >> messagesGroupWithToolAndExampleSummaries [
 	toolCall := GtLFunctionToolCall new
 		name: 'exampleMethodRun';
 		arguments: (Dictionary new
-			at: 'exampleReference' put: 'GtLToolCallsSummarizerExamples>>exampleStatusSuccess';
+			at: 'exampleReference' put: (GtLExampleReference fromString: 'GtLToolCallsSummarizerExamples>>#exampleStatusSuccess');
 			yourself);
 		yourself.
 
@@ -57,4 +57,45 @@ GtLToolCallsSummarizerExamples >> messagesGroupWithToolAndExampleSummaries [
 	self assert: group relevantToolCallsSummarizers size equals: 2.
 	self assert: (group toolCallsSummarizers allSatisfy: [ :each | each class inheritsFrom: GtLToolCallsSummarizer ]).
 	^ group
+]
+
+{ #category : #examples }
+GtLToolCallsSummarizerExamples >> overallExampleSummarizerKeyedByExample [
+	"The overall example summarizer keys the runs by their example reference, a value: two runs of one example are one example, and an example reference parsed from a string finds them"
+
+	<gtExample>
+	| aGroup aSummarizer |
+	aGroup := GtLMessagesGroup new.
+	2
+		timesRepeat: [ | aToolCall |
+			aToolCall := GtLFunctionToolCall new
+					name: 'exampleMethodRun';
+					arguments: (Dictionary new
+							at: 'exampleReference'
+								put: (GtLExampleReference
+										fromString: 'GtLToolCallsSummarizerExamples>>#exampleStatusSuccess');
+							yourself);
+					yourself.
+			aToolCall
+				result: (GtLWrappedObjectModel new
+						name: 'example';
+						model: (GtLExampleWithResult new
+								exampleWithResult: (self class >> #exampleStatusSuccess) gtExample asExampleWithResult;
+								yourself);
+						yourself).
+			aGroup
+				add: (GtLToolMessage new
+						toolCall: aToolCall;
+						output: aToolCall result;
+						yourself) ].
+	aSummarizer := aGroup toolCallsSummarizers
+			detect: [ :each | each class = GtLOverallExampleExecutionsSummarizer ].
+	self assert: aSummarizer numberOfExamples equals: 1.
+	self assert: aSummarizer totalRuns equals: 2.
+	self
+		assert: (aSummarizer
+				runsOf: (GtLExampleReference
+						fromString: 'GtLToolCallsSummarizerExamples>>#exampleStatusSuccess')) size
+		equals: 2.
+	^ aSummarizer
 ]

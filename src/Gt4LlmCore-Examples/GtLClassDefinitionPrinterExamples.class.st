@@ -34,17 +34,23 @@ GtLClassDefinitionPrinterExamples >> addedClassDefinition [
 
 { #category : #examples }
 GtLClassDefinitionPrinterExamples >> addedClassDefinitionFromOldFormat [
-	"A class added with the old definition format is printed in the fluid format, with its tag split from its category"
+	"A class added with the old definition format is printed in the fluid format. As in Pharo, category: is split into the package and the tag, while package: names the package"
 
 	<gtExample>
 	<return: #GtRBAddClassChange>
 	| aChange |
 	aChange := self
-			addClassChangeFrom: 'Object subclass: #MyClass uses: TGtLWithChat instanceVariableNames: ''x y'' classVariableNames: ''Z'' package: ''Gt4LlmCore-Support'''.
+			addClassChangeFrom: 'Object subclass: #MyClass uses: TGtLWithChat instanceVariableNames: ''x y'' classVariableNames: ''Z'' category: ''Gt4LlmCore-Support'''.
 	self
 		assert: aChange gtLlmNewSource
 		equals: (self
 				definitionFromLines: #('Object << #MyClass' 'traits: TGtLWithChat;' 'slots: { #x . #y };' 'sharedVariables: { #Z };' 'tag: ''Support'';' 'package: ''Gt4LlmCore''')).
+	self
+		assert: (self
+				addClassChangeFrom: 'Object subclass: #MyClass instanceVariableNames: '''' classVariableNames: '''' package: ''Gt4LlmCore-Support''')
+				gtLlmNewSource
+		equals: (self
+				definitionFromLines: #('Object << #MyClass' 'slots: {};' 'package: ''Gt4LlmCore-Support''')).
 	^ aChange
 ]
 

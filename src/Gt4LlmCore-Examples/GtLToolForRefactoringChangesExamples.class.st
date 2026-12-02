@@ -34,7 +34,7 @@ GtLToolForRefactoringChangesExamples >> errorMessageOf: anObjectId groups: aDict
 
 { #category : #examples }
 GtLToolForRefactoringChangesExamples >> listChangesOfAFlatPreview [
-	"A preview whose changes are not grouped is listed whole, whatever the groups"
+	"A preview whose changes are not grouped is listed whole, whatever the groups; AddMethod formats the source"
 
 	<gtExample>
 	| storage objectId json |
@@ -65,7 +65,8 @@ GtLToolForRefactoringChangesExamples >> listChangesOfAFlatPreview [
 	self assert: (json at: 'changes') size equals: 1.
 	self
 		assert: ((json at: 'changes') first at: 'newSource')
-		equals: 'listedMethod ^ 42'.
+		equals: 'listedMethod
+	^ 42'.
 	self assert: (self class includesSelector: #listedMethod) not.
 	^ json
 ]
@@ -99,7 +100,7 @@ GtLToolForRefactoringChangesExamples >> listChangesPageByPage [
 			calls := calls + 1.
 			names
 				addAll: (((json at: 'methodChanges') at: 'methods')
-						collect: [ :each | each at: 'methodName' ]).
+						collect: [ :each | (GtLMethodReference fromString: (each at: 'methodReference')) methodName ]).
 			offset := (json at: 'methodChanges') at: 'nextOffset' ifAbsent: [ nil ] ].
 	self assert: ((json at: 'methodChanges') at: 'totalCount') > 3.
 	self assert: names size equals: ((json at: 'methodChanges') at: 'totalCount').

@@ -46,10 +46,20 @@ GtLClassesCreationResult >> gtClassesFor: aView [
 		items: [ self classes ];
 		column: 'Class'
 			text: [ :each | 
-				each isErrorDomainObject
+				each isGtLlmErrorDomainObject
 					ifTrue: [ each printString ]
 					ifFalse: [ each currentClassName ] ];
 		column: 'Package' text: [ :each | each packageName ]
+]
+
+{ #category : #testing }
+GtLClassesCreationResult >> isGtLlmErrorDomainObject [
+	"I am an error only when no class was created: with some created classes I am a result, and each failure is one of my class creation results"
+
+	| results |
+	results := self classCreationResults ifNil: [ ^ false ].
+	^ results notEmpty
+		and: [ results allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
 ]
 
 { #category : #'llm - views' }
@@ -71,5 +81,5 @@ GtLClassesCreationResult >> printOn: aStream [
 { #category : #accessing }
 GtLClassesCreationResult >> successfulClassCreationResults [
 	^ self classCreationResults reject: [ :aClassCreationResult |
-			aClassCreationResult isErrorDomainObject ]
+			aClassCreationResult isGtLlmErrorDomainObject ]
 ]

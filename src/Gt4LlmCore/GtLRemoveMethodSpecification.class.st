@@ -1,9 +1,9 @@
+"
+I am the RemoveMethod transformation: I remove methodToRemove from its class.
+"
 Class {
 	#name : #GtLRemoveMethodSpecification,
-	#superclass : #GtLMethodTransformationSpecification,
-	#instVars : [
-		'methodNameToRemove'
-	],
+	#superclass : #GtLExistingMethodTransformationSpecification,
 	#category : #'Gt4LlmCore-Formats'
 }
 
@@ -21,51 +21,42 @@ GtLRemoveMethodSpecification class >> jsonSchemaLabel [
 GtLRemoveMethodSpecification >> asRefactoringIn: aNamespace [
 	^ RBRemoveMethodRefactoring
 		model: aNamespace
-		selector: methodNameToRemove asSymbol
+		selector: methodReference methodName asSymbol
 		from: self behaviorName asSymbol
 ]
 
 { #category : #magritte }
 GtLRemoveMethodSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Removes the method methodNameToRemove from the class methodClassName, or from its class side when classSide is true.'
+		comment: 'Removes the method methodToRemove from its class, or from its class side for a class-side method reference.'
 ]
 
 { #category : #printing }
 GtLRemoveMethodSpecification >> gtDisplayOn: aStream [
 	aStream
 		nextPutAll: 'Remove method ';
-		nextPutAll: (methodNameToRemove ifNil: [ '<selector>' ]) asString;
+		nextPutAll: self displayedMethodName;
 		nextPutAll: ' from class ';
-		nextPutAll: (methodClassName ifNil: [ '<class>' ] ifNotNil: [ self behaviorName ])
+		nextPutAll: self displayedBehaviorName
 ]
 
-{ #category : #validation }
-GtLRemoveMethodSpecification >> gtParameterProblems [
-	^ self parameterProblemsWithMethodNamed: methodNameToRemove
+{ #category : #accessing }
+GtLRemoveMethodSpecification >> methodToRemove [
+	^ methodReference
 ]
 
-{ #category : #validation }
-GtLRemoveMethodSpecification >> gtPreconditionProblems [
-	^ self preconditionProblemsWithMethodNamed: methodNameToRemove
+{ #category : #accessing }
+GtLRemoveMethodSpecification >> methodToRemove: aMethodReference [
+	methodReference := aMethodReference
 ]
 
 { #category : #magritte }
-GtLRemoveMethodSpecification >> methodNameDescription [
+GtLRemoveMethodSpecification >> methodToRemoveDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Method name to remove';
-		accessor: #methodNameToRemove;
-		comment: 'The selector of the method to remove.';
+	^ GtLStringEncodedValueDescription new
+		label: 'Method to remove';
+		accessor: #methodToRemove;
+		valueClass: GtLMethodReference;
+		comment: 'The method reference of the method to remove, defined by its class or trait itself.';
 		beRequired
-]
-
-{ #category : #accessing }
-GtLRemoveMethodSpecification >> methodNameToRemove [
-	^ methodNameToRemove
-]
-
-{ #category : #accessing }
-GtLRemoveMethodSpecification >> methodNameToRemove: anObject [
-	methodNameToRemove := anObject
 ]

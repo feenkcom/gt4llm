@@ -1,5 +1,5 @@
 "
-I model a stored Claude Code session using a lazy UTF-8 byte snapshot. Browsing scans ASCII field markers in bytes and decodes only candidate metadata lines. Derived title, directory and timestamp are cached. rawData decodes the full snapshot only on explicit demand; full records and diagnostics remain lazy. The list therefore neither decodes the complete transcript nor parses conversation records. Both paths use the same immutable byte snapshot until read invalidates the snapshot and all derived caches. Optional custom-title sidecar evidence is loaded lazily.
+I stream Claude Code transcript lines to discover session metadata. Directory and creation time lookups stop at the first matching directory record. Title lookup scans for later titles. Raw transcript bytes, full records and diagnostics are loaded on demand. If a raw byte snapshot already exists, I stream metadata from that snapshot until read invalidates it. Optional custom-title sidecar evidence is loaded lazily.
 "
 Class {
 	#name : #GtLACPClaudeCodeStoredSession,
@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'file',
 		'sidecarRecords',
-		'metadataRecords'
+		'metadataRecords',
+		'directoryRecordSelection'
 	],
 	#category : #'Gt4Llm-ACP-Session discovery'
 }
@@ -53,9 +54,11 @@ GtLACPClaudeCodeStoredSession >> directoryFromRecord: aRecord [
 
 { #category : #accessing }
 GtLACPClaudeCodeStoredSession >> directoryRecord [
-	^ self metadataRecords
-		detect: [ :record | record hasDirectory and: [ record belongsToSession ] ]
-		ifNone: [ nil ]
+	"An array also caches a missing directory record."
+
+	directoryRecordSelection
+		ifNil: [ directoryRecordSelection := {self findDirectoryRecord} ].
+	^ directoryRecordSelection first
 ]
 
 { #category : #accessing }
@@ -67,6 +70,16 @@ GtLACPClaudeCodeStoredSession >> file [
 GtLACPClaudeCodeStoredSession >> file: aFile [
 	file := aFile.
 	self read
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> findDirectoryRecord [
+	| matches |
+	matches := [ :record | record hasDirectory and: [ record belongsToSession ] ].
+	metadataRecords ifNotNil: [ ^ metadataRecords detect: matches ifNone: [ nil ] ].
+	self
+		metadataRecordsDo: [ :record | (matches value: record) ifTrue: [ ^ record ] ].
+	^ nil
 ]
 
 { #category : #'gt - views' }
@@ -174,9 +187,62 @@ GtLACPClaudeCodeStoredSession >> issues [
 	^ result
 ]
 
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> metadataLinesDo: aBlock [
+	| readLines |
+	readLines := [ :stream | 
+		self
+			readLinesFrom: stream
+			chunkSize: 16384 "16 kilo"
+			do: aBlock ].
+	self hasRawBytes ifTrue: [ ^ readLines value: self rawBytes readStream ].
+	file ifNil: [ ^ self ].
+	[ file binaryReadStreamDo: readLines ]
+		on: Error
+		do: [ :error | parseIssues add: (self newIssueAt: nil description: error messageText) ]
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> metadataRecordFromLine: line atLine: lineNumber [
+	^ [ | text data |
+	text := line isAsciiString
+			ifTrue: [ line ]
+			ifFalse: [ line asByteArray utf8Decoded ].
+	data := STONJSON fromString: text.
+	(data isKindOf: Dictionary)
+		ifTrue: [ (self recordFrom: data)
+				file: file;
+				lineNumber: lineNumber;
+				session: self;
+				yourself ] ] on: Error do: [ :error | nil ]
+]
+
 { #category : #accessing }
 GtLACPClaudeCodeStoredSession >> metadataRecords [
 	^ metadataRecords ifNil: [ metadataRecords := self parseMetadataRecords ]
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> metadataRecordsDo: aBlock [
+	| titleMarkers directoryFound lineNumber |
+	titleMarkers := GtLACPClaudeCodeTranscriptRecord titleFields
+			collect: [ :field | '"' , field , '"' ].
+	directoryFound := false.
+	lineNumber := 0.
+	self
+		metadataLinesDo: [ :line | 
+			| directoryCandidate |
+			lineNumber := lineNumber + 1.
+			directoryCandidate := directoryFound not
+					and: [ line includesSubstring: '"cwd"' ].
+			(directoryCandidate
+				or: [ titleMarkers anySatisfy: [ :marker | line includesSubstring: marker ] ])
+				ifTrue: [ (self metadataRecordFromLine: line atLine: lineNumber)
+						ifNotNil: [ :record | 
+							(record isTitleRecord or: [ directoryCandidate and: [ record hasDirectory ] ])
+								ifTrue: [ aBlock value: record ].
+							directoryFound := directoryFound
+									or: [ record hasDirectory and: [ record belongsToSession ] ] ] ] ]
 ]
 
 { #category : #loading }
@@ -186,36 +252,10 @@ GtLACPClaudeCodeStoredSession >> newClient [
 
 { #category : #private }
 GtLACPClaudeCodeStoredSession >> parseMetadataRecords [
-	"Scan UTF-8 bytes using ASCII field markers. Decode only candidate metadata lines.
-	The temporary ByteString is a byte container, not decoded user text."
-
-	| result lineNumber foundDirectory |
-	result := OrderedCollection new.
-	lineNumber := 0.
-	foundDirectory := false.
-	self rawBytes asString
-		linesDo: [ :line | 
-			| needsDirectory hasTitle |
-			lineNumber := lineNumber + 1.
-			needsDirectory := foundDirectory not and: [ line includesSubstring: '"cwd"' ].
-			hasTitle := #('"customTitle"' '"aiTitle"' '"summary"' '"slug"')
-					anySatisfy: [ :marker | line includesSubstring: marker ].
-			(needsDirectory or: [ hasTitle ])
-				ifTrue: [ [ | data record |
-					data := STONJSON fromString: line asByteArray utf8Decoded.
-					(data isKindOf: Dictionary)
-						ifTrue: [ record := GtLACPClaudeCodeTranscriptRecord from: data.
-							record
-								file: file;
-								lineNumber: lineNumber;
-								session: self.
-							(record isTitleRecord or: [ needsDirectory and: [ record hasDirectory ] ])
-								ifTrue: [ result add: record ].
-							(record hasDirectory and: [ record belongsToSession ])
-								ifTrue: [ foundDirectory := true ] ] ]
-						on: Error
-						do: [  "Detailed diagnostics are derived by the full parser on demand.":error |  ] ] ].
-	^ result
+	| records |
+	records := OrderedCollection new.
+	self metadataRecordsDo: [ :record | records add: record ].
+	^ records
 ]
 
 { #category : #private }
@@ -246,9 +286,37 @@ GtLACPClaudeCodeStoredSession >> parseSidecarRecords [
 { #category : #reading }
 GtLACPClaudeCodeStoredSession >> read [
 	super read.
+	directoryRecordSelection := nil.
 	metadataRecords := nil.
 	sidecarRecords := nil.
 	^ self
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> readLinesFrom: stream chunkSize: chunkSize do: aBlock [
+	"Treat each chunk as a byte string. UTF-8 decoding happens after adjoining pieces of a line have been joined."
+
+	| pendingLine previousEndedWithCR |
+	previousEndedWithCR := false.
+	[ stream atEnd ]
+		whileFalse: [ | chunk |
+			chunk := (stream next: chunkSize) asString.
+			(previousEndedWithCR
+				and: [ chunk notEmpty and: [ chunk first = Character lf ] ])
+				ifTrue: [ chunk := chunk allButFirst ].
+			previousEndedWithCR := chunk notEmpty and: [ chunk last = Character cr ].
+			chunk
+				lineIndicesDo: [ :start :end :delimiterEnd | 
+					| part |
+					part := chunk copyFrom: start to: end.
+					(pendingLine notNil or: [ end = delimiterEnd ])
+						ifTrue: [ pendingLine ifNil: [ pendingLine := String new writeStream ].
+							pendingLine nextPutAll: part.
+							end = delimiterEnd
+								ifFalse: [ aBlock value: pendingLine contents.
+									pendingLine := nil ] ]
+						ifFalse: [ aBlock value: part ] ] ].
+	pendingLine ifNotNil: [ aBlock value: pendingLine contents ]
 ]
 
 { #category : #private }

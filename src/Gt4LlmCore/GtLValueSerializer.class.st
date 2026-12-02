@@ -49,15 +49,6 @@ GtLValueSerializer class >> valueSchema [
 ]
 
 { #category : #serialization }
-GtLValueSerializer >> serializeBinding: aBinding withValue: aBindingValue [
-	^ {'name' -> aBinding name.
-		'bindingClass' -> aBinding class name asString.
-		'value'
-			-> (self serializeValue: aBindingValue)}
-		asDictionary
-]
-
-{ #category : #serialization }
 GtLValueSerializer >> serializeClass: aClass [
 	^ NeoJSONObject new
 		at: 'class' put: aClass name;
@@ -80,7 +71,7 @@ GtLValueSerializer >> serializeException: anException [
 
 	<gsCode: '^NeoJSONObject new
 		at: ''errorMessage'' put: anException description;
-		at: ''errorClass'' put: anException className;
+		at: ''errorClass'' put: anException class name asString;
 		at: ''stackTrace'' put: (anException signalerContext
 			ifNotNil: [ :ctx | 
 				String lf join: ((ctx stackOfSize: 30) 

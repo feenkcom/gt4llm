@@ -39,9 +39,5 @@ GtLLepiterPythonSnippetCreationRequest >> pythonCodeDescription [
 
 { #category : #validation }
 GtLLepiterPythonSnippetCreationRequest >> validateSnippetArgumentsFor: aTool ifCorrect: aBlock [
-	(snippetText isNil or: [ snippetText asString isEmpty ])
-		ifTrue: [ ^ GtLMissingArgumentDomainObject new
-			arguments: self;
-			missingArgument: 'snippetText' ].
-	^ aBlock value
+	^ (aTool missingArgumentAmong: #('pythonCode') in: self) ifNil: aBlock
 ]

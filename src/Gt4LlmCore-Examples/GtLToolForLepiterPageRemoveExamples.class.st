@@ -12,15 +12,13 @@ GtLToolForLepiterPageRemoveExamples >> emptyDatabaseId [
 	tool := GtLToolForLepiterPageRemove new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'pageUid' -> UUID new asString36.
-			'databaseId' -> ''
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'pageUid' -> UUID new asString36.
+					'databaseId' -> ''} asDictionary.
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'databaseId'
-		errorMessage: 'Missing argument called databaseId'.
+		errorMessage: 'The argument databaseId must not be blank'.
 	^ call
 ]
 
@@ -33,15 +31,13 @@ GtLToolForLepiterPageRemoveExamples >> emptyPageUid [
 	tool := GtLToolForLepiterPageRemove new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'pageUid' -> ''.
-			'databaseId' -> db uuidString
-		} asDictionary.
+			executeTool: tool
+			withArguments: {'pageUid' -> ''.
+					'databaseId' -> db uuidString} asDictionary.
 	self
 		assertMissingArgument: call result targetObject
 		withArgumentName: 'pageUid'
-		errorMessage: 'Missing argument called pageUid'.
+		errorMessage: 'The argument pageUid must not be blank'.
 	^ call
 ]
 
@@ -206,7 +202,7 @@ GtLToolForLepiterPageRemoveExamples >> unknownPageIsReported [
 			executeTool: tool
 			withArguments: {'databaseId' -> db uuidString.
 					'pageUid' -> unknownUid} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	self
 		assert: (call result targetObject errorMessage
 				beginsWith: 'Could not locate page with id ' , unknownUid).

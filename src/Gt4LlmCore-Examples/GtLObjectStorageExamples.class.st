@@ -108,6 +108,27 @@ GtLObjectStorageExamples >> clearStorageRemovesObjects [
 ]
 
 { #category : #examples }
+GtLObjectStorageExamples >> locatingIdByIdentity [
+	"An object is found by identity: an equal copy is not found. The lookup returns from inside the storage's lock and releases it: another process can add an object afterwards"
+
+	<gtExample>
+	| storage anObject anId added |
+	storage := GtLObjectStorage new.
+	anObject := 'stored' copy.
+	anId := storage addNewObject: anObject.
+	self assert: (storage locateIdByIdentityForObject: anObject) equals: anId.
+	self
+		assert: ([ storage locateIdByIdentityForObject: anObject copy.
+			false ] on: NotFound do: [ :anError | anError return: true ]).
+	added := Semaphore new.
+	[ storage addNewObject: 42.
+	added signal ] fork.
+	self assert: (added waitTimeoutMilliseconds: 5000) not.
+	self assert: storage objectCount equals: 2.
+	^ storage
+]
+
+{ #category : #examples }
 GtLObjectStorageExamples >> newObjectStorage [
 	<gtExample>
 	<return: #GtLObjectStorage>
@@ -131,6 +152,28 @@ GtLObjectStorageExamples >> objectCountTracksAddedObjects [
 	self assert: objectStorage objectCount equals: 2.
 	
 	^ objectStorage
+]
+
+{ #category : #examples }
+GtLObjectStorageExamples >> objectStorageChangesWaitForItsLock [
+	"Tool calls running in parallel add objects to the same storage: while one process holds the storage's lock, an addition from another process waits for it"
+
+	<gtExample>
+	| storage entered release added |
+	storage := GtLObjectStorage new.
+	entered := Semaphore new.
+	release := Semaphore new.
+	added := Semaphore new.
+	[ storage mutex
+		critical: [ entered signal.
+			release waitTimeoutMilliseconds: 10000 ] ] fork.
+	[ self assert: (entered waitTimeoutMilliseconds: 5000) not.
+	[ storage addNewObject: 42.
+	added signal ] fork.
+	self assert: (added waitTimeoutMilliseconds: 100) ] ensure: [ release signal ].
+	self assert: (added waitTimeoutMilliseconds: 5000) not.
+	self assert: storage objectCount equals: 1.
+	^ storage
 ]
 
 { #category : #examples }

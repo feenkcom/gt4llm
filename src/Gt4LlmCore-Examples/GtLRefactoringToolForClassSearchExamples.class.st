@@ -13,7 +13,7 @@ GtLRefactoringToolForClassSearchExamples >> classSearchForEmptyQuery [
 		executeTool: tool
 		withArguments: {'query' -> 'NonExistentClassPattern123456'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject foundClassNames isEmpty.
 	^ call
 ]
@@ -27,7 +27,7 @@ GtLRefactoringToolForClassSearchExamples >> classSearchForQuery [
 		executeTool: tool
 		withArguments: {'query' -> 'SearchExample'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject foundClassNames size >= 2.
 	^ call
 ]

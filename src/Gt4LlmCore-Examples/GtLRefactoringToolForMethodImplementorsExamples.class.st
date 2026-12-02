@@ -13,7 +13,7 @@ GtLRefactoringToolForMethodImplementorsExamples >> methodImplementorsForExisting
 		executeTool: tool
 		withArguments: {'methodName' -> 'example'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	implementor := targetObject implementors
 			detect: [ :each | each name = #GtLRefactoringMethodImplementorsBase ].
 	self assert: implementor isNotNil.
@@ -32,7 +32,7 @@ GtLRefactoringToolForMethodImplementorsExamples >> methodImplementorsForUnknownS
 		executeTool: tool
 		withArguments: {'methodName' -> 'missingSelector'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject methodName equals: 'missingSelector'.
 	self assert: targetObject implementors equals: #().
 	^ call

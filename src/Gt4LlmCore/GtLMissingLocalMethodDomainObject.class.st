@@ -11,9 +11,9 @@ Class {
 }
 
 { #category : #'instance creation' }
-GtLMissingLocalMethodDomainObject class >> methodReference: aMethodReference definedBy: aCompiledMethod [
+GtLMissingLocalMethodDomainObject class >> method: aMethodReference definedBy: aCompiledMethod [
 	^ self new
-		objectName: aMethodReference methodSignature;
+		objectName: aMethodReference signatureString;
 		definingMethodReference: (GtLMethodReference fromDefinitionOf: aCompiledMethod);
 		yourself
 ]
@@ -24,7 +24,7 @@ GtLMissingLocalMethodDomainObject >> defaultErrorMessage [
 	^ '{1} is not defined in its own class: it is {2}. Its source is {3}'
 		format: {self missingObjectName.
 				self reasonDescription.
-				definingMethodReference methodSignature}
+				definingMethodReference signatureString}
 ]
 
 { #category : #accessing }
@@ -40,10 +40,10 @@ GtLMissingLocalMethodDomainObject >> definingMethodReference: aMethodReference [
 { #category : #descriptions }
 GtLMissingLocalMethodDomainObject >> definingMethodReferenceDescription [
 	<magritteDescription>
-	^ MAToOneRelationDescription new
+	^ GtLStringEncodedValueDescription new
 		label: 'Defining method reference';
 		accessor: #definingMethodReference;
-		classes: {GtLMethodReference};
+		valueClass: GtLMethodReference;
 		beRequired
 ]
 

@@ -41,10 +41,10 @@ GtLMethodsSearchResult >> foundMethods: aCollection [
 GtLMethodsSearchResult >> foundMethodsDescription [
 	<magritteDescription>
 
-	^ MAToManyRelationDescription new
+	^ GtLStringEncodedValuesDescription new
 		label: 'Found methods';
 		accessor: #foundMethods;
-		classes: { GtLMethodReference };
+		valueClass: GtLMethodReference;
 		beRequired
 ]
 

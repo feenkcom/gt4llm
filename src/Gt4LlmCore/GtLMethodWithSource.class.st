@@ -2,8 +2,8 @@ Class {
 	#name : #GtLMethodWithSource,
 	#superclass : #Object,
 	#instVars : [
-		'methodReference',
-		'sourceCode'
+		'sourceCode',
+		'methodReference'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
@@ -66,7 +66,7 @@ GtLMethodWithSource >> gtDiffWithCurrentVersionFor: aView [
 
 { #category : #accessing }
 GtLMethodWithSource >> gtDisplayOn: aStream [
-	aStream << self methodReference methodSignature
+	aStream << self methodReference signatureString
 ]
 
 { #category : #views }
@@ -120,26 +120,26 @@ GtLMethodWithSource >> methodReference [
 ]
 
 { #category : #accessing }
-GtLMethodWithSource >> methodReference: anObject [
-	methodReference := anObject
+GtLMethodWithSource >> methodReference: aMethodReference [
+	methodReference := aMethodReference
 ]
 
 { #category : #descriptions }
 GtLMethodWithSource >> methodReferenceDescription [
 	<magritteDescription>
-	
-	^ MAToOneRelationDescription new
-			accessor: #methodReference;
-			classes: {GtLMethodReference};
-			beRequired
+	^ GtLStringEncodedValueDescription new
+		label: 'Method reference';
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		beRequired
 ]
 
 { #category : #accessing }
-GtLMethodWithSource >> printOn: aStream [ 
+GtLMethodWithSource >> printOn: aStream [
 	super printOn: aStream.
 	
 	aStream parenthesize: [
-		aStream << self methodReference methodSignature]
+		aStream << self methodReference signatureString]
 ]
 
 { #category : #accessing }

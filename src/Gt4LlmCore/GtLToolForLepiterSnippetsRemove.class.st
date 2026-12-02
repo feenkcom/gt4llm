@@ -45,7 +45,7 @@ GtLToolForLepiterSnippetsRemove >> problemOfRemovedEarlier: aRemovalRequest in: 
 
 	theEarlierResults
 		do: [ :each | 
-			each isErrorDomainObject
+			each isGtLlmErrorDomainObject
 				ifFalse: [ each allResults
 						do: [ :aResult | 
 							(self isReference: aResult targetSnippetReference requestedBy: aRemovalRequest)

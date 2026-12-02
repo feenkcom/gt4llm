@@ -2,6 +2,8 @@ Class {
 	#name : #GtLAddMethodSpecification,
 	#superclass : #GtLMethodTransformationSpecification,
 	#instVars : [
+		'methodClassName',
+		'classSide',
 		'protocol',
 		'sourceCode'
 	],
@@ -22,9 +24,34 @@ GtLAddMethodSpecification class >> jsonSchemaLabel [
 GtLAddMethodSpecification >> asRefactoringIn: aNamespace [
 	^ GtRBAddMethodRefactoring
 		model: aNamespace
-		sourceCode: sourceCode
+		sourceCode: (GtLMagritteToolForMethodCompilation formatSourceCode: sourceCode)
 		in: self behaviorName
 		withProtocol: self protocolForRefactoring
+]
+
+{ #category : #accessing }
+GtLAddMethodSpecification >> classSide [
+	^ classSide = true
+]
+
+{ #category : #accessing }
+GtLAddMethodSpecification >> classSide: aBoolean [
+	classSide := aBoolean
+]
+
+{ #category : #magritte }
+GtLAddMethodSpecification >> classSideDescription [
+	<magritteDescription>
+	^ MABooleanDescription new
+		label: 'Class side';
+		accessor: #classSide;
+		comment: 'True for a method of the class side.';
+		beRequired
+]
+
+{ #category : #validation }
+GtLAddMethodSpecification >> classSideHint [
+	^ 'set classSide to true'
 ]
 
 { #category : #converting }
@@ -49,7 +76,7 @@ GtLAddMethodSpecification >> dataExtractor [
 { #category : #'as yet unclassified' }
 GtLAddMethodSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Adds a method to the class methodClassName, or to its class side when classSide is true, or replaces the method with the same selector. The fields are the ones of compileMethods: a replaced method keeps its protocol unless another protocol is given; a new method needs a protocol.'
+		comment: 'Adds a method to the class methodClassName, or to its class side when classSide is true, or replaces the method with the same selector. Its fields are the ones of compileMethods, and its source is formatted the same way, with CR line endings. A replaced method keeps its protocol unless another protocol is given; a new method needs a protocol.'
 ]
 
 { #category : #'as yet unclassified' }
@@ -88,6 +115,26 @@ GtLAddMethodSpecification >> gtPreconditionProblemsAfterAdding: someClassNames [
 	^ #()
 ]
 
+{ #category : #accessing }
+GtLAddMethodSpecification >> methodClassName [
+	^ methodClassName
+]
+
+{ #category : #accessing }
+GtLAddMethodSpecification >> methodClassName: aString [
+	methodClassName := aString
+]
+
+{ #category : #magritte }
+GtLAddMethodSpecification >> methodClassNameDescription [
+	<magritteDescription>
+	^ MAStringDescription new
+		label: 'Class name';
+		accessor: #methodClassName;
+		comment: 'The name of the class or trait, without " class": classSide tells the side.';
+		beRequired
+]
+
 { #category : #private }
 GtLAddMethodSpecification >> problemFromDomainObject: aDomainObject [
 	"The extractor of compileMethods checks the source and the code together: a source that does not parse is a problem with my parameters, the others are problems with the code"
@@ -114,7 +161,7 @@ GtLAddMethodSpecification >> protocolDescription [
 	^ MAStringDescription new
 		label: 'Protocol';
 		accessor: #protocol;
-		comment: 'Required for a new method, including one that overrides an inherited or trait-provided method. Omit it when replacing an existing method: the method keeps its current protocol. Changing the protocol of an extension method (a protocol starting with *) moves the method to a different package.';
+		comment: 'Required for a new method, including one that overrides an inherited method or a method provided by a trait. Omit it when replacing an existing method: the method keeps its current protocol. Changing the protocol of an extension method (a protocol starting with *) moves the method to a different package.';
 		yourself
 ]
 
@@ -154,6 +201,6 @@ GtLAddMethodSpecification >> sourceCodeDescription [
 	^ MAStringDescription new
 		label: 'Source code';
 		accessor: #sourceCode;
-		comment: 'The whole method: its selector, arguments and body, without the class name.';
+		comment: 'The whole method: its selector, arguments and body, without the class name. It is formatted before compiling.';
 		beRequired
 ]

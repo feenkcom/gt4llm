@@ -14,7 +14,7 @@ GtLUnexpectedDomainObjectExamples >> basicUnexpectedDomainObject [
 		yourself.
 	self assert: domainObject objectName equals: 'ExistingClass'.
 	self assert: domainObject messageText equals: 'ExistingClass already exists'.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	^ domainObject
 ]
 
@@ -37,7 +37,7 @@ GtLUnexpectedDomainObjectExamples >> emptyUnexpectedDomainObject [
 	jsonData := dataBlock compositeJsonData.
 	expectedJson := {
 		'objectName' -> nil.
-		'messageText' -> 'nil already exists'
+		'errorMessage' -> 'nil already exists'
 	} asDictionary.
 	self assert: jsonData equals: expectedJson.
 	
@@ -59,7 +59,7 @@ GtLUnexpectedDomainObjectExamples >> unexpectedDomainObjectDataViewSerialization
 	
 	expectedJson := {
 		'objectName' -> 'ExistingClass'.
-		'messageText' -> 'ExistingClass already exists'
+		'errorMessage' -> 'ExistingClass already exists'
 	} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
 	

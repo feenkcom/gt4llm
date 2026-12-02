@@ -12,7 +12,7 @@ GtLSmaCCSuccessExamples >> basicSuccess [
 		message: 'The sample was successfully parsed'.
 	
 	self assert: success message equals: 'The sample was successfully parsed'.
-	self assert: success isErrorDomainObject not.
+	self assert: success isGtLlmErrorDomainObject not.
 	^ success
 ]
 

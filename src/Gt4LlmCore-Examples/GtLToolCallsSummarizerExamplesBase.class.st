@@ -8,17 +8,17 @@ Class {
 }
 
 { #category : #'utilities - refactorings' }
-GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName superclass: aSuperclass slotNames: aString [
+GtLToolCallsSummarizerExamplesBase >> addClassTransformationNamed: aClassName superclass: aSuperclass instanceSlotNames: someNames [
 	"An AddClass transformation that adds the class to the package of aSuperclass"
 
 	^ Dictionary new
 		at: 'AddClass'
 			put: (Dictionary new
-					at: 'newClassName' put: aClassName asString;
+					at: 'targetClassName' put: aClassName asString;
 					at: 'superclassName' put: aSuperclass name asString;
 					at: 'packageName' put: aSuperclass package name asString;
-					at: 'slotNames' put: aString;
-					at: 'tagName' put: '';
+					at: 'instanceSlotNames' put: someNames;
+					at: 'packageTagName' put: '';
 					yourself);
 		yourself
 ]
@@ -97,30 +97,37 @@ GtLToolCallsSummarizerExamplesBase >> performClassCommentChangeFor: aClass to: a
 
 { #category : #utilities }
 GtLToolCallsSummarizerExamplesBase >> performClassCreationNamed: aClassName [
-	^ self performTool: GtLMagritteToolForClassCreation new withArguments: (Dictionary new
-		at: 'classCreationRequest' put: (Dictionary new
-			at: 'targetClassName' put: aClassName;
-			at: 'superclassName' put: 'Object';
-			at: 'package' put: 'Gt4LlmCore-Examples';
-			at: 'packageTag' put: 'Summarizers';
-			at: 'instanceVariables' put: '';
-			at: 'classVariables' put: '';
-			at: 'classInstanceVariables' put: '';
-			at: 'traitCompositionString' put: '';
-			at: 'comment' put: 'temporary example class';
-			yourself);
-		yourself)
+	^ self
+		performTool: GtLMagritteToolForClassCreation new
+		withArguments: (Dictionary new
+				at: 'classCreationRequest'
+					put: (Dictionary new
+							at: 'targetClassName' put: aClassName;
+							at: 'superclassName' put: 'Object';
+							at: 'packageName' put: 'Gt4LlmCore-Examples';
+							at: 'packageTagName' put: 'Summarizers';
+							at: 'instanceSlotNames' put: #();
+							at: 'classVariableNames' put: #();
+							at: 'classSlotNames' put: #();
+							at: 'traitCompositionString' put: '';
+							at: 'comment' put: 'temporary example class';
+							yourself);
+				yourself)
 ]
 
 { #category : #'tool execution' }
 GtLToolCallsSummarizerExamplesBase >> performClassPackageChangeFor: aClassName toPackage: aPackageName [
 	"Change the package of an existing class"
-	^ self performTool: GtLMagritteToolForClassDefinitionChange new withArguments: (Dictionary new
-		at: 'classChangeRequest' put: (Dictionary new
-			at: 'targetClassName' put: aClassName;
-			at: 'package' put: aPackageName;
-			yourself);
-		yourself)
+
+	^ self
+		performTool: GtLMagritteToolForClassDefinitionChange new
+		withArguments: (Dictionary new
+				at: 'classChangeRequest'
+					put: (Dictionary new
+							at: 'targetClassName' put: aClassName;
+							at: 'packageName' put: aPackageName;
+							yourself);
+				yourself)
 ]
 
 { #category : #utilities }
@@ -145,12 +152,8 @@ GtLToolCallsSummarizerExamplesBase >> performMethodCompilationFor: aClass select
 { #category : #utilities }
 GtLToolCallsSummarizerExamplesBase >> performMethodRemovalFor: aClass selector: aSelector [
 	^ self performTool: GtLMagritteToolForMethodRemoval new withArguments: (Dictionary new
-		at: 'methodDescriptor' put: (Dictionary new
-			at: 'methodClassName' put: aClass name;
-			at: 'methodName' put: aSelector asString;
-			at: 'classSide' put: false;
-			yourself);
-		yourself)
+		at: 'methodReference' put: aClass name , '>>#' , aSelector;
+			yourself)
 ]
 
 { #category : #'utilities - refactorings' }
@@ -217,9 +220,7 @@ GtLToolCallsSummarizerExamplesBase >> pushUpMethodTransformationOf: aSelector fr
 	^ Dictionary new
 		at: 'PushUpMethod'
 			put: (Dictionary new
-					at: 'methodClassName' put: aClass name asString;
-					at: 'classSide' put: false;
-					at: 'methodNameToPushUp' put: aSelector asString;
+					at: 'methodToPushUp' put: aClass name , '>>#' , aSelector;
 					at: 'targetClassName' put: aSuperclass name asString;
 					yourself);
 		yourself
@@ -230,9 +231,7 @@ GtLToolCallsSummarizerExamplesBase >> removeMethodTransformationOf: aSelector in
 	^ Dictionary new
 		at: 'RemoveMethod'
 			put: (Dictionary new
-					at: 'methodClassName' put: aClass name asString;
-					at: 'classSide' put: false;
-					at: 'methodNameToRemove' put: aSelector asString;
+					at: 'methodToRemove' put: aClass name , '>>#' , aSelector;
 					yourself);
 		yourself
 ]

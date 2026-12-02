@@ -1,5 +1,5 @@
 "
-Holds a class description for the lookupClass tool.
+I am the answer of the lookupClass tool: the definition of a class or trait, with its trait composition, and the selectors of the methods that each of its sides defines itself, including extension methods and the methods of its traits, but not the inherited ones ({{gtMethod:GtLClassDescription class>>#fromClass:}}).
 "
 Class {
 	#name : #GtLClassDescription,
@@ -13,13 +13,18 @@ Class {
 		'classSlotNames',
 		'allInstanceMethodNames',
 		'allClassMethodNames',
-		'packageTagName'
+		'packageTagName',
+		'traitCompositionString',
+		'isTrait',
+		'classVariables'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
 { #category : #'instance creation' }
 GtLClassDescription class >> fromClass: aClass [
+	"What each side defines itself: its slots, and the selectors of its methods, with the extension methods and the methods of its traits, not the inherited ones. The slots of its traits are left out, as changeClassOrTraitSignature takes only the slots of the class. The class side of a class or trait with traits also gets the methods of TraitedClass, the trait machinery: they are left out"
+
 	<gsCode: '	^ self new
 		currentClassName: aClass name;
 		superclassName: (aClass superclass ifNil: [ nil ] ifNotNil: [ :aSuperclass | aSuperclass name ]);
@@ -37,10 +42,14 @@ GtLClassDescription class >> fromClass: aClass [
 		comment: aClass instanceSide comment;
 		packageName: aClass package name;
 		packageTagName: (aClass packageTag isRoot ifTrue: [ nil ] ifFalse: [ aClass packageTag name ]);
-		instanceSlotNames: aClass slotNames;
-		classSlotNames: aClass class slotNames;
+		instanceSlotNames: (aClass localSlots collect: [ :each | each name ]) asArray;
+		classSlotNames: (aClass class localSlots collect: [ :each | each name ]) asArray;
+		classVariableNames: (aClass classVariables collect: [ :each | each name ]) asArray;
 		allInstanceMethodNames: (aClass methods asArray collect: [ :aMethod | aMethod selector ]);
-		allClassMethodNames: (aClass class methods asArray collect: [ :aMethod | aMethod selector ]);
+		allClassMethodNames: ((aClass class methods reject: [ :aMethod | aMethod origin == TraitedClass ])
+				asArray collect: [ :aMethod | aMethod selector ]);
+		traitCompositionString: aClass traitCompositionString;
+		isTrait: aClass isTrait;
 		yourself
 ]
 
@@ -58,7 +67,7 @@ GtLClassDescription >> allClassMethodNames: aCollection [
 GtLClassDescription >> allClassMethodNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'All class methods';
+		label: 'Class methods';
 		accessor: #allClassMethodNames;
 		classes: {String};
 		beRequired;
@@ -79,7 +88,7 @@ GtLClassDescription >> allInstanceMethodNames: aCollection [
 GtLClassDescription >> allInstanceMethodNamesDescription [
 	<magritteDescription>
 	^ MAToManyScalarRelationDescription new
-		label: 'All instance methods';
+		label: 'Instance methods';
 		accessor: #allInstanceMethodNames;
 		classes: {String};
 		beRequired;
@@ -102,6 +111,29 @@ GtLClassDescription >> classSlotNamesDescription [
 	^ MAToManyScalarRelationDescription new
 		label: 'Class slots';
 		accessor: #classSlotNames;
+		classes: {String};
+		beRequired;
+		yourself
+]
+
+{ #category : #accessing }
+GtLClassDescription >> classVariableNames [
+	"GtLGemStoneClassDescription keeps its own"
+
+	^ classVariables ifNil: [ #() ]
+]
+
+{ #category : #accessing }
+GtLClassDescription >> classVariableNames: aCollection [
+	classVariables := aCollection
+]
+
+{ #category : #magritte }
+GtLClassDescription >> classVariableNamesDescription [
+	<magritteDescription>
+	^ MAToManyScalarRelationDescription new
+		label: 'Class variables';
+		accessor: #classVariableNames;
 		classes: {String};
 		beRequired;
 		yourself
@@ -232,6 +264,27 @@ GtLClassDescription >> instanceSlotNamesDescription [
 		yourself
 ]
 
+{ #category : #accessing }
+GtLClassDescription >> isTrait [
+	^ isTrait ifNil: [ false ]
+]
+
+{ #category : #accessing }
+GtLClassDescription >> isTrait: aBoolean [
+	isTrait := aBoolean
+]
+
+{ #category : #magritte }
+GtLClassDescription >> isTraitDescription [
+	<magritteDescription>
+	^ MABooleanDescription new
+		label: 'Is trait';
+		accessor: #isTrait;
+		name: #isTrait;
+		beRequired;
+		yourself
+]
+
 { #category : #'llm - views' }
 GtLClassDescription >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>
@@ -309,5 +362,28 @@ GtLClassDescription >> superclassNameDescription [
 		label: 'Superclass';
 		accessor: #superclassName;
 		name: #superclassName;
+		yourself
+]
+
+{ #category : #accessing }
+GtLClassDescription >> traitCompositionString [
+	"GemStone classes have no traits"
+
+	^ traitCompositionString ifNil: [ '{}' ]
+]
+
+{ #category : #accessing }
+GtLClassDescription >> traitCompositionString: aString [
+	traitCompositionString := aString
+]
+
+{ #category : #magritte }
+GtLClassDescription >> traitCompositionStringDescription [
+	<magritteDescription>
+	^ MAStringDescription new
+		label: 'Trait composition';
+		accessor: #traitCompositionString;
+		name: #traitCompositionString;
+		beRequired;
 		yourself
 ]

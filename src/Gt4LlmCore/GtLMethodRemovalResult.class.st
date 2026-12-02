@@ -47,7 +47,7 @@ GtLMethodRemovalResult >> gtDetailsFor: aView [
 		title: 'Details';
 		priority: 10;
 		items: [
-			{'Method' -> (self removedMethod ifNotNil: [ :m | m methodReference methodSignature ]).
+			{'Method' -> (self removedMethod ifNotNil: [ :m | m methodReference signatureString ]).
 			 'Status' -> self status.
 			 'Source code' -> (self removedMethod ifNotNil: [:each | each sourceCode])} ];
 		column: 'Property' text: [ :assoc | assoc key ];
@@ -72,6 +72,16 @@ GtLMethodRemovalResult >> llmRawDataViewFor: aDataView [
 	^ aDataView magritteObject: [ self ]
 ]
 
+{ #category : #magritte }
+GtLMethodRemovalResult >> methodReferenceDescription [
+	<magritteDescription>
+	^ GtLStringEncodedValueDescription new
+		label: 'Method reference';
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		beRequired
+]
+
 { #category : #accessing }
 GtLMethodRemovalResult >> newStateMethodSourceCode [
 	^ ''
@@ -89,7 +99,7 @@ GtLMethodRemovalResult >> printOn: aStream [
 	super printOn: aStream.
 	aStream parenthesize: [
 		self removedMethod ifNotNil: [ :m |
-			aStream nextPutAll: m methodReference methodSignature ].
+			aStream nextPutAll: m methodReference signatureString ].
 		aStream nextPutAll: ' — '.
 		self status ifNotNil: [ :s | aStream nextPutAll: s ] ]
 ]
@@ -127,16 +137,6 @@ GtLMethodRemovalResult >> statusDescription [
 GtLMethodRemovalResult >> targetMethod [
 
 	^ self removedMethod 
-]
-
-{ #category : #magritte }
-GtLMethodRemovalResult >> targetMethodReferenceDescription [
-	<magritteDescription>
-	^ MAToOneRelationDescription new
-		label: 'Removed method';
-		accessor: #targetMethodReference;
-		classes: {GtLMethodReference};
-		beRequired
 ]
 
 { #category : #accessing }

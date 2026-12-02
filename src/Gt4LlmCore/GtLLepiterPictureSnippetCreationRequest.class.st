@@ -109,12 +109,10 @@ GtLLepiterPictureSnippetCreationRequest >> urlStringDescription [
 
 { #category : #validating }
 GtLLepiterPictureSnippetCreationRequest >> validateSnippetArgumentsFor: aTool ifCorrect: aBlock [
-	(urlString isNil or: [ urlString asString trimBoth isEmpty ])
-		ifTrue: [ ^ GtLMissingArgumentDomainObject new
-				arguments: self;
-				missingArgument: 'urlString' ].
+	(aTool missingArgumentAmong: #('urlString') in: self)
+		ifNotNil: [ :aProblem | ^ aProblem ].
 	(previewHeight notNil and: [ previewHeight < 0 ])
 		ifTrue: [ ^ GtLProblemDomainObject new
-			description: 'Preview height must be equal or greater than 0' ].
+				description: 'Preview height must be equal or greater than 0' ].
 	^ aBlock value
 ]

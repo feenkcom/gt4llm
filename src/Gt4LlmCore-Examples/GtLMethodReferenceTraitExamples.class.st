@@ -1,5 +1,5 @@
 "
-I show how method references resolve methods that a class gets from traits: copies, aliases, composed traits, class traits, requirements and conflicts. Read-only cases use the static subjects such as GtLExampleTraitUser; cases that need invalid trait states use the temporary subjects of GtLTraitMethodExamplesSubjects. GtLMethodReferenceExamples covers references to methods of ordinary classes.
+I show how method references resolve methods that a class gets from traits: copies, aliases, composed traits, class traits, requirements and conflicts. Read-only cases use the static subjects such as GtLExampleTraitUser; cases that need invalid trait states use the temporary subjects of GtLTraitMethodExamplesSubjects. GtLMethodReferenceExamples covers method references of methods of ordinary classes.
 "
 Class {
 	#name : #GtLMethodReferenceTraitExamples,
@@ -146,9 +146,7 @@ GtLMethodReferenceTraitExamples >> composedTraitMethodReferenceMissingDomainObje
 	self
 		assert: composedTraitObject class
 		equals: GtLMissingTraitMethodDomainObject.
-	self
-		assert: composedTraitObject definingMethodReference
-		equals: traitDefinition.
+	self assert: composedTraitObject definingMethodReference equals: traitDefinition.
 	^ userObject
 ]
 
@@ -168,7 +166,7 @@ GtLMethodReferenceTraitExamples >> conflictingTraitMethodReferenceMissingDomainO
 			self
 				assert: domainObject class
 				equals: GtLMissingTraitConflictMethodDomainObject.
-			self assert: domainObject isErrorDomainObject.
+			self assert: domainObject isGtLlmErrorDomainObject.
 			self assert: domainObject conflictLocationReference isNil.
 			self
 				assert: domainObject conflictingMethodReferences asArray
@@ -203,10 +201,8 @@ GtLMethodReferenceTraitExamples >> conflictingTraitMethodReferenceMissingDomainO
 		with: domainObject conflictingMethodReferences
 		do: [ :aJsonReference :aReference | 
 			self
-				assert: (aJsonReference at: 'methodClassName')
-				equals: aReference methodClassName asString.
-			self assert: (aJsonReference at: 'methodName') equals: 'traitMethod'.
-			self assert: (aJsonReference at: 'classSide') equals: false ].
+				assert: aJsonReference
+				equals: aReference methodClassName asString , '>>#traitMethod' ].
 	^ dataBlock
 ]
 
@@ -254,10 +250,9 @@ GtLMethodReferenceTraitExamples >> inheritedClassSideConflictingTraitMethodRefer
 	self assert: (jsonData at: 'errorMessage') equals: domainObject errorMessage.
 	conflictReference := jsonData at: 'conflictLocationReference'.
 	self
-		assert: (conflictReference at: 'methodClassName')
-		equals: domainObject conflictLocationReference methodClassName asString.
-	self assert: (conflictReference at: 'methodName') equals: 'classTraitMethod'.
-	self assert: (conflictReference at: 'classSide') equals: true.
+		assert: conflictReference
+		equals: domainObject conflictLocationReference methodClassName asString
+				, ' class>>#classTraitMethod'.
 	self assert: (jsonData at: 'conflictingMethodReferences') size equals: 2.
 	^ dataBlock
 ]
@@ -368,6 +363,37 @@ GtLMethodReferenceTraitExamples >> mixedConflictingTraitMethodReferenceMissingDo
 ]
 
 { #category : #examples }
+GtLMethodReferenceTraitExamples >> nestedSequenceConflictingTraitMethodReferenceMissingDomainObject [
+	"traits: {T1 + T2} makes a sequence whose only member is a sequence; the error names the conflicting methods of both traits"
+
+	<gtExample>
+	<return: #GtLMissingTraitConflictMethodDomainObject>
+	^ GtLTraitMethodExamplesSubjects new
+		during: [ :subjects | 
+			| aUser domainObject |
+			aUser := subjects
+					installClass: 'NestedSequenceConflictUser'
+					subclassOf: Object
+					using: {subjects trait + subjects conflictingTrait}.
+			self assert: aUser traitComposition members size equals: 1.
+			self assert: (aUser traitComposition members first isKindOf: TaSequence).
+			domainObject := self
+					resolveMethod: #traitMethod
+					inClassNamed: aUser name
+					classSide: false.
+			self
+				assert: domainObject class
+				equals: GtLMissingTraitConflictMethodDomainObject.
+			self assert: domainObject conflictLocationReference isNil.
+			self
+				assert: domainObject conflictingMethodReferences asArray
+				equals: {GtLMethodReference fromCompiledMethod: subjects trait >> #traitMethod.
+						GtLMethodReference
+							fromCompiledMethod: subjects conflictingTrait >> #traitMethod}.
+			domainObject ]
+]
+
+{ #category : #examples }
 GtLMethodReferenceTraitExamples >> repeatedProviderConflictingTraitMethodReferenceMissingDomainObject [
 	"Two used traits can provide the same trait method; the error names it once"
 
@@ -473,11 +499,10 @@ GtLMethodReferenceTraitExamples >> requiringConflictingTraitMethodReferenceMissi
 
 { #category : #private }
 GtLMethodReferenceTraitExamples >> resolveMethod: aSelector inClassNamed: aClassName classSide: aBoolean [
-	^ (GtLMethodReference new
-		methodClassName: aClassName;
-		methodName: aSelector;
-		classSide: aBoolean;
-		yourself)
+	^ (GtLMethodReference
+		className: aClassName
+		selector: aSelector
+		classSide: aBoolean)
 		compiledMethodIfPresent: [ :aMethod | aMethod ]
 		ifMissing: [ :anErrorResult | anErrorResult ]
 ]
@@ -513,16 +538,14 @@ GtLMethodReferenceTraitExamples >> traitMethodReference [
 	<gtExample>
 	<return: #GtLMethodWithSource>
 	| instanceSideReference classSideReference |
-	instanceSideReference := GtLMethodReference new
-			methodClassName: TGtLExampleTrait name;
-			methodName: #traitMethod;
-			classSide: false;
-			yourself.
-	classSideReference := GtLMethodReference new
-			methodClassName: TGtLExampleTrait name;
-			methodName: #classTraitMethod;
-			classSide: true;
-			yourself.
+	instanceSideReference := GtLMethodReference
+			className: TGtLExampleTrait name
+			selector: #traitMethod
+			classSide: false.
+	classSideReference := GtLMethodReference
+			className: TGtLExampleTrait name
+			selector: #classTraitMethod
+			classSide: true.
 	self assert: instanceSideReference existsInImage.
 	self
 		assert: instanceSideReference compiledMethod
@@ -537,27 +560,26 @@ GtLMethodReferenceTraitExamples >> traitMethodReference [
 
 { #category : #examples }
 GtLMethodReferenceTraitExamples >> traitProvidedMethodReferenceMissingDomainObject [
-	"A reference to a method that the class gets from a trait is missing; the error names the trait method"
+	"The method reference of a method that the class gets from a trait resolves to an error that names the trait method"
 
 	<gtExample>
 	<return: #GtLMissingTraitMethodDomainObject>
-	| methodReference domainObject |
-	methodReference := GtLMethodReference new
-			methodClassName: GtLExampleTraitUser name;
-			methodName: #traitMethod;
-			classSide: false;
-			yourself.
+	| method domainObject |
+	method := GtLMethodReference
+			className: GtLExampleTraitUser name
+			selector: #traitMethod
+			classSide: false.
 	self assert: (GtLExampleTraitUser includesSelector: #traitMethod).
-	self assert: methodReference existsInImage not.
+	self assert: method existsInImage not.
 	self
-		assert: ([ methodReference compiledMethod.
+		assert: ([ method compiledMethod.
 			false ] on: NotFound do: [ :anException | anException return: true ]).
 
-	domainObject := methodReference
+	domainObject := method
 			compiledMethodIfPresent: [ :aMethod | aMethod ]
 			ifMissing: [ :anErrorResult | anErrorResult ].
 	self assert: domainObject class equals: GtLMissingTraitMethodDomainObject.
-	self assert: domainObject isErrorDomainObject.
+	self assert: domainObject isGtLlmErrorDomainObject.
 	self
 		assert: domainObject definingMethodReference
 		equals: (GtLMethodReference fromCompiledMethod: TGtLExampleTrait >> #traitMethod).

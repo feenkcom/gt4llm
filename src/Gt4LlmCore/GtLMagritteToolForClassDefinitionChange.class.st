@@ -17,9 +17,9 @@ GtLMagritteToolForClassDefinitionChange >> applyClassChangeUsing: extractor [
  (each at: oldClass name ifAbsent: [ nil ]) == oldClass ].
  updatedClass := extractor superclass
  subclass: oldClass name
- instVarNames: extractor instanceVariables
+ instVarNames: extractor instanceSlots
  classVars: extractor classVariables
- classInstVars: extractor classInstanceVariables
+ classInstVars: extractor classSlots
  poolDictionaries: oldClass sharedPools
  category: extractor packageName
  inDictionary: dictionary
@@ -39,31 +39,29 @@ GtLMagritteToolForClassDefinitionChange >> applyClassChangeUsing: extractor [
  updatedClass: (GtLClassDefinitionDescription fromClass: updatedClass);
  yourself'>
 	| updatedClass originalDescription |
-	
 	"Capture original state before modifying"
-	originalDescription := GtLClassDefinitionDescription 
-		fromClass: extractor targetClass.
-	
-	updatedClass := [
-		| builder |
+	originalDescription := GtLClassDefinitionDescription
+			fromClass: extractor targetClass.
+
+	updatedClass := [ | builder |
 		builder := ShiftClassBuilder new.
 		builder fillFor: extractor targetClass.
 		builder superclass: extractor superclass.
-		builder traitComposition: extractor traitComposition. 
-		builder slots: extractor instanceVariables.
-		builder classSlots: extractor classInstanceVariables.
+		builder traitComposition: extractor traitComposition.
+		builder slots: extractor instanceSlots.
+		builder classSlots: extractor classSlots.
 		builder sharedVariables: extractor classVariables.
 		builder package: extractor packageName.
 		builder tag: extractor packageTagName.
-		
+
 		extractor targetClass isTrait ifTrue: [ builder beTrait ].
-		
+
 		builder install ]
-		on: Error
-		do: [ :error |
-			^ (GtLExceptionDomainObject freeze: error)
+			on: Error
+			do: [ :error | 
+				^ (GtLExceptionDomainObject freeze: error)
 					errorReason: 'Error while changing class signature' ].
-	
+
 	^ GtLClassModificationResult new
 		originalClass: originalDescription;
 		updatedClass: (GtLClassDefinitionDescription fromClass: updatedClass);
@@ -81,34 +79,14 @@ GtLMagritteToolForClassDefinitionChange >> classChangeRequestDescription [
 
 { #category : #accessing }
 GtLMagritteToolForClassDefinitionChange >> description [
-	^ 'Changes a class signature by updating superclass, instance variables, class variables, package, package tag. 
-	
-	It also changes a Trait signature by updating instance variables, class instance variables, package, and package tag. In terms of definition, trait is a specialized class, so it have same arguments. It therefore defines trait name using `targetClassName` argument. Trait does not define superclassName, neither `classVariables`.
+	^ 'Changes the definition of a class or trait: its superclass, instance variables, class instance variables, class variables, trait composition, package and package tag. A trait takes no superclassName and no classVariableNames.
 
-Example JSON arguments:
-{
-  "classChangeRequest": {
-    "targetClassName": "MyClass",
-    "superclassName": "NewSuperclass",
-    "traitComposition": "{TMyTrait}",
-    "instanceVariables": ["slot1", "slot2"],
-    "classInstanceVariables": ["slot3", "slot4"],
-    "classVariables": ["SharedValue"],
-    "package": "MyPackage",
-    "packageTag": "MyTag"
-  }
-}
+An omitted field keeps its current value. A given value replaces the current one, so include what to keep. Besides targetClassName, the class or trait to change, the fields have the names and forms of the lookupClass answer: instanceSlotNames, classSlotNames and classVariableNames are lists of names, the slots leaving out the ones of the traits; traitCompositionString is such as "TFoo + TBar", and takes only trait names joined with +; packageName and packageTagName are names. An empty value empties the field: [] removes all the variables of a list, "" or "{}" all the traits, and a packageTagName "" puts the class in no tag.
 
-Example JSON response:
-{
-  "currentClassName": "MyClass",
-  "superclassName": "NewSuperclass",
-  "packageName": "MyPackage",
-  "instanceSlotNames": ["slot1", "slot2"],
-  "classSlotNames": ["slot3", "slot4"],
-  "classVariableNames": ["SharedValue"],
-  "traitCompositionString": "{}"
-}'
+The response is the new definition: currentClassName, isTrait, superclassName (null for a trait), packageName, packageTagName (null without a tag), instanceSlotNames, classSlotNames, classVariableNames, traitCompositionString and comment.
+
+Example JSON arguments, adding the trait TBar and the class variable Cache to a class that uses TFoo and has the class variables A and B:
+{"classChangeRequest": {"targetClassName": "MyClass", "traitCompositionString": "TFoo + TBar", "classVariableNames": ["A", "B", "Cache"]}}'
 ]
 
 { #category : #accessing }

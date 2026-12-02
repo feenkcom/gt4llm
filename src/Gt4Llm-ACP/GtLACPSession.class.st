@@ -1213,7 +1213,8 @@ GtLACPSession >> reopen [
 
 { #category : #private }
 GtLACPSession >> requireRootSession [
- self isSubagent ifTrue: [ self error: 'This conversation is owned by its parent agent' ]
+	self isSubagent
+		ifTrue: [ self error: 'This conversation is owned by its parent agent' ]
 ]
 
 { #category : #accessing }

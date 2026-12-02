@@ -21,6 +21,10 @@ GtLToolForPreviewRewrite >> classNameDescription [
 GtLToolForPreviewRewrite >> description [
 	^ 'Previews an AST rewrite (search and replace) of the methods of a class, a package or both, without applying it, and stores the preview: pass its objectId to applyRefactoring to apply it. Patterns use the RBParseTreeRewriter syntax: `var matches a variable, `@expr any expression, `#lit a literal and `.stmt a statement.
 
+With isMethodPattern true, from and to are whole methods, such as "sizeOf: `arg ^ `arg size", and the rewritten method must keep the selector of the method it matches. A rewrite that changes it previews nothing and answers an errorMessage, with the methodReference of the matched method and the newSelector. Use renameMethod to change a selector, as it also updates the senders.
+
+The preview holds the whole new source of each rewritten method, computed from the code as it is now. A preview has one rewrite: for several rewrites of the same methods, preview and apply each in turn. applyRefactoring refuses the preview when a rewritten method, or the definition or comment of its class, was changed after it. Methods outside the preview are not checked: ones added or changed after it to match are not rewritten.
+
 The response has refactoringName, refactoringDescription, changesCount, objectId, status (not applied) and methodChanges, the rewritten methods, as in previewRefactoring, also when none matches. getRefactoringChanges lists the ones the response does not.
 
 Invalid arguments answer an errorMessage; an error while rewriting, such as a pattern that does not parse, answers an errorReason.
@@ -29,7 +33,7 @@ Example JSON arguments:
 {"from": "`@receiver foo", "to": "`@receiver bar", "isMethodPattern": false, "className": "MyClass", "packageName": "", "displayOptions": {"methodsLimit": 50}}
 
 Example JSON response:
-{"refactoringName": "Rewrite", "refactoringDescription": "Rewrite `@receiver foo → `@receiver bar in class MyClass", "changesCount": 1, "objectId": "abc123", "status": "not applied", "methodChanges": {"totalCount": 1, "displayedCount": 1, "kindCounts": {"modified method": 1}, "methods": [{"kind": "modified method", "methodClassName": "MyClass", "methodName": "baz", "classSide": false, "newSource": "baz ^ self bar"}]}}'
+{"refactoringName": "Rewrite", "refactoringDescription": "Rewrite `@receiver foo → `@receiver bar in class MyClass", "changesCount": 1, "objectId": "abc123", "status": "not applied", "methodChanges": {"totalCount": 1, "displayedCount": 1, "kindCounts": {"modified method": 1}, "methods": [{"kind": "modified method", "methodReference": "MyClass>>#baz", "newSource": "baz ^ self bar"}]}}'
 ]
 
 { #category : #descriptions }
@@ -55,10 +59,10 @@ GtLToolForPreviewRewrite >> fromDescription [
 { #category : #descriptions }
 GtLToolForPreviewRewrite >> isMethodPatternDescription [
 	<magritteDescription>
-	^(MABooleanDescription new)
+	^ MABooleanDescription new
 		label: 'Is method pattern';
 		accessor: #isMethodPattern;
-		comment: 'True when from and to are whole method patterns.';
+		comment: 'True when from and to are whole method patterns; the rewritten method must keep the selector of the method it matches.';
 		beRequired
 ]
 
@@ -144,7 +148,10 @@ GtLToolForPreviewRewrite >> privatePerformToolCall: aToolCall inContext: anExecu
 	methods := self
 			methodsIn: arguments
 			ifMissing: [ :aDomainObject | ^ aDomainObject ].
-	namespace := [ self rewrite: methods with: (self rewriterFor: arguments) ]
+	namespace := [ self
+			rewrite: methods
+			with: (self rewriterFor: arguments)
+			ifSelectorChanged: [ :aDomainObject | ^ aDomainObject ] ]
 			on: Error
 			do: [ :anError | 
 				^ (GtLExceptionDomainObject freeze: anError)
@@ -158,14 +165,22 @@ GtLToolForPreviewRewrite >> privatePerformToolCall: aToolCall inContext: anExecu
 ]
 
 { #category : #private }
-GtLToolForPreviewRewrite >> rewrite: aCollection with: aRewriter [
+GtLToolForPreviewRewrite >> rewrite: aCollection with: aRewriter ifSelectorChanged: aBlock [
+	"RBAbstractClass>>#compileTree: compiles the tree in place of the method with the selector of the tree, so a rewrite that changes the selector would replace another method or fail"
+
 	| namespace |
 	namespace := GtRBNamespace new.
-	aCollection do: 
-			[:each |
+	aCollection
+		do: [ :each | 
 			(aRewriter executeTree: each ast copy)
-				ifTrue: [(namespace classFor: each methodClass) compileTree: aRewriter tree]].
-	^namespace
+				ifTrue: [ aRewriter tree selector = each selector
+						ifFalse: [ ^ aBlock
+								value: (GtLRewriteCannotChangeSelectorDomainObject new
+										methodReference: (GtLMethodReference fromCompiledMethod: each);
+										newSelector: aRewriter tree selector;
+										yourself) ].
+					(namespace classFor: each methodClass) compileTree: aRewriter tree ] ].
+	^ namespace
 ]
 
 { #category : #private }

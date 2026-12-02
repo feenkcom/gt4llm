@@ -55,6 +55,14 @@ GtLLepiterSnippetsChangeResult >> isErrorDomainObject [
 	^ false
 ]
 
+{ #category : #testing }
+GtLLepiterSnippetsChangeResult >> isGtLlmErrorDomainObject [
+	"I am an error only when every snippet change failed: with some changed snippets I am a result, and each failure is one of my snippet results"
+
+	^ self snippetResults notEmpty
+		and: [ self snippetResults allSatisfy: [ :each | each isGtLlmErrorDomainObject ] ]
+]
+
 { #category : #'llm views' }
 GtLLepiterSnippetsChangeResult >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>
@@ -95,5 +103,5 @@ GtLLepiterSnippetsChangeResult >> snippets [
 
 { #category : #accessing }
 GtLLepiterSnippetsChangeResult >> successfulSnippetResults [
-	^ self snippetResults reject: [ :each | each isErrorDomainObject ]
+	^ self snippetResults reject: [ :each | each isGtLlmErrorDomainObject ]
 ]

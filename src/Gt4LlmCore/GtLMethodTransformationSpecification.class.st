@@ -1,10 +1,9 @@
+"
+I am the abstract superclass of the transformations of one method. I have no slots: my subclasses tell #methodClassName and #classSide, {{gtClass:GtLAddMethodSpecification}} as fields, the subclasses of {{gtClass:GtLExistingMethodTransformationSpecification}} from their method reference. From them I build the name RB takes ({{gtMethod:GtLMethodTransformationSpecification>>#behaviorName}}) and check that a class name leaves out ' class', with the hint of {{gtMethod:GtLMethodTransformationSpecification>>#classSideHint}}.
+"
 Class {
 	#name : #GtLMethodTransformationSpecification,
 	#superclass : #GtLCodeTransformationSpecification,
-	#instVars : [
-		'methodClassName',
-		'classSide'
-	],
 	#category : #'Gt4LlmCore-Formats'
 }
 
@@ -12,7 +11,7 @@ Class {
 GtLMethodTransformationSpecification >> behaviorName [
 	"The name of the class or metaclass of the method, as RB takes it: MyClass, or MyClass class"
 
-	^ self behaviorNameOf: methodClassName
+	^ self behaviorNameOf: self methodClassName
 ]
 
 { #category : #accessing }
@@ -26,87 +25,37 @@ GtLMethodTransformationSpecification >> behaviorNameOf: aClassName [
 
 { #category : #accessing }
 GtLMethodTransformationSpecification >> classSide [
-	^ classSide = true
+	^ self subclassResponsibility
 ]
 
-{ #category : #accessing }
-GtLMethodTransformationSpecification >> classSide: aBoolean [
-	classSide := aBoolean
-]
+{ #category : #validation }
+GtLMethodTransformationSpecification >> classSideHint [
+	"How to give the class side, for a class name that ends with ' class'"
 
-{ #category : #magritte }
-GtLMethodTransformationSpecification >> classSideDescription [
-	<magritteDescription>
-	^ MABooleanDescription new
-		label: 'Class side';
-		accessor: #classSide;
-		comment: 'True for a method of the class side.';
-		beRequired
+	^ self subclassResponsibility
 ]
 
 { #category : #accessing }
 GtLMethodTransformationSpecification >> methodClassName [
-	^ methodClassName
-]
-
-{ #category : #accessing }
-GtLMethodTransformationSpecification >> methodClassName: anObject [
-	methodClassName := anObject
-]
-
-{ #category : #magritte }
-GtLMethodTransformationSpecification >> methodClassNameDescription [
-	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Class name';
-		accessor: #methodClassName;
-		comment: 'The name of the class or trait, without " class": classSide tells the side.';
-		beRequired
-]
-
-{ #category : #accessing }
-GtLMethodTransformationSpecification >> methodReferenceTo: aSelector [
-	^ GtLMethodReference new
-		methodClassName: methodClassName;
-		methodName: aSelector asString;
-		classSide: self classSide;
-		yourself
+	^ self subclassResponsibility
 ]
 
 { #category : #validation }
 GtLMethodTransformationSpecification >> parameterProblemsWithClassName: aString [
-	"The class names of a method transformation leave out ' class': classSide tells the side"
+	"The class names of a method transformation leave out ' class'"
 
 	(super parameterProblemsWithClassName: aString)
 		ifNotEmpty: [ :someProblems | ^ someProblems ].
 	(aString asString endsWith: ' class')
 		ifTrue: [ ^ {self
-					parameterProblem: ('{1} is the class side of {2}: name {2} and set classSide to true'
+					parameterProblem: ('{1} is the class side of {2}: name {2} and {3}'
 							format: {aString.
-									self class instanceSideNameOf: aString})} ].
+									self class instanceSideNameOf: aString.
+									self classSideHint})} ].
 	^ #()
-]
-
-{ #category : #validation }
-GtLMethodTransformationSpecification >> parameterProblemsWithMethodNamed: aSelector [
-	^ (self parameterProblemsWithClassName: methodClassName)
-		, (aSelector isEmptyOrNil
-				ifTrue: [ {self parameterProblem: 'Missing method name'} ]
-				ifFalse: [ #() ])
-]
-
-{ #category : #validation }
-GtLMethodTransformationSpecification >> preconditionProblemsWithMethodNamed: aSelector [
-	"The method must be defined in the class itself, as for the method tools: a transformation of an inherited method or of a copy provided by a trait would not change the class"
-
-	(self preconditionProblemsWithClassNamed: methodClassName)
-		ifNotEmpty: [ :someProblems | ^ someProblems ].
-	^ (self methodReferenceTo: aSelector)
-		compiledMethodIfPresent: [ :aMethod | #() ]
-		ifMissing: [ :anError | {self preconditionProblem: anError errorMessage} ]
 ]
 
 { #category : #accessing }
 GtLMethodTransformationSpecification >> usedClassNames [
-	^ {methodClassName} reject: [ :each | each isNil ]
+	^ {self methodClassName} reject: [ :each | each isNil ]
 ]

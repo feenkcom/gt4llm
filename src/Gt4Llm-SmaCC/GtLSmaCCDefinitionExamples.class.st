@@ -18,7 +18,7 @@ GtLSmaCCDefinitionExamples >> basicDefinition [
 	self assert: definition scannerClass equals: 'TestScanner'.
 	self assert: definition package equals: 'TestPackage'.
 	self assert: definition definition equals: '<token>: \d+; Expr: <token>;'.
-	self assert: definition isErrorDomainObject not.
+	self assert: definition isGtLlmErrorDomainObject not.
 	^ definition
 ]
 

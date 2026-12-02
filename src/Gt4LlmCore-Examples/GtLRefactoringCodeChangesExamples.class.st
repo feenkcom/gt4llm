@@ -151,7 +151,7 @@ GtLRefactoringCodeChangesExamples >> failedRefactoringReportsAppliedChanges [
 			self assert: anAppliedRefactoring undoChange isNil.
 			self assert: anAppliedRefactoring preview isApplied.
 			self assert: anAppliedRefactoring preview applicationStatus equals: 'failed'.
-			self assert: anAppliedRefactoring exception isErrorDomainObject.
+			self assert: anAppliedRefactoring exception isGtLlmErrorDomainObject.
 			self assert: anAppliedRefactoring errorMessage notNil.
 			self assert: (aLeafClass includesSelector: #appliedBeforeError).
 
@@ -159,7 +159,7 @@ GtLRefactoringCodeChangesExamples >> failedRefactoringReportsAppliedChanges [
 			anAddition := anAppliedRefactoring codeChangeResults first.
 			self assert: anAddition isMethodAdditionResult.
 			self
-				assert: anAddition targetMethodReference methodSignature
+				assert: anAddition methodReference signatureString
 				equals: aLeafClass name asString , '>>#appliedBeforeError'.
 			anAppliedRefactoring ]
 ]
@@ -282,7 +282,7 @@ GtLRefactoringCodeChangesExamples >> overrideOfTraitMethodIsReportedAsAddition [
 					anAddition := anAppliedRefactoring codeChangeResults first.
 					self assert: anAddition isMethodAdditionResult.
 					self
-						assert: anAddition targetMethodReference methodSignature
+						assert: anAddition methodReference signatureString
 						equals: subjects traitUser name asString , '>>#traitMethod'.
 					anAppliedRefactoring ] ]
 ]
@@ -333,8 +333,7 @@ GtLRefactoringCodeChangesExamples >> pushUpMethod [
 			| aNamespace anAppliedRefactoring anAddition aRemoval |
 			aLeafClass compile: 'pushedUpMethod ^ 42' classified: #examples.
 			aNamespace := GtLPushUpMethodSpecification new
-					methodNameToPushUp: #pushedUpMethod;
-					methodClassName: aLeafClass name;
+					methodToPushUp: (GtLMethodReference fromString: aLeafClass name asString , '>>#pushedUpMethod');
 					targetClassName: aRootClass name;
 					namespaceWithAppliedRefactoring.
 			anAppliedRefactoring := self applyNamespace: aNamespace.
@@ -348,7 +347,7 @@ GtLRefactoringCodeChangesExamples >> pushUpMethod [
 			self assert: anAddition class equals: GtLMethodCompilationResult.
 			self assert: anAddition isMethodAdditionResult.
 			self
-				assert: anAddition targetMethodReference methodClassName
+				assert: anAddition methodReference methodClassName
 				equals: aRootClass name asString.
 			self assert: anAddition newMethod sourceCode equals: 'pushedUpMethod ^ 42'.
 			self assert: anAddition affectedPackageName equals: aRootClass package name.
@@ -356,15 +355,15 @@ GtLRefactoringCodeChangesExamples >> pushUpMethod [
 			aRemoval := anAppliedRefactoring codeChangeResults second.
 			self assert: aRemoval class equals: GtLMethodRemovalResult.
 			self
-				assert: aRemoval targetMethodReference methodClassName
+				assert: aRemoval methodReference methodClassName
 				equals: aLeafClass name asString.
 			self assert: aRemoval removedMethod sourceCode equals: 'pushedUpMethod ^ 42'.
 
 			self
 				assert: (anAppliedRefactoring codeChangeResults
 						collect: [ :each | each llmChangeKind -> each llmChangeTarget ]) asArray
-				equals: {'added method' -> (aRootClass name , '>>#pushedUpMethod').
-						'removed method' -> (aLeafClass name , '>>#pushedUpMethod')}.
+				equals: {'added method' -> (aRootClass name asString , '>>#pushedUpMethod').
+						'removed method' -> (aLeafClass name asString , '>>#pushedUpMethod')}.
 			anAppliedRefactoring ]
 ]
 
@@ -509,12 +508,12 @@ GtLRefactoringCodeChangesExamples >> removeClass [
 				assert: aMethodRemovals size
 				equals: aSelectors size + aClassSideSelectors size.
 			self
-				assert: ((aMethodRemovals reject: [ :each | each targetMethodReference isClassSide ])
-						collect: [ :each | each targetMethodReference methodName asSymbol ]) asSet
+				assert: ((aMethodRemovals reject: [ :each | each methodReference isClassSide ])
+						collect: [ :each | each methodReference methodName asSymbol ]) asSet
 				equals: aSelectors.
 			self
-				assert: ((aMethodRemovals select: [ :each | each targetMethodReference isClassSide ])
-						collect: [ :each | each targetMethodReference methodName asSymbol ]) asSet
+				assert: ((aMethodRemovals select: [ :each | each methodReference isClassSide ])
+						collect: [ :each | each methodReference methodName asSymbol ]) asSet
 				equals: aClassSideSelectors.
 			anAppliedRefactoring ]
 ]
@@ -529,8 +528,10 @@ GtLRefactoringCodeChangesExamples >> removeTraitMethodReportsOnlyTheTraitMethod 
 			GtRefactoryChangeManager
 				isolatedInstanceDuring: [ | aNamespace anAppliedRefactoring aMethodRemovals |
 					aNamespace := GtLRemoveMethodSpecification new
-							methodClassName: subjects trait name;
-							methodNameToRemove: 'traitMethod';
+							methodToRemove: (GtLMethodReference
+									className: subjects trait name
+									selector: 'traitMethod'
+									classSide: false);
 							namespaceWithAppliedRefactoring.
 					anAppliedRefactoring := self applyNamespace: aNamespace.
 
@@ -541,7 +542,7 @@ GtLRefactoringCodeChangesExamples >> removeTraitMethodReportsOnlyTheTraitMethod 
 							ofKind: 'removed method'.
 					self assert: anAppliedRefactoring codeChangeResults size equals: 1.
 					self
-						assert: aMethodRemovals first targetMethodReference methodSignature
+						assert: aMethodRemovals first methodReference signatureString
 						equals: subjects trait name asString , '>>#traitMethod'.
 					anAppliedRefactoring ] ]
 ]
@@ -574,7 +575,7 @@ GtLRefactoringCodeChangesExamples >> renameClass [
 			self assert: aRename originalClass currentClassName equals: anOldName.
 			self assert: aRename updatedClass currentClassName equals: aNewName.
 			self assert: aRename llmChangeKind equals: 'renamed class'.
-			self assert: aRename llmChangeTarget equals: anOldName , ' to ' , aNewName.
+			self assert: aRename llmChangeTarget equals: anOldName asString , ' to ' , aNewName.
 
 			aReference := anAppliedRefactoring codeChangeResults second.
 			self assert: aReference class equals: GtLMethodCompilationResult.
@@ -604,8 +605,7 @@ GtLRefactoringCodeChangesExamples >> summarizerWithAppliedRefactoring [
 			| aNamespace anObjectStorage anObjectId aToolCall aGroup aSummarizer aPackageHistories |
 			aLeafClass compile: 'pushedUpMethod ^ 42' classified: #examples.
 			aNamespace := GtLPushUpMethodSpecification new
-					methodNameToPushUp: #pushedUpMethod;
-					methodClassName: aLeafClass name;
+					methodToPushUp: (GtLMethodReference fromString: aLeafClass name , '>>#pushedUpMethod');
 					targetClassName: aRootClass name;
 					namespaceWithAppliedRefactoring.
 			anObjectStorage := GtLObjectStorage new.
@@ -654,8 +654,7 @@ GtLRefactoringCodeChangesExamples >> undoRestoresSnapshotBeforeChanges [
 			| aNamespace aChange aTargets aBefore anUndoChange anAfter aRestored |
 			aLeafClass compile: 'pushedUpMethod ^ 42' classified: #examples.
 			aNamespace := GtLPushUpMethodSpecification new
-					methodNameToPushUp: #pushedUpMethod;
-					methodClassName: aLeafClass name;
+					methodToPushUp: (GtLMethodReference fromString: aLeafClass name , '>>#pushedUpMethod');
 					targetClassName: aRootClass name;
 					namespaceWithAppliedRefactoring.
 			aChange := aNamespace changes.

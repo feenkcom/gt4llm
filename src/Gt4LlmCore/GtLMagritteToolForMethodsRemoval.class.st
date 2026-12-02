@@ -9,36 +9,38 @@ Class {
 
 { #category : #accessing }
 GtLMagritteToolForMethodsRemoval >> description [
-	^ 'Removes multiple methods across classes and reports each result, in the order of the methods argument.
+	^ 'Removes multiple methods across classes and reports each result, in the order of the methodReferences argument.
 
-Only methods defined in the given class itself (or in its metaclass when classSide is true) are removed. Methods inherited from a superclass or provided by a trait are not removed; their result is an error that names the method that defines them, or the conflicting trait methods. Removing a method from a trait removes it, and its aliases, from every class that uses the trait, except where a class overrides it.
+Only methods defined by the class or trait itself are removed. For an inherited method, a method provided by a trait, a method that a trait requires or a trait conflict, the entry is the error that getCodeOfMethods answers: definingMethodReference names the method that holds the source, or the requirement in the trait; for a trait conflict, conflictingMethodReferences lists the conflicting methods, and conflictLocationReference names the method where they conflict, or is null when they conflict in the requested class itself. Removing a method from a trait removes it, and its aliases, from every class that uses the trait, except where a class overrides it.
 
 Arguments:
-- methods: array of method descriptors with methodClassName, methodName, and classSide
+- methodReferences: the method references of the methods to remove. '
+		, GtLMethodReference encodedStringFormDescription
+		, '
+
+If a method reference does not parse, no method is removed: the answer is a single errorMessage that names each such entry by its 0-based path, such as @[methodReferences/1], with the value and the reason. An unknown class or method answers an error with the errorMessage "X is not found" and the missingObjectName X, where X is the class name or the reference that is not found.
 
 Example JSON arguments:
 {
-  "methods": [
-    {"methodClassName": "MyClass", "methodName": "method1", "classSide": false},
-    {"methodClassName": "MyClass", "methodName": "method2", "classSide": true}
-  ]
+  "methodReferences": ["MyClass>>#method1", "MyClass class>>#method2"]
 }
 
 Example JSON response:
 {
   "methods": [
-    {"status": "removed", "targetMethodReference": {"methodClassName": "MyClass", "methodName": "method1", "classSide": false}},
-    {"status": "removed", "targetMethodReference": {"methodClassName": "MyClass", "methodName": "method2", "classSide": true}}
+    {"methodReference": "MyClass>>#method1", "status": "removed"},
+    {"methodReference": "MyClass class>>#method2", "status": "removed"}
   ]
 }'
 ]
 
 { #category : #magritte }
-GtLMagritteToolForMethodsRemoval >> methodsDescription [
+GtLMagritteToolForMethodsRemoval >> methodReferencesDescription [
 	<magritteDescription>
-	^ MAToManyRelationDescription new
-		accessor: #methods;
-		classes: { GtLMethodReference };
+	^ GtLStringEncodedValuesDescription new
+		accessor: #methodReferences;
+		valueClass: GtLMethodReference;
+		comment: 'The method references of the methods to remove.';
 		beRequired
 ]
 
@@ -49,11 +51,11 @@ GtLMagritteToolForMethodsRemoval >> name [
 
 { #category : #'tool api' }
 GtLMagritteToolForMethodsRemoval >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	| methodDescriptors results |
+	| methodReferences results |
 	
-	methodDescriptors :=  aToolCall arguments at: 'methods'.
-	results := methodDescriptors collect: [ :methodDescriptor |
-		self removeMethodFromDescriptor: methodDescriptor ].
+	methodReferences :=  aToolCall arguments at: 'methodReferences'.
+	results := methodReferences collect: [ :aMethodReference |
+		self removeMethodNamed: aMethodReference ].
 		
 	^ GtLMethodsRemovalResult new
 		methods: results asArray;
@@ -61,9 +63,9 @@ GtLMagritteToolForMethodsRemoval >> privatePerformToolCall: aToolCall inContext:
 ]
 
 { #category : #private }
-GtLMagritteToolForMethodsRemoval >> removeMethodFromDescriptor: methodDescriptor [
+GtLMagritteToolForMethodsRemoval >> removeMethodNamed: aMethodReference [
 	<gsCode: ' | className targetClass behavior selector removedMethod classDescription |
- className := methodDescriptor methodClassName.
+ className := aMethodReference methodClassName.
  className = ''Trait'' ifTrue: [
  ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait modification'' ].
  targetClass := GsSession currentSession objectNamed: className asSymbol.
@@ -71,12 +73,12 @@ GtLMagritteToolForMethodsRemoval >> removeMethodFromDescriptor: methodDescriptor
  targetClass isBehavior ifFalse: [ ^ GtLProblemDomainObject new errorMessage: ''Target must be a class'' ].
  targetClass isTrait ifTrue: [
  ^ GtLProblemDomainObject new errorMessage: ''GemStone does not support Trait modification'' ].
- behavior := methodDescriptor isClassSide ifTrue: [ targetClass class ] ifFalse: [ targetClass ].
- selector := methodDescriptor methodName asSymbol.
+ behavior := aMethodReference isClassSide ifTrue: [ targetClass class ] ifFalse: [ targetClass ].
+ selector := aMethodReference methodName asSymbol.
  (behavior includesSelector: selector environmentId: 0) ifFalse: [
- ^ GtLMissingDomainObject new objectName: methodDescriptor methodSignature ].
+ ^ GtLMissingDomainObject new objectName: aMethodReference signatureString ].
  removedMethod := GtLMethodWithSource new
- methodReference: methodDescriptor;
+ methodReference: aMethodReference;
  sourceCode: (behavior compiledMethodAt: selector environmentId: 0) sourceString;
  yourself.
  classDescription := GtLClassDefinitionDescription fromClass: targetClass.
@@ -91,5 +93,5 @@ GtLMagritteToolForMethodsRemoval >> removeMethodFromDescriptor: methodDescriptor
  status: ''removed'';
  yourself'>
 	^ GtLMagritteToolForMethodRemoval new
-		removeMethodFromDescriptor: methodDescriptor
+		removeMethodNamed: aMethodReference
 ]

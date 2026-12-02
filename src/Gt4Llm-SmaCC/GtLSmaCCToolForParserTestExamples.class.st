@@ -18,7 +18,7 @@ GtLSmaCCToolForParserTestExamples >> failJSParser [
 				'example' -> 'console.log("testing\n'.
 				'startingState' -> ''} asDictionary} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	self assert: (targetObject isKindOf: GtLProblemDomainObject).
 	self assert: targetObject errorMessage equals: 'An error occurred during parsing near line: 1, column: 14'.
 	^ call

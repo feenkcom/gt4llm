@@ -595,7 +595,7 @@ GtLToolForRemoteExampleMethodsRunExamples >> exampleRunFailsWithoutCheckNames [
 	result := tool performToolCall: call.
 
 	model := result targetObject.
-	self assert: model isErrorDomainObject.
+	self assert: model isGtLlmErrorDomainObject.
 	self assert: model missingArgument equals: 'checkNames'.
 
 	^ call
@@ -695,7 +695,7 @@ GtLToolForRemoteExampleMethodsRunExamples >> exampleRunRejectsUnknownChangeType 
 	result := tool performToolCall: call.
 
 	model := result targetObject.
-	self assert: model isErrorDomainObject.
+	self assert: model isGtLlmErrorDomainObject.
 	self assert: model description equals: 'Unknown type: ''junk'''.
 
 	^ call

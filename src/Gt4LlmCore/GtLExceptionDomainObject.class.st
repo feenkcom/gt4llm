@@ -9,6 +9,16 @@ Class {
 }
 
 { #category : #'instance creation' }
+GtLExceptionDomainObject class >> forFrozenException: aFrozenException [
+	"An exception domain object of an exception that is already frozen (GtSystemUtility freeze:), also after its stack has unwound: it is not copied again"
+
+	^ self new
+		exception: aFrozenException;
+		objectValue: (GtLSerializedObjectValue fromObject: aFrozenException);
+		yourself
+]
+
+{ #category : #'instance creation' }
 GtLExceptionDomainObject class >> freeze: anException [
 	^self new 
 		freeze: anException
@@ -81,6 +91,11 @@ GtLExceptionDomainObject >> gtExceptionStackFor: aView [
 
 { #category : #testing }
 GtLExceptionDomainObject >> isErrorDomainObject [
+	^ true
+]
+
+{ #category : #testing }
+GtLExceptionDomainObject >> isGtLlmErrorDomainObject [
 	^ true
 ]
 

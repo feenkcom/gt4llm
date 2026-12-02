@@ -63,7 +63,7 @@ GtLTestCasesWithResultStatuses >> llmRawDataViewFor: aDataView [
 					at: 'successes' put: self passedCount;
 					at: 'failures' put: self failureCount;
 					at: 'errors' put: self errorCount;
-					at: 'skips' put: self skippedCount;
+					at: 'skipped' put: self skippedCount;
 					at: 'unexpectedPasses' put: self unexpectedPassCount;
 					at: 'unexpectedFailures' put: self unexpectedFailureCount;
 					at: 'unexpectedErrors' put: self unexpectedErrorCount;

@@ -5,17 +5,17 @@ Class {
 		'superclass',
 		'targetClassName',
 		'packageName',
-		'instanceVariableNames',
 		'classVariableNames',
 		'exception',
-		'packageTagName'
+		'packageTagName',
+		'instanceSlotNames'
 	],
 	#category : #'Gt4LlmCore-Domain Objects'
 }
 
 { #category : #accessing }
 GtLCouldNotCreateClassDomainObject >> classVariableNames [
-	^ classVariableNames
+	^ classVariableNames ifNil: [ #() ]
 ]
 
 { #category : #accessing }
@@ -26,9 +26,10 @@ GtLCouldNotCreateClassDomainObject >> classVariableNames: anObject [
 { #category : #'magritte-description' }
 GtLCouldNotCreateClassDomainObject >> classVariableNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
+	^ MAToManyScalarRelationDescription new
 		label: 'Class variables';
-		accessor: #classVariableNames
+		accessor: #classVariableNames;
+		classes: {String}
 ]
 
 { #category : #'magritte-description' }
@@ -36,8 +37,13 @@ GtLCouldNotCreateClassDomainObject >> errorDescription [
 	<magritteDescription>
 	^ MAStringDescription new
 		label: 'Error';
-		accessor: #messageText;
+		accessor: #errorMessage;
 		beRequired
+]
+
+{ #category : #accessing }
+GtLCouldNotCreateClassDomainObject >> errorMessage [
+	^ self messageText
 ]
 
 { #category : #accessing }
@@ -56,21 +62,22 @@ GtLCouldNotCreateClassDomainObject >> freeze: anException [
 ]
 
 { #category : #accessing }
-GtLCouldNotCreateClassDomainObject >> instanceVariableNames [
-	^ instanceVariableNames
+GtLCouldNotCreateClassDomainObject >> instanceSlotNames [
+	^ instanceSlotNames ifNil: [ #() ]
 ]
 
 { #category : #accessing }
-GtLCouldNotCreateClassDomainObject >> instanceVariableNames: anObject [
-	instanceVariableNames := anObject
+GtLCouldNotCreateClassDomainObject >> instanceSlotNames: aCollection [
+	instanceSlotNames := aCollection
 ]
 
 { #category : #'magritte-description' }
-GtLCouldNotCreateClassDomainObject >> instanceVariableNamesDescription [
+GtLCouldNotCreateClassDomainObject >> instanceSlotNamesDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Instance variables';
-		accessor: #instanceVariableNames
+	^ MAToManyScalarRelationDescription new
+		label: 'Instance slots';
+		accessor: #instanceSlotNames;
+		classes: {String}
 ]
 
 { #category : #'llm - views' }

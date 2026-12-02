@@ -106,6 +106,6 @@ GtLEntity >> rawData: anObject [
 { #category : #accessing }
 GtLEntity >> serialize [
 	^ (self class serializationProperties
-		collect: [ :aPair | aPair key -> (self perform: aPair value) ]) asDictionary
+		collect: [ :aPair | aPair key asString -> (self perform: aPair value) ]) asDictionary
 		reject: [ :aValue | aValue isNil ]
 ]

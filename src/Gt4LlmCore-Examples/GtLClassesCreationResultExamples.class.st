@@ -28,6 +28,23 @@ GtLClassesCreationResultExamples >> anotherClassModificationResult [
 	^ result
 ]
 
+{ #category : #examples }
+GtLClassesCreationResultExamples >> creationResultIsAnErrorOnlyWhenNoClassWasCreated [
+	"A result in which no class was created is an error; a result with a created class, or an empty one, is not: each failure is one of its results"
+
+	<gtExample>
+	| result |
+	result := GtLClassesCreationResult new
+			classes: {self sampleMissingDomainObject.
+					self sampleCouldNotCreateClassObject};
+			yourself.
+	self assert: result isGtLlmErrorDomainObject.
+	self assert: result successfulClassCreationResults isEmpty.
+	self assert: self creationResultWithMixedResults isGtLlmErrorDomainObject not.
+	self assert: self emptyCreationResult isGtLlmErrorDomainObject not.
+	^ result
+]
+
 { #category : #'examples - serialization' }
 GtLClassesCreationResultExamples >> creationResultSerializationWithMixedResults [
 	<gtExample>
@@ -62,7 +79,7 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMixedResults 
 	"Fourth element: could not create class error"
 	self assert: (classesJson fourth at: 'targetClassName') equals: 'FailedClass'.
 	self assert: (classesJson fourth at: 'packageName') equals: 'TestPackage'.
-	self assert: (classesJson fourth at: 'messageText') equals: 'Class creation error: unknown error'.
+	self assert: (classesJson fourth at: 'errorMessage') equals: 'Class creation error: unknown error'.
 	
 	^ dataBlock
 ]
@@ -73,38 +90,41 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithMultipleClass
 	<return: #GtLPrimitiveMessageDataBlock>
 	| result compositeView dataBlock firstClassJson secondClassJson expectedJson |
 	result := self creationResultWithMultipleClasses.
-	
+
 	compositeView := result llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
+
 	firstClassJson := NeoJSONObject new
-		at: 'currentClassName' put: 'SampleCreatedClass';
-		at: 'superclassName' put: 'Object';
-		at: 'packageName' put: 'SamplePackage';
-		at: 'comment' put: 'A sample class';
-		at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
-		at: 'classSlotNames' put: NeoJSONArray new;
-		at: 'classVariableNames' put: NeoJSONArray new;
-		at: 'traitCompositionString' put: '{}';
-		yourself.
+			at: 'currentClassName' put: 'SampleCreatedClass';
+			at: 'isTrait' put: false;
+			at: 'superclassName' put: 'Object';
+			at: 'packageName' put: 'SamplePackage';
+			at: 'packageTagName' put: nil;
+			at: 'comment' put: 'A sample class';
+			at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
+			at: 'classSlotNames' put: NeoJSONArray new;
+			at: 'classVariableNames' put: NeoJSONArray new;
+			at: 'traitCompositionString' put: '{}';
+			yourself.
 	secondClassJson := NeoJSONObject new
-		at: 'currentClassName' put: 'AnotherCreatedClass';
-		at: 'superclassName' put: 'Exception';
-		at: 'packageName' put: 'SamplePackage';
-		at: 'comment' put: 'Another sample class';
-		at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('value' 'count'));
-		at: 'classSlotNames' put: NeoJSONArray new;
-		at: 'classVariableNames' put: NeoJSONArray new;
-		at: 'traitCompositionString' put: '{}';
-		yourself.
-	expectedJson := {
-		'classes' -> (NeoJSONArray with: firstClassJson with: secondClassJson)
-	} asDictionary.
+			at: 'currentClassName' put: 'AnotherCreatedClass';
+			at: 'isTrait' put: false;
+			at: 'superclassName' put: 'Exception';
+			at: 'packageName' put: 'SamplePackage';
+			at: 'packageTagName' put: nil;
+			at: 'comment' put: 'Another sample class';
+			at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('value' 'count'));
+			at: 'classSlotNames' put: NeoJSONArray new;
+			at: 'classVariableNames' put: NeoJSONArray new;
+			at: 'traitCompositionString' put: '{}';
+			yourself.
+	expectedJson := {'classes'
+				-> (NeoJSONArray with: firstClassJson with: secondClassJson)} asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 
@@ -114,28 +134,29 @@ GtLClassesCreationResultExamples >> creationResultSerializationWithSingleClass [
 	<return: #GtLPrimitiveMessageDataBlock>
 	| result compositeView dataBlock expectedClassJson expectedJson |
 	result := self creationResultWithSingleClass.
-	
+
 	compositeView := result llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 1.
-	
+
 	dataBlock := compositeView serializeToLlmPrimiteData.
 	self assertDataBlockHasOnlyJsonData: dataBlock.
-	
+
 	expectedClassJson := NeoJSONObject new
-		at: 'currentClassName' put: 'SampleCreatedClass';
-		at: 'superclassName' put: 'Object';
-		at: 'packageName' put: 'SamplePackage';
-		at: 'comment' put: 'A sample class';
-		at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
-		at: 'classSlotNames' put: NeoJSONArray new;
-		at: 'classVariableNames' put: NeoJSONArray new;
-		at: 'traitCompositionString' put: '{}';
-		yourself.
-	expectedJson := {
-		'classes' -> (NeoJSONArray with: expectedClassJson)
-	} asDictionary.
+			at: 'currentClassName' put: 'SampleCreatedClass';
+			at: 'isTrait' put: false;
+			at: 'superclassName' put: 'Object';
+			at: 'packageName' put: 'SamplePackage';
+			at: 'packageTagName' put: nil;
+			at: 'comment' put: 'A sample class';
+			at: 'instanceSlotNames' put: (NeoJSONArray withAll: #('slot1'));
+			at: 'classSlotNames' put: NeoJSONArray new;
+			at: 'classVariableNames' put: NeoJSONArray new;
+			at: 'traitCompositionString' put: '{}';
+			yourself.
+	expectedJson := {'classes' -> (NeoJSONArray with: expectedClassJson)}
+			asDictionary.
 	self assertDataBlock: dataBlock hasLlmJsonData: expectedJson.
-	
+
 	^ dataBlock
 ]
 
@@ -159,8 +180,8 @@ GtLClassesCreationResultExamples >> creationResultWithMixedResults [
 	self assert: (result classes third isKindOf: GtLClassModificationResult).
 	
 	"Verify errors"
-	self assert: result classes second isErrorDomainObject.
-	self assert: result classes fourth isErrorDomainObject.
+	self assert: result classes second isGtLlmErrorDomainObject.
+	self assert: result classes fourth isGtLlmErrorDomainObject.
 	
 	^ result
 ]

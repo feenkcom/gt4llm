@@ -25,15 +25,15 @@ GtLMagritteToolForMethodRenameExamples >> expectedMethodChanges [
 	"The kind and target of each method change: the three implementors are removed and added under the new name, the sender in the subclass and the method with the symbol are modified"
 
 	| implementors |
-	implementors := {self rootClass name.
-			self rootClass class name.
-			self unrelatedClass name}.
+	implementors := {self rootClass name asString.
+			self rootClass class name asString.
+			self unrelatedClass name asString}.
 	^ (implementors
 		collect: [ :each | 'removed method' -> (each , '>>#' , self oldSelector) ])
 		, (implementors
 				collect: [ :each | 'added method' -> (each , '>>#' , self newSelector) ])
-		, {'modified method' -> (self subclass name , '>>#useTarget').
-				'modified method' -> (self unrelatedClass name , '>>#targetSymbol')}
+		, {'modified method' -> (self subclass name asString , '>>#useTarget').
+				'modified method' -> (self unrelatedClass name asString , '>>#targetSymbol')}
 ]
 
 { #category : #fixtures }
@@ -129,6 +129,75 @@ GtLMagritteToolForMethodRenameExamples >> previewRenameMethod [
 ]
 
 { #category : #examples }
+GtLMagritteToolForMethodRenameExamples >> previewRenameOfClassSideMethod [
+	"A selector that only class sides implement, here the ones of two unrelated classes: the rename starts from the metaclass, so its preconditions hold, and it renames both class-side implementors and the class-side sender. Started from the instance side, the rename would not find the method"
+
+	<gtExample>
+	| oldSelector newSelector call preview |
+	[ self installFixtures.
+	oldSelector := 'classSideTargetOf' , self rootClass name , ':'.
+	newSelector := 'renamedClassSideTargetOf' , self rootClass name , ':'.
+	self rootClass class
+		compile: oldSelector , ' anObject ^ anObject'
+		classified: 'examples'.
+	self unrelatedClass class
+		compile: oldSelector , ' anObject ^ nil'
+		classified: 'examples'.
+	self rootClass class
+		compile: 'useClassSideTarget ^ self ' , oldSelector , ' 42'
+		classified: 'examples'.
+	call := self
+			executeTool: GtLToolForPreviewRefactoring new
+			withArguments: (Dictionary new
+					at: 'transformations'
+						put: {Dictionary new
+									at: 'RenameMethod'
+										put: (Dictionary new
+												at: 'methodToRename'
+													put: self rootClass name , ' class>>#' , oldSelector;
+												at: 'newMethodName' put: newSelector;
+												yourself);
+									yourself};
+					yourself)
+			inContext: (GtLToolExecutionContext new objectStorage: self objectStorage).
+	preview := self modelOf: call.
+	self assert: preview class equals: GtLRefactoringPreview.
+	self
+		assert: (preview report changeGroups methodChanges displayedEntries
+				collect: [ :each | each kind -> each target ]) asBag
+		equals: {'removed method' -> (self rootClass class name , '>>#' , oldSelector).
+				'removed method' -> (self unrelatedClass class name , '>>#' , oldSelector).
+				'added method' -> (self rootClass class name , '>>#' , newSelector).
+				'added method' -> (self unrelatedClass class name , '>>#' , newSelector).
+				'modified method' -> (self rootClass class name , '>>#useClassSideTarget')}
+				asBag.
+	self assert: (self rootClass class includesLocalSelector: oldSelector asSymbol).
+	self
+		assert: (self rootClass class includesLocalSelector: newSelector asSymbol) not ]
+		ensure: [ self removeFixtures ].
+	^ preview
+]
+
+{ #category : #examples }
+GtLMagritteToolForMethodRenameExamples >> refuseInvalidReference [
+	"A methodToRename that does not parse answers the arguments error; nothing is renamed"
+
+	<gtExample>
+	| call |
+	call := self
+			performRenameWith: (Dictionary new
+					at: 'methodToRename' put: 'Collection>>#inject:into';
+					at: 'newMethodName' put: 'fold:into:';
+					yourself).
+	self
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[methodToRename] "Collection>>#inject:into" is not a method reference: inject:into is not a valid selector. Expected: '
+				, self expectedMethodReferenceForm.
+	self assert: (Collection includesSelector: #inject:into:).
+	^ call
+]
+
+{ #category : #examples }
 GtLMagritteToolForMethodRenameExamples >> refuseRenameToSelectorOfSubclass [
 	"The subclass already defines the new selector: the renamed method of the root would be overridden by it. Nothing is renamed"
 
@@ -164,9 +233,7 @@ GtLMagritteToolForMethodRenameExamples >> removeFixtures [
 { #category : #private }
 GtLMagritteToolForMethodRenameExamples >> renameArguments [
 	^ Dictionary new
-		at: 'methodClassName' put: self rootClass name asString;
-		at: 'classSide' put: false;
-		at: 'methodNameToRename' put: self oldSelector;
+		at: 'methodToRename' put: self rootClass name asString , '>>#' , self oldSelector;
 		at: 'newMethodName' put: self newSelector;
 		yourself
 ]

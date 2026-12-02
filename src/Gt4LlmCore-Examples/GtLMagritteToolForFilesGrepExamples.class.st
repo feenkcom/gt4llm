@@ -71,7 +71,7 @@ GtLMagritteToolForFilesGrepExamples >> filesGrepForMissingFile [
 			'query' -> 'needle'.
 			'filePath' -> { 'pathString' -> missingPath } asDictionary } asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	self assert: targetObject objectName = missingPath.
 	^ call
 ]
@@ -145,7 +145,7 @@ GtLMagritteToolForFilesGrepExamples >> filesGrepWithoutQuery [
 		executeTool: tool
 		withArguments: { 'filePath' -> Dictionary new } asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject.
+	self assert: targetObject isGtLlmErrorDomainObject.
 	self assert: (targetObject isKindOf: GtLMissingRequiredPropertiesDomainObject).
 	self assert: targetObject missingPropertyNames equals: #('pathString').
 	self assert: targetObject path equals: #('filePath').

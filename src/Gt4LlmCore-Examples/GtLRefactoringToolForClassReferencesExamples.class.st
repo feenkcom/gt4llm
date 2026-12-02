@@ -13,7 +13,7 @@ GtLRefactoringToolForClassReferencesExamples >> classReferencesForExistingClass 
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'GtLRefactoringClassReferencesTarget'} asDictionary.
 	targetObject := call result targetObject.
-	self assert: targetObject isErrorDomainObject not.
+	self assert: targetObject isGtLlmErrorDomainObject not.
 	self assert: targetObject references isNotEmpty.
 	^ call
 ]
@@ -26,7 +26,7 @@ GtLRefactoringToolForClassReferencesExamples >> classReferencesForUnknownClass [
 	call := self
 		executeTool: tool
 		withArguments: {'targetClassName' -> 'UnknownClassName'} asDictionary.
-	self assert: call result targetObject isErrorDomainObject.
+	self assert: call result targetObject isGtLlmErrorDomainObject.
 	^ call
 ]
 

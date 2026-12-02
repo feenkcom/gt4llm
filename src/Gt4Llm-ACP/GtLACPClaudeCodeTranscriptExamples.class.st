@@ -21,14 +21,41 @@ GtLACPClaudeCodeTranscriptExamples >> browsingDoesNotDecodeSnapshot [
 	self assert: session title equals: 'Révision 🦊'.
 	self assert: session directory equals: self projectDirectory.
 	self assert: session createdAt notNil.
-	self assert: session hasRawBytes.
+	self assert: session hasRawBytes not.
 	self assert: session hasRawData not.
 	self assert: session hasParsedRecords not.
 	result := GtPhlowViewTester new
 			testView: (GtLACPStoredSession sessionsView: GtPhlowView empty items: [ {session} ]).
 	self assert: result isOk.
+	self assert: session hasRawBytes not.
 	self assert: session hasRawData not.
 	self assert: session hasParsedRecords not.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> creationTimeLeavesTitleDiscoveryLazy [
+	<gtExample>
+	| entries session timestamp |
+	timestamp := '2026-11-01T10:00:00Z'.
+	entries := {{'cwd' -> '/other-project'.
+				'sessionId' -> self secondId.
+				'timestamp' -> '2026-10-31T10:00:00Z'} asDictionary.
+			{'cwd' -> self projectDirectory fullName.
+				'sessionId' -> self firstId.
+				'timestamp' -> timestamp} asDictionary.
+			self titleRecord: 'Initial title' field: 'aiTitle'}.
+	session := self transcriptWithRecords: entries.
+	self
+		assert: session createdAt
+		equals: (DateAndTime fromString: timestamp) asUTC.
+	self assert: session directoryRecord lineNumber equals: 2.
+	self assert: session hasRawBytes not.
+	self
+		writeRecords: entries , {self titleRecord: 'Later title' field: 'aiTitle'}
+		to: session file.
+	self assert: session title equals: 'Later title'.
+	self assert: session selectedTitleRecord lineNumber equals: 4.
 	^ session
 ]
 
@@ -36,17 +63,17 @@ GtLACPClaudeCodeTranscriptExamples >> browsingDoesNotDecodeSnapshot [
 GtLACPClaudeCodeTranscriptExamples >> decodedTextSharesByteSnapshot [
 	<gtExample>
 	| session |
-	session := self browsingDoesNotDecodeSnapshot.
+	session := self
+			transcriptWithRecords: {self titleRecord: 'Révision 🦊' field: 'aiTitle'}.
+	session rawBytes.
 	session file writeStreamDo: [ :stream | stream nextPutAll: '{}' ].
-	self assert: (session rawData includesSubstring: 'Révision 🦊').
-	self assert: session recordCount equals: 2.
 	self assert: session title equals: 'Révision 🦊'.
+	self assert: (session rawData includesSubstring: 'Révision 🦊').
+	self assert: session recordCount equals: 1.
 	session read.
 	self assert: session hasRawBytes not.
 	self assert: session hasRawData not.
 	self assert: session title isEmpty.
-	self assert: session directory isNil.
-	self assert: session createdAt isNil.
 	self assert: session rawData equals: '{}'.
 	^ session
 ]
@@ -136,6 +163,146 @@ GtLACPClaudeCodeTranscriptExamples >> lateTitleAndDirectory [
 	self assert: (transcript recordKinds at: 'assistant') equals: 60.
 	self assert: store issues isEmpty.
 	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> metadataContinuesAfterInvalidUtf8 [
+	<gtExample>
+	| session |
+	session := self transcriptWithRecords: #().
+	session file
+		binaryWriteStreamDo: [ :stream | 
+			stream
+				nextPutAll: '{"aiTitle":"Invalid ' utf8Encoded;
+				nextPut: 255;
+				nextPutAll: '"}' utf8Encoded;
+				nextPut: Character lf asciiValue;
+				nextPutAll: (STONJSON toString: (self titleRecord: 'Recovered 🦊' field: 'aiTitle'))
+						utf8Encoded ].
+	self assert: session title equals: 'Recovered 🦊'.
+	self assert: session metadataRecords size equals: 1.
+	self assert: session selectedTitleRecord lineNumber equals: 2.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> metadataLineNumbersWithMixedLineEndings [
+	<gtExample>
+	| session foreignDirectory directory contents |
+	session := self transcriptWithRecords: #().
+	foreignDirectory := {'sessionId' -> self secondId.
+			'cwd' -> '/different-project'} asDictionary.
+	directory := {'sessionId' -> self firstId.
+			'cwd' -> self projectDirectory fullName.
+			'timestamp' -> '2026-11-01T10:00:00Z'} asDictionary.
+	contents := String
+			streamContents: [ :stream | 
+				stream
+					nextPutAll: (STONJSON toString: foreignDirectory);
+					cr;
+					lf;
+					lf;
+					nextPutAll: '{"customTitle":';
+					cr;
+					nextPutAll: (STONJSON toString: directory);
+					lf;
+					nextPutAll: (STONJSON toString: (self titleRecord: 'Révision 🦊' field: 'aiTitle')) ].
+	session file
+		binaryWriteStreamDo: [ :stream | stream nextPutAll: contents utf8Encoded ].
+	self assert: session directory equals: self projectDirectory.
+	self assert: session directoryRecord lineNumber equals: 4.
+	self assert: session title equals: 'Révision 🦊'.
+	self assert: session selectedTitleRecord lineNumber equals: 5.
+	self assert: session metadataRecords size equals: 3.
+	self assert: session hasRawBytes not.
+	self assert: session hasRawData not.
+	self assert: session hasParsedRecords not.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> missingDirectoryIsCachedUntilRead [
+	<gtExample>
+	| session |
+	session := self
+			transcriptWithRecords: {self titleRecord: 'Title only' field: 'aiTitle'}.
+	self assert: session directoryRecord isNil.
+	self
+		writeRecords: {{'cwd' -> self projectDirectory fullName} asDictionary}
+		to: session file.
+	self assert: session directoryRecord isNil.
+	session read.
+	self assert: session directory equals: self projectDirectory.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> rawDataReadsFileAfterBrowsing [
+	<gtExample>
+	| session |
+	session := self browsingDoesNotDecodeSnapshot.
+	session file writeStreamDo: [ :stream | stream nextPutAll: '{}' ].
+	self assert: session rawData equals: '{}'.
+	self assert: session hasRawBytes.
+	self assert: session recordCount equals: 1.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> readLinesAcrossChunkBoundaries [
+	<gtExample>
+	| session bytes lines |
+	session := self transcriptWithRecords: #().
+	bytes := (String
+			streamContents: [ :stream | 
+				stream
+					nextPutAll: 'abc';
+					cr;
+					lf;
+					lf;
+					nextPutAll: 'éx🦊 encore';
+					cr;
+					nextPutAll: 'final' ]) utf8Encoded.
+	lines := OrderedCollection new.
+	session
+		readLinesFrom: bytes readStream
+		chunkSize: 4
+		do: [ :line | lines add: line asByteArray utf8Decoded ].
+	self assert: lines asArray equals: #('abc' '' 'éx🦊 encore' 'final').
+	^ lines
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> readSinceSelectsWinningTranscriptByModificationTime [
+	<gtExample>
+	| root cutoff recent duplicateA duplicateB winner loser store session |
+	root := FileSystem memory root.
+	cutoff := DateAndTime fromString: '2026-11-01T10:00:00Z'.
+	recent := root / 'projects' / 'one' / (self firstId , '.jsonl').
+	duplicateA := root / 'projects' / 'one' / (self secondId , '.jsonl').
+	duplicateB := root / 'projects' / 'two' / (self secondId , '.jsonl').
+	self
+		writeRecords: {self titleRecord: 'Recently modified' field: 'aiTitle'}
+		to: recent.
+	self writeRecords: #() to: duplicateA.
+	self writeRecords: #() to: duplicateB.
+	store := (GtLACPClaudeCodeSessionStore on: root) read.
+	winner := (store sessionWithId: self secondId) file.
+	loser := winner = duplicateA ifTrue: [ duplicateB ] ifFalse: [ duplicateA ].
+	self modificationTime: cutoff forFile: recent.
+	self modificationTime: cutoff - 1 second forFile: winner.
+	self modificationTime: cutoff + 1 second forFile: loser.
+	store readSinceCutoff: cutoff.
+	self assert: (store sessions collect: #sessionId) equals: {self firstId}.
+	session := store sessions first.
+	self assert: (session instVarNamed: 'metadataRecords') isNil.
+	self assert: session title equals: 'Recently modified'.
+	self assert: session hasRawBytes not.
+	store readSinceCutoff: cutoff + 2 seconds.
+	self assert: store sessions isEmpty.
+	store read.
+	self assert: (store sessionWithId: self secondId) file equals: winner.
+	^ store
 ]
 
 { #category : #examples }

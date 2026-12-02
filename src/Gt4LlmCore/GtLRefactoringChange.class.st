@@ -59,7 +59,7 @@ GtLRefactoringChange >> appliedDiffNote [
 		ifTrue: [ ^ 'Applied: the change recorded for the ' , codeChangeResult llmChangeTarget
 				, ' when the refactoring was applied.' ].
 	aTarget := codeChangeResult isMethodChangeResult
-			ifTrue: [ codeChangeResult targetMethodReference methodSignature ]
+			ifTrue: [ codeChangeResult methodReference signatureString ]
 			ifFalse: [ codeChangeResult targetClassName asString ].
 	^ 'Applied: the code change recorded for ' , aTarget
 		, ' when the refactoring was applied. It shows everything the refactoring changed in '

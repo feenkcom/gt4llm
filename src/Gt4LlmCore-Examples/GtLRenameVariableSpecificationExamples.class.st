@@ -179,7 +179,7 @@ GtLRenameVariableSpecificationExamples >> preconditionProblemsOfRenameClassVaria
 						value: aTrait className asString
 						value: 'A'
 						value: 'B')
-				equals: aTrait className
+				equals: aTrait className asString
 						, ' is a trait: rename the class variables of a class'.
 			self
 				assert: (problemOf
@@ -198,7 +198,7 @@ GtLRenameVariableSpecificationExamples >> preconditionProblemsOfRenameClassVaria
 						value: root
 						value: rootVariable
 						value: aLeaf classVariableNames first asString)
-				equals: aLeaf classVariableNames first , ' is already a variable of ' , leaf
+				equals: aLeaf classVariableNames first asString , ' is already a variable of ' , leaf
 						, ', in the hierarchy of ' , root.
 			self
 				assert: (problemOf
@@ -367,7 +367,7 @@ GtLRenameVariableSpecificationExamples >> previewRenameClassVariableAndClassSlot
 						'renamed slot' -> (root , ' class')}.
 			self
 				assert: (preview changes
-						anySatisfy: [ :each | each target = (aLeaf className , ' class>>#inheritedVariable') ]).
+						anySatisfy: [ :each | each target = (aLeaf className asString , ' class>>#inheritedVariable') ]).
 			self assert: (aRoot realClass classVarNames includes: rootVariable asSymbol).
 			(preview changes collect: [ :each | each kind , ' ' , each target ]) asArray ]
 ]
@@ -507,10 +507,10 @@ GtLRenameVariableSpecificationExamples >> renameInAnAddedClassIsRefused [
 	| problems |
 	problems := (GtLCodeTransformations new
 			transformations: {GtLAddClassSpecification new
-						newClassName: 'GtLAddedClassForRenames';
+						targetClassName: 'GtLAddedClassForRenames';
 						superclassName: 'Object';
 						packageName: self class package name;
-						slotNames: 'a';
+						instanceSlotNames: #('a');
 						yourself.
 					self
 						renameInstanceVariable: 'a'

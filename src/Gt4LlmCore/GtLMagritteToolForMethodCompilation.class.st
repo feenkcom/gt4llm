@@ -7,6 +7,13 @@ Class {
 	#category : #'Gt4LlmCore-Tools'
 }
 
+{ #category : #formatting }
+GtLMagritteToolForMethodCompilation class >> formatSourceCode: aString [
+	"Format with the code formatter and with the line endings that the image stores, CR, also in comments and strings: Monticello and Tonel store every source withInternalLineEndings, so the method compiled is the one that a commit and a reload give"
+
+	^ (RBParser parseMethod: aString withInternalLineEndings) formattedCode
+]
+
 { #category : #private }
 GtLMagritteToolForMethodCompilation >> compileMethodFromRequest: request [
 	<gsCode: ' | className targetClass behavior source protocol selector reference oldMethod newMethod classDescription |
@@ -23,11 +30,10 @@ GtLMagritteToolForMethodCompilation >> compileMethodFromRequest: request [
  classDescription := GtLClassDefinitionDescription fromClass: targetClass.
  [
  selector := behavior extractSelector: source.
- reference := GtLMethodReference new
- methodClassName: targetClass name asString;
- methodName: selector asString;
- classSide: request isClassSide;
- yourself.
+ reference := GtLMethodReference
+ className: targetClass name asString
+ selector: selector asString
+ classSide: request isClassSide.
  oldMethod := (behavior includesSelector: selector environmentId: 0)
  ifTrue: [ GtLMethodWithSource new
  methodReference: reference;
@@ -101,12 +107,14 @@ GtLMagritteToolForMethodCompilation >> compileMethodFromRequest: request [
 GtLMagritteToolForMethodCompilation >> description [
 	^ 'Compiles the provided method source code in the specified class or metaclass and reports the result.
 
+Before compiling, the source is formatted with the code formatter: outside comments and strings, the indentation, spaces and line breaks can change; inside them every character is kept except the line endings. All line endings become CR, as the image stores them: a string literal with a line break contains CR at runtime. The response does not include the source: getCodeOfMethods answers the stored one.
+
 A method provided by a trait is defined in the trait: compile it in the trait to change it for every class that uses the trait. Compiling it in a class that uses the trait adds an overriding method to that class only.
 
 Arguments:
 - methodRequest: object with methodClassName, sourceCode, classSide and protocol
 
-Provide a protocol for a new method, including one that overrides an inherited or trait-provided method; without one the new method is not compiled. Omit the protocol when modifying an existing method: the method keeps its current protocol. Do not guess a protocol for an existing method; changing the protocol of an extension method (a protocol starting with ''*'') moves it to a different package.
+Provide a protocol for a new method, including one that overrides an inherited method or a method provided by a trait; without one the new method is not compiled. Omit the protocol when modifying an existing method: the method keeps its current protocol. Do not guess a protocol for an existing method; changing the protocol of an extension method (a protocol starting with ''*'') moves it to a different package.
 
 Example JSON arguments (modifying an existing method):
 {
@@ -129,14 +137,14 @@ Example JSON arguments (new method):
 
 Example JSON response:
 {
-  "status": "compiled",
-  "targetMethodReference": {"methodClassName": "MyClass", "methodName": "myMethod", "classSide": false}
+  "methodReference": "MyClass>>#myMethod",
+  "status": "compiled"
 }'
 ]
 
 { #category : #private }
 GtLMagritteToolForMethodCompilation >> formatSourceCode: aString [
-	^ (RBParser parseMethod: aString) formattedCode
+	^ self class formatSourceCode: aString
 ]
 
 { #category : #magritte }

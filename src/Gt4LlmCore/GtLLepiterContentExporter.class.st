@@ -57,6 +57,26 @@ GtLLepiterContentExporter >> heading: aString level: anInteger [
 	^ ('#' repeat: anInteger) , ' ' , aString
 ]
 
+{ #category : #private }
+GtLLepiterContentExporter >> imageDestinationFrom: anUrlStringOrNil [
+	"Return the URL as the destination of a markdown image between angle brackets, which allow spaces and parentheses: the angle brackets of the URL are percent-encoded"
+
+	^ ((anUrlStringOrNil ifNil: [ '' ]) asString trimBoth
+		copyReplaceAll: '<'
+		with: '%3C') copyReplaceAll: '>' with: '%3E'
+]
+
+{ #category : #private }
+GtLLepiterContentExporter >> imageLabelFrom: aCaptionOrNil [
+	"Return the caption as the label of a markdown image: on one line, with the backslashes and brackets that would end the label escaped"
+
+	| aLabel |
+	aLabel := (aCaptionOrNil ifNil: [ '' ]) asString trimBoth.
+	#('\' '[' ']')
+		do: [ :each | aLabel := aLabel copyReplaceAll: each with: '\' , each ].
+	^ ' ' join: aLabel lines
+]
+
 { #category : #'as yet unclassified' }
 GtLLepiterContentExporter >> indent: aString [
 	^ aString"
@@ -218,8 +238,14 @@ GtLLepiterContentExporter >> visitPharoSnippet: aLePharoSnippet [
 
 { #category : #'as yet unclassified' }
 GtLLepiterContentExporter >> visitPictureSnippet: aLePictureSnippet [
-	stream nextPutAll: aLePictureSnippet urlString trimBoth.
+	"Write the picture as a markdown image with its caption as the label, as LeMarkdownVisitor does, but keep the URL of the snippet: nothing is downloaded or exported"
 
+	stream
+		nextPutAll: '![';
+		nextPutAll: (self imageLabelFrom: aLePictureSnippet caption);
+		nextPutAll: '](<';
+		nextPutAll: (self imageDestinationFrom: aLePictureSnippet urlString);
+		nextPutAll: '>)'.
 	self visitChildren: aLePictureSnippet
 ]
 

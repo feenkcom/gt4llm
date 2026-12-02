@@ -10,10 +10,8 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForClassSideTraitMethod [
 	| call targetObject |
 	call := self
 			executeTool: GtLMagritteToolForMethodSource new
-			withArguments: {'methodDescriptor'
-						-> {'methodClassName' -> TGtLExampleTrait name asString.
-								'methodName' -> 'classTraitMethod'.
-								'classSide' -> true} asDictionary} asDictionary.
+			withArguments: {'methodReference'
+						-> (TGtLExampleTrait name asString , ' class>>#classTraitMethod')} asDictionary.
 	targetObject := call result targetObject.
 
 	self assert: (targetObject isKindOf: GtLMethodWithSource).
@@ -34,11 +32,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForExistingClassSideMethod
 	call := self
 		executeTool: GtLMagritteToolForMethodSource new
 		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'Collection'.
-				'methodName' -> 'withAll:'.
-				'classSide' -> true
-			} asDictionary
+			'methodReference' -> 'Collection class>>#withAll:'
 		} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLMethodWithSource).
@@ -52,7 +46,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForExistingClassSideMethod
 		assert: targetObject methodReference methodName
 		equals: 'withAll:'.
 	self
-		assert: targetObject methodReference classSide
+		assert: targetObject methodReference isClassSide
 		equals: true.
 	^ call
 ]
@@ -64,11 +58,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForExistingInstanceSideMet
 	call := self
 		executeTool: GtLMagritteToolForMethodSource new
 		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'GtLMagritteToolForMethodSourceExamples'.
-				'methodName' -> 'methodSourceForExistingInstanceSideMethod'.
-				'classSide' -> false
-			} asDictionary
+			'methodReference' -> 'GtLMagritteToolForMethodSourceExamples>>#methodSourceForExistingInstanceSideMethod'
 		} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLMethodWithSource).
@@ -82,7 +72,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForExistingInstanceSideMet
 		assert: targetObject methodReference methodName
 		equals: 'methodSourceForExistingInstanceSideMethod'.
 	self
-		assert: targetObject methodReference classSide
+		assert: targetObject methodReference isClassSide
 		equals: false.
 	^ call
 ]
@@ -93,10 +83,8 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForInheritedClassSideMetho
 	| call targetObject expectedSignature definingReference |
 	call := self
 			executeTool: GtLMagritteToolForMethodSource new
-			withArguments: {'methodDescriptor'
-						-> {'methodClassName' -> 'GtLMagritteToolForMethodSourceExamples'.
-								'methodName' -> 'new'.
-								'classSide' -> true} asDictionary} asDictionary.
+			withArguments: {'methodReference'
+						-> 'GtLMagritteToolForMethodSourceExamples class>>#new'} asDictionary.
 	targetObject := call result targetObject.
 	expectedSignature := 'GtLMagritteToolForMethodSourceExamples class>>#new'.
 	definingReference := GtLMethodReference
@@ -107,7 +95,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForInheritedClassSideMetho
 		withObjectName: expectedSignature
 		errorMessage: expectedSignature
 				, ' is not defined in its own class: it is inherited. Its source is '
-				, definingReference methodSignature.
+				, definingReference signatureString.
 	self assert: (targetObject isKindOf: GtLMissingInheritedMethodDomainObject).
 	self assert: targetObject definingMethodReference equals: definingReference.
 	^ call
@@ -119,10 +107,8 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForInheritedInstanceSideMe
 	| call targetObject expectedSignature definingReference |
 	call := self
 			executeTool: GtLMagritteToolForMethodSource new
-			withArguments: {'methodDescriptor'
-						-> {'methodClassName' -> 'GtLMagritteToolForMethodSourceExamples'.
-								'methodName' -> 'printString'.
-								'classSide' -> false} asDictionary} asDictionary.
+			withArguments: {'methodReference'
+						-> 'GtLMagritteToolForMethodSourceExamples>>#printString'} asDictionary.
 	targetObject := call result targetObject.
 	expectedSignature := 'GtLMagritteToolForMethodSourceExamples>>#printString'.
 	definingReference := GtLMethodReference
@@ -133,9 +119,23 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForInheritedInstanceSideMe
 		withObjectName: expectedSignature
 		errorMessage: expectedSignature
 				, ' is not defined in its own class: it is inherited. Its source is '
-				, definingReference methodSignature.
+				, definingReference signatureString.
 	self assert: (targetObject isKindOf: GtLMissingInheritedMethodDomainObject).
 	self assert: targetObject definingMethodReference equals: definingReference.
+	^ call
+]
+
+{ #category : #examples }
+GtLMagritteToolForMethodSourceExamples >> methodSourceForInvalidReference [
+	<gtExample>
+	| call |
+	call := self
+			executeTool: GtLMagritteToolForMethodSource new
+			withArguments: {'methodReference' -> 'Collection withAll:'} asDictionary.
+	self
+		assertArgumentsError: call result targetObject
+		errorMessage: '@[methodReference] "Collection withAll:" is not a method reference: >> is missing. Expected: '
+				, self expectedMethodReferenceForm.
 	^ call
 ]
 
@@ -148,69 +148,9 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForMissingArguments [
 		withArguments: Dictionary new.
 	self 
 		assertMissingRequiredProperties: call result targetObject 
-		withPropertyNames: #('methodDescriptor') 
+		withPropertyNames: #('methodReference') 
 		path: #(nil) 
-		errorMessage: 'required properties missing [methodDescriptor]'.
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceForMissingClassSide [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'GtLMagritteToolForMethodSourceExamples'.
-				'methodName' -> 'methodSourceForMissingClassSide'
-			} asDictionary
-		} asDictionary.
-	self 
-		assertMissingRequiredProperties: call result targetObject 
-		withPropertyNames: #('classSide') 
-		path: #('methodDescriptor') 
-		errorMessage: '@[methodDescriptor] required properties missing [classSide]'.
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceForMissingMethodClassName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodName' -> 'withAll:'.
-				'classSide' -> true
-			} asDictionary
-		} asDictionary.
-	self 
-		assertMissingRequiredProperties: call result targetObject 
-		withPropertyNames: #('methodClassName') 
-		path: #('methodDescriptor') 
-		errorMessage: '@[methodDescriptor] required properties missing [methodClassName]'.
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceForMissingMethodName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'Collection'.
-				'classSide' -> true
-			} asDictionary
-		} asDictionary.
-	self 
-		assertMissingRequiredProperties: call result targetObject 
-		withPropertyNames: #('methodName') 
-		path: #('methodDescriptor') 
-		errorMessage: '@[methodDescriptor] required properties missing [methodName]'.
+		errorMessage: 'required properties missing [methodReference]'.
 	^ call
 ]
 
@@ -222,10 +162,8 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForTraitProvidedMethod [
 	| call targetObject expectedSignature |
 	call := self
 			executeTool: GtLMagritteToolForMethodSource new
-			withArguments: {'methodDescriptor'
-						-> {'methodClassName' -> GtLExampleTraitUser name asString.
-								'methodName' -> 'traitMethod'.
-								'classSide' -> false} asDictionary} asDictionary.
+			withArguments: {'methodReference'
+						-> (GtLExampleTraitUser name asString , '>>#traitMethod')} asDictionary.
 	targetObject := call result targetObject.
 	expectedSignature := GtLExampleTraitUser name asString , '>>#traitMethod'.
 
@@ -246,11 +184,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForUnknownClass [
 	call := self
 		executeTool: GtLMagritteToolForMethodSource new
 		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'ClassThatDoesNotExist'.
-				'methodName' -> 'unknownSelector42'.
-				'classSide' -> true
-			} asDictionary
+			'methodReference' -> 'ClassThatDoesNotExist class>>#unknownSelector42'
 		} asDictionary.
 	self 
 		assertMissingObject: call result targetObject 
@@ -266,11 +200,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForUnknownClassSideMethod 
 	call := self
 		executeTool: GtLMagritteToolForMethodSource new
 		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> GtLMagritteToolForMethodImplementors name.
-				'methodName' -> 'unknownSelector42'.
-				'classSide' -> true
-			} asDictionary
+			'methodReference' -> (GtLMagritteToolForMethodImplementors name , ' class>>#unknownSelector42')
 		} asDictionary.
 	expectedSignature := GtLMagritteToolForMethodImplementors name asString, ' class>>#unknownSelector42'.
 	self 
@@ -287,11 +217,7 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForUnknownInstanceSideMeth
 	call := self
 		executeTool: GtLMagritteToolForMethodSource new
 		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> GtLMagritteToolForMethodImplementors name.
-				'methodName' -> 'unknownSelector42'.
-				'classSide' -> false
-			} asDictionary
+			'methodReference' -> (GtLMagritteToolForMethodImplementors name , '>>#unknownSelector42')
 		} asDictionary.
 	expectedSignature := GtLMagritteToolForMethodImplementors name asString, '>>#unknownSelector42'.
 	self 
@@ -302,89 +228,15 @@ GtLMagritteToolForMethodSourceExamples >> methodSourceForUnknownInstanceSideMeth
 ]
 
 { #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceWithEmptyMethodClassName [
+GtLMagritteToolForMethodSourceExamples >> methodSourceWithNilReference [
 	<gtExample>
 	| call |
 	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> ''.
-				'methodName' -> 'withAll:'.
-				'classSide' -> true
-			} asDictionary
-		} asDictionary.
-	self assert: (call result targetObject isKindOf: GtLMissingDomainObject).
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceWithEmptyMethodName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'Collection'.
-				'methodName' -> ''.
-				'classSide' -> true
-			} asDictionary
-		} asDictionary.
-	self assert: (call result targetObject isKindOf: GtLMissingDomainObject).
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceWithNilDescriptor [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: { 'methodDescriptor' -> nil } asDictionary.
-	self 
-		assertJSONSchemaValidationError: call result targetObject 
-		withPath: #('methodDescriptor') 
-		errorMessage: '@[methodDescriptor] object expected'.
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceWithNilMethodClassName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> nil.
-				'methodName' -> 'withAll:'.
-				'classSide' -> true
-			} asDictionary
-		} asDictionary.
-	self 
-		assertJSONSchemaValidationError: call result targetObject 
-		withPath: #('methodDescriptor' 'methodClassName') 
-		errorMessage: '@[methodDescriptor/methodClassName] string expected'.
-	^ call
-]
-
-{ #category : #examples }
-GtLMagritteToolForMethodSourceExamples >> methodSourceWithNilMethodName [
-	<gtExample>
-	| call |
-	call := self
-		executeTool: GtLMagritteToolForMethodSource new
-		withArguments: {
-			'methodDescriptor' -> {
-				'methodClassName' -> 'Collection'.
-				'methodName' -> nil.
-				'classSide' -> true
-			} asDictionary
-		} asDictionary.
-	self 
-		assertJSONSchemaValidationError: call result targetObject 
-		withPath: #('methodDescriptor' 'methodName') 
-		errorMessage: '@[methodDescriptor/methodName] string expected'.
+			executeTool: GtLMagritteToolForMethodSource new
+			withArguments: {'methodReference' -> nil} asDictionary.
+	self
+		assertJSONSchemaValidationError: call result targetObject
+		withPath: #('methodReference')
+		errorMessage: '@[methodReference] string expected'.
 	^ call
 ]

@@ -110,7 +110,7 @@ GtLMethodChangeHistory >> gtDiffWithCurrentVersionFor: aView [
 
 { #category : #printing }
 GtLMethodChangeHistory >> gtDisplayOn: aStream [
-	aStream nextPutAll: self methodReference methodSignature
+	aStream nextPutAll: self methodReference signatureString
 ]
 
 { #category : #'gt-extensions' }

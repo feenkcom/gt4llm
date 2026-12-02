@@ -30,7 +30,7 @@ RBAddMethodChange >> gtLlmChangeKind [
 
 { #category : #'*Gt4LlmCore' }
 RBAddMethodChange >> gtLlmChangeTarget [
-	^ self displayClassName asString , '>>#' , self selector
+	^ (self gtLlmMethodReferenceFor: self selector) signatureString
 ]
 
 { #category : #'*Gt4LlmCore' }
@@ -52,9 +52,7 @@ RBAddMethodChange >> gtLlmMatchesCodeChangeResult: aCodeChangeResult [
 { #category : #'*Gt4LlmCore' }
 RBAddMethodChange >> gtLlmNewChangeEntry [
 	^ GtLRefactoringMethodChangeEntry new
-		methodClassName: self changeClassName asString;
-		methodName: self selector asString;
-		classSide: self isMeta = true;
+		methodReference: (self gtLlmMethodReferenceFor: self selector);
 		yourself
 ]
 

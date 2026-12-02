@@ -119,7 +119,7 @@ GtLToolForLepiterSnippetsEditExamples >> mixedEditsAnswerInOrder [
 	self
 		assertMissingArgument: results second
 		withArgumentName: 'snippetUid'
-		errorMessage: 'Missing argument called snippetUid'.
+		errorMessage: 'The argument snippetUid must not be blank'.
 	self
 		assert: (results third errorMessage
 				includesSubstring: 'Could not locate snippet with id').

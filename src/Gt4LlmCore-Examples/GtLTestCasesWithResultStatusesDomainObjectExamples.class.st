@@ -332,7 +332,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForEmptyS
 		at: 'successes' put: 0;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 0;
@@ -358,7 +358,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForErrorT
 	jsonData := (domainObject llmDataViewsFor: GtLDataView new) serializeToLlmPrimiteData compositeJsonData.
 	
 	errorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Boom';
+		at: 'errorMessage' put: 'Error: Boom';
 		at: 'errorClass' put: 'Error';
 		yourself.
 	
@@ -377,7 +377,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForErrorT
 		at: 'successes' put: 0;
 		at: 'failures' put: 0;
 		at: 'errors' put: 1;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 1;
@@ -409,7 +409,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForExpect
 	jsonData := (domainObject llmDataViewsFor: GtLDataView new) serializeToLlmPrimiteData compositeJsonData.
 	
 	errorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Assertion failed';
+		at: 'errorMessage' put: 'TestFailure: Assertion failed';
 		at: 'errorClass' put: 'TestFailure';
 		yourself.
 	
@@ -428,7 +428,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForExpect
 		at: 'successes' put: 0;
 		at: 'failures' put: 1;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 0;
@@ -454,7 +454,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForFailin
 	jsonData := (domainObject llmDataViewsFor: GtLDataView new) serializeToLlmPrimiteData compositeJsonData.
 	
 	errorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Assertion failed';
+		at: 'errorMessage' put: 'TestFailure: Assertion failed';
 		at: 'errorClass' put: 'TestFailure';
 		yourself.
 	
@@ -473,7 +473,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForFailin
 		at: 'successes' put: 0;
 		at: 'failures' put: 1;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 1;
 		at: 'unexpectedErrors' put: 0;
@@ -508,7 +508,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForMixedS
 		yourself.
 	
 	failureErrorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Assertion failed';
+		at: 'errorMessage' put: 'TestFailure: Assertion failed';
 		at: 'errorClass' put: 'TestFailure';
 		yourself.
 	
@@ -523,7 +523,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForMixedS
 		yourself.
 	
 	errorErrorDetails := NeoJSONObject new
-		at: 'errorMessage' put: 'Boom';
+		at: 'errorMessage' put: 'Error: Boom';
 		at: 'errorClass' put: 'Error';
 		yourself.
 	
@@ -551,7 +551,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForMixedS
 		at: 'successes' put: 1;
 		at: 'failures' put: 1;
 		at: 'errors' put: 1;
-		at: 'skips' put: 1;
+		at: 'skipped' put: 1;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 1;
 		at: 'unexpectedErrors' put: 1;
@@ -590,7 +590,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForNotFou
 		at: 'successes' put: 1;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 0;
@@ -629,7 +629,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForNotTes
 		at: 'successes' put: 1;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 0;
@@ -668,7 +668,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForSkippe
 		at: 'successes' put: 0;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 1;
+		at: 'skipped' put: 1;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 0;
@@ -707,7 +707,7 @@ GtLTestCasesWithResultStatusesDomainObjectExamples >> jsonSerializationForSucces
 		at: 'successes' put: 1;
 		at: 'failures' put: 0;
 		at: 'errors' put: 0;
-		at: 'skips' put: 0;
+		at: 'skipped' put: 0;
 		at: 'unexpectedPasses' put: 0;
 		at: 'unexpectedFailures' put: 0;
 		at: 'unexpectedErrors' put: 0;

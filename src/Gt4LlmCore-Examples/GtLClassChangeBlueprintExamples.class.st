@@ -7,11 +7,10 @@ Class {
 { #category : #'private - setup' }
 GtLClassChangeBlueprintExamples >> addMethod: aSelector classSide: isClassSide versions: someSources to: aClassHistory [
 	| reference methodHistory |
-	reference := GtLMethodReference new
-			methodClassName: aClassHistory targetClassName;
-			methodName: aSelector;
-			classSide: isClassSide;
-			yourself.
+	reference := GtLMethodReference
+			className: aClassHistory targetClassName
+			selector: aSelector
+			classSide: isClassSide.
 	methodHistory := GtLMethodChangeHistory new methodReference: reference.
 	1
 		to: someSources size - 1
@@ -258,6 +257,41 @@ GtLClassChangeBlueprintExamples >> blueprintWithUnchangedMethods [
 				at: {changed.
 						liveTarget})
 		equals: #removed.
+	^ blueprint
+]
+
+{ #category : #examples }
+GtLClassChangeBlueprintExamples >> changedSetterAndGetterAreAccessors [
+	<gtExample>
+	<return: #GtLClassChangeBlueprint>
+	| history blueprint layers |
+	history := self classHistory.
+	self
+		addMethod: #addedSlot:
+		classSide: false
+		versions: #('addedSlot: aValue ^ 1' 'addedSlot: aValue addedSlot := aValue')
+		to: history.
+	self
+		addMethod: #addedSlot
+		classSide: false
+		versions: #('addedSlot ^ 1' 'addedSlot ^ addedSlot')
+		to: history.
+	blueprint := GtLClassChangeBlueprint on: history.
+	layers := blueprint methodLayers.
+	self
+		assert: (layers
+				at: (self
+						methodNamed: #addedSlot:
+						classSide: false
+						in: blueprint))
+		equals: #accessors.
+	self
+		assert: (layers
+				at: (self
+						methodNamed: #addedSlot
+						classSide: false
+						in: blueprint))
+		equals: #accessors.
 	^ blueprint
 ]
 

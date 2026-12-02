@@ -26,24 +26,18 @@ Arguments:
 
 Return values:
 - givenClassName: the input class name string
-- references: array of method references
+- references: array of method references, such as Foo>>#bar or Foo class>>#bar
 - mayHaveMore: boolean indicating if there are more matches than returned
 
 Example JSON arguments:
 {
-  "className": "Collection"
+  "className": "GtLMethodReference"
 }
 
 Example JSON response:
 {
-  "givenClassName": "Collection",
-  "references": [
-    {
-      "methodClassName": "Collection",
-      "methodName": "withAll:",
-      "classSide": true
-    }
-  ],
+  "givenClassName": "GtLMethodReference",
+  "references": ["GtLMethodsSearchResult class>>#fromReferences:"],
   "mayHaveMore": false
 }'
 ]

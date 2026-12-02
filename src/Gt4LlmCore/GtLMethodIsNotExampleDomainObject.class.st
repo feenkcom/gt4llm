@@ -2,10 +2,32 @@ Class {
 	#name : #GtLMethodIsNotExampleDomainObject,
 	#superclass : #GtLErroneousConditionDomainObject,
 	#instVars : [
-		'method'
+		'method',
+		'exampleReference'
 	],
 	#category : #'Gt4LlmCore-Domain Objects'
 }
+
+{ #category : #accessing }
+GtLMethodIsNotExampleDomainObject >> definingMethodReference [
+	"The method that holds the source of the method that the example reference found, when its class does not define it itself"
+
+	^ exampleReference definingMethodReferenceOf: method
+]
+
+{ #category : #magritte }
+GtLMethodIsNotExampleDomainObject >> definingMethodReferenceDescription [
+	"Only for a method that the class of the example does not define itself, so that the key is absent otherwise"
+
+	<magritteDescription>
+	self definingMethodReference ifNil: [ ^ nil ].
+	^ GtLStringEncodedValueDescription new
+		label: 'Defining method reference';
+		accessor: #definingMethodReference;
+		valueClass: GtLMethodReference;
+		comment: 'The superclass or trait method that holds the source of the method found.';
+		beOptional
+]
 
 { #category : #'api - accessing' }
 GtLMethodIsNotExampleDomainObject >> errorMessage [
@@ -22,6 +44,26 @@ GtLMethodIsNotExampleDomainObject >> errorMessageDescription [
 			beRequired
 ]
 
+{ #category : #accessing }
+GtLMethodIsNotExampleDomainObject >> exampleReference [
+	^ exampleReference
+]
+
+{ #category : #accessing }
+GtLMethodIsNotExampleDomainObject >> exampleReference: anExampleReference [
+	exampleReference := anExampleReference
+]
+
+{ #category : #magritte }
+GtLMethodIsNotExampleDomainObject >> exampleReferenceDescription [
+	<magritteDescription>
+	^ GtLStringEncodedValueDescription new
+		label: 'Example reference';
+		accessor: #exampleReference;
+		valueClass: GtLExampleReference;
+		beRequired
+]
+
 { #category : #'llm views' }
 GtLMethodIsNotExampleDomainObject >> llmRawDataViewFor: aDataView [
 	<gtLlmDataView>
@@ -31,9 +73,7 @@ GtLMethodIsNotExampleDomainObject >> llmRawDataViewFor: aDataView [
 
 { #category : #'api - accessing' }
 GtLMethodIsNotExampleDomainObject >> messageText [
-	"Return an error message"
-
-	^ 'Method is not an example: {1}' format: {self methodName}
+	^ '{1} is not an example' format: {exampleReference signatureString}
 ]
 
 { #category : #accessing }
@@ -44,19 +84,4 @@ GtLMethodIsNotExampleDomainObject >> method [
 { #category : #accessing }
 GtLMethodIsNotExampleDomainObject >> method: anObject [
 	method := anObject
-]
-
-{ #category : #accessing }
-GtLMethodIsNotExampleDomainObject >> methodName [
-	^ self method name
-]
-
-{ #category : #accessing }
-GtLMethodIsNotExampleDomainObject >> methodNameDescription [
-	<magritteDescription>
-
-	^ MAStringDescription new
-			label: 'Method name';
-			accessor: #methodName;
-			beRequired
 ]

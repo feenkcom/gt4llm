@@ -3,6 +3,8 @@ I am the plan of a refactoring: what the previewRefactoring and previewRewrite t
 
 I can be large, so the tools do not answer me: they answer a {{gtClass:GtLRefactoringPreviewReport}} of me ({{gtMethod:GtLRefactoringPreview>>#reportFor:}}), built for the display options of the call. When my refactoring names groups ({{gtMethod:GtLRefactoringPreview>>#changeGroupNames}}), as a class rename or a rewrite does, the reports list my changes in these groups, each limited and present also when empty; otherwise they list them one by one. My own views show all my changes; {{gtMethod:GtLRefactoringPreview>>#gtReportFor:}} shows a report with the default display options.
 
+My RB changes hold the whole new source of each method, class and snippet they target, computed when I was previewed. So I keep a snapshot of these targets taken then ({{gtMethod:GtLRefactoringPreview>>#snapshotAtPreview}}): {{gtMethod:GtLRefactoringPreview>>#applyIfOutdated:}} compares it with the targets as they are right before applying, and applies nothing when they changed, as applying would overwrite these changes. Code added after the preview that my refactoring would also change is not one of my targets, so it is not checked.
+
 {{gtMethod:GtLRefactoringPreview>>#apply}} applies the changes and answers a {{gtClass:GtLRefactoringResult}} describing what changed; I keep it as my `result`, and my views show its changes once I am applied (the RB changes no longer show a diff after being applied).
 "
 Class {
@@ -16,7 +18,8 @@ Class {
 		'result',
 		'refactoringName',
 		'refactoringDescription',
-		'changeGroupNames'
+		'changeGroupNames',
+		'snapshotAtPreview'
 	],
 	#category : #Gt4LlmCore
 }
@@ -56,15 +59,38 @@ GtLRefactoringPreview >> applicationStatus [
 
 { #category : #applying }
 GtLRefactoringPreview >> apply [
-	"Apply the previewed changes and answer a GtLRefactoringResult.
-	The methods, classes and Lepiter snippets affected by the changes are snapshotted before and after applying them, so that the result describes what changed with GtLCodeChangeResult and GtLLepiterSnippetChangeResult objects. Each of my changes (GtLRefactoringChange) is then linked to the change result it led to, since the RB changes can no longer compute their diffs once the image contains them; a Le change is linked to the result of its own snippet, by identity.
+	"Apply the previewed changes and answer a GtLRefactoringResult. Signal an error, without applying anything, when I am outdated (see #applyIfOutdated:)"
+
+	^ self
+		applyIfOutdated: [ :anOutdatedPreview | self error: anOutdatedPreview messageText ]
+]
+
+{ #category : #applying }
+GtLRefactoringPreview >> applyIfOutdated: aBlock [
+	"Apply the previewed changes and answer a GtLRefactoringResult, or answer the value of aBlock with a GtLPreviewIsOutdatedDomainObject when the methods, classes or snippets that my changes target changed since I was previewed. My changes hold the whole new source of each target, so applying them would overwrite these changes: nothing is applied and I stay not applied.
+	The check uses the snapshot that applying takes anyway, right before performing the changes. Code added since the preview that my refactoring would also change, such as a new sender of a renamed method, is not one of my targets: it is not checked"
+
+	| targets before outdatedChanges |
+	targets := GtLRefactoringChangeTargets forChange: namespace changes.
+	before := targets snapshotBeforeChanges.
+	outdatedChanges := self changesSincePreviewIn: targets now: before.
+	outdatedChanges
+		ifNotEmpty: [ ^ aBlock
+				value: (GtLPreviewIsOutdatedDomainObject
+						previewObjectId: objectId
+						changeResults: outdatedChanges) ].
+	^ self applyTargets: targets before: before
+]
+
+{ #category : #private }
+GtLRefactoringPreview >> applyTargets: aChangeTargets before: aSnapshot [
+	"Apply the previewed changes; aSnapshot is the snapshot of aChangeTargets taken before.
+	The methods, classes and Lepiter snippets affected by the changes are snapshotted after applying them too, so that the result describes what changed with GtLCodeChangeResult and GtLLepiterSnippetChangeResult objects. Each of my changes (GtLRefactoringChange) is then linked to the change result it led to, since the RB changes can no longer compute their diffs once the image contains them; a Le change is linked to the result of its own snippet, by identity.
 	If applying the changes or describing them raises an error, the result is marked as failed and holds the first frozen exception. The code results, the Lepiter results and the links are built in separate steps, so that an error in one step does not lose what the others describe.
 	I count as applied from the moment the changes start to be performed, also if something fails afterwards: applying me again would apply again the changes already made"
 
-	| targets before undo after exception builder results lepiterResults recordError |
+	| undo after exception builder results lepiterResults recordError |
 	recordError := [ :anError | exception ifNil: [ exception := GtLExceptionDomainObject freeze: anError ] ].
-	targets := GtLRefactoringChangeTargets forChange: namespace changes.
-	before := targets snapshotBeforeChanges.
 	applied := true.
 	[ undo := GtRefactoryChangeManager instance
 			performChangeReturningUndo: namespace changes ]
@@ -72,10 +98,10 @@ GtLRefactoringPreview >> apply [
 		do: [ :anError | 
 			recordError value: anError.
 			anError return: nil ].
-	[ after := targets snapshotAfterChanges.
+	[ after := aChangeTargets snapshotAfterChanges.
 	builder := GtLRefactoringCodeChangesBuilder
-			targets: targets
-			before: before
+			targets: aChangeTargets
+			before: aSnapshot
 			after: after.
 	results := builder build ]
 		on: Error
@@ -134,6 +160,20 @@ GtLRefactoringPreview >> changes [
 { #category : #accessing }
 GtLRefactoringPreview >> changesCount [
 	^changes size
+]
+
+{ #category : #applying }
+GtLRefactoringPreview >> changesSincePreviewIn: aChangeTargets now: aSnapshot [
+	"Return the code and Lepiter change results between my snapshot at preview time and aSnapshot of the same targets, empty when nothing changed.
+	A preview made before I kept a snapshot has none: it is not checked"
+
+	| builder |
+	snapshotAtPreview ifNil: [ ^ #() ].
+	builder := GtLRefactoringCodeChangesBuilder
+			targets: aChangeTargets
+			before: snapshotAtPreview
+			after: aSnapshot.
+	^ builder build , builder buildLepiterChangeResults
 ]
 
 { #category : #accessing }
@@ -238,7 +278,8 @@ GtLRefactoringPreview >> gtReportFor: aView [
 { #category : #initialization }
 GtLRefactoringPreview >> initializeNamespace: aNamespace [
 	"Describe each basic change, and the changes nested in a class rename.
-	A class whose definition changes because it names a renamed class is left out when it is renamed itself: its own rename describes it"
+	A class whose definition changes because it names a renamed class is left out when it is renamed itself: its own rename describes it.
+	Snapshot the targets of the changes, so that applying me can tell whether they changed since"
 
 	| allChanges renamedNames |
 	namespace := aNamespace.
@@ -252,7 +293,9 @@ GtLRefactoringPreview >> initializeNamespace: aNamespace [
 			reject: [ :each | 
 				(each change isKindOf: GtLRefactoringDefinitionChange)
 					and: [ renamedNames includes: each change gtLlmChangeTarget asString ] ])
-			asArray
+			asArray.
+	snapshotAtPreview := (GtLRefactoringChangeTargets forChange: aNamespace changes)
+			snapshotBeforeChanges
 ]
 
 { #category : #initialization }
@@ -333,4 +376,11 @@ GtLRefactoringPreview >> result [
 	"Return the GtLRefactoringResult of applying me, or nil while I am not applied"
 
 	^ result
+]
+
+{ #category : #accessing }
+GtLRefactoringPreview >> snapshotAtPreview [
+	"Return the snapshot of the methods, classes and snippets that my changes target, taken when I was previewed"
+
+	^ snapshotAtPreview
 ]

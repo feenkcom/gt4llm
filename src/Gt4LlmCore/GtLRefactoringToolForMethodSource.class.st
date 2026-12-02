@@ -1,5 +1,5 @@
 "
-Magritte-based tool for retrieving method source code in a GtRBNamespace model. Takes a GtLMethodReference as parameter.
+Magritte-based tool for retrieving method source code in a GtRBNamespace model. Takes a method reference ({{gtClass:GtLMethodReference}}) as parameter.
 "
 Class {
 	#name : #GtLRefactoringToolForMethodSource,
@@ -9,16 +9,26 @@ Class {
 
 { #category : #'llm-generated' }
 GtLRefactoringToolForMethodSource >> description [
-	^ 'Gets a method by name and returns its source code. The third argument (classSide) should be true if the method is on the class side. It should be false if the method if on the instance side.'
+	^ 'Gets the source code of a method of the refactoring model.
+
+Arguments:
+- methodReference: the method reference of the method whose source code to get. '
+		, GtLMethodReference encodedStringFormDescription
+		, '
+
+Example JSON arguments:
+{
+  "methodReference": "Collection class>>#withAll:"
+}'
 ]
 
 { #category : #magritte }
 GtLRefactoringToolForMethodSource >> methodReferenceDescription [
 	<magritteDescription>
-	^ MAToOneRelationDescription new
-			accessor: #methodReference;
-			classes: {GtLMethodReference};
-			beRequired
+	^ GtLStringEncodedValueDescription new
+		accessor: #methodReference;
+		valueClass: GtLMethodReference;
+		beRequired
 ]
 
 { #category : #'llm-generated' }
@@ -28,39 +38,21 @@ GtLRefactoringToolForMethodSource >> name [
 
 { #category : #executing }
 GtLRefactoringToolForMethodSource >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	| arguments methodReference targetClassName methodName classSideFlag targetClass searchClass method |
+	| aReference targetClass searchClass method |
 	self model
 		ifNil: [ ^ GtLMissingInformationDomainObject new
 				missingModelName: 'model' ].
-	arguments := aToolCall arguments ifNil: [ Dictionary new ].
-	methodReference := arguments at: 'methodReference'.
+	aReference := aToolCall arguments at: 'methodReference'.
 	
-	targetClassName := methodReference methodClassName.
-	targetClassName ifNil: [ ^ GtLMissingArgumentDomainObject new
-			arguments: arguments;
-			missingArgument: 'methodClassName' ].
-	
-	methodName := methodReference methodName.
-	methodName ifNil: [ ^ GtLMissingArgumentDomainObject new
-			arguments: arguments;
-			missingArgument: 'methodName' ].
-	
-	targetClass := self model classNamed: targetClassName.
-	targetClass ifNil: [ ^ GtLMissingDomainObject new objectName: targetClassName ].
-	
-	classSideFlag := methodReference isClassSide.
-	searchClass := classSideFlag
+	targetClass := self model classNamed: aReference methodClassName.
+	targetClass ifNil: [ ^ GtLMissingDomainObject new objectName: aReference methodClassName ].
+	searchClass := aReference isClassSide
 			ifTrue: [ targetClass classSide ]
 			ifFalse: [ targetClass ].
-	method := searchClass methodFor: methodName asSymbol.
+	method := searchClass methodFor: aReference methodName asSymbol.
 	method
 		ifNil: [ ^ GtLMissingDomainObject new
-				objectName: (String
-						streamContents: [ :aStream | 
-							aStream
-								nextPutAll: searchClass name asString;
-								nextPutAll: '>>#';
-								nextPutAll: methodName asString ]) ].
+				objectName: aReference signatureString ].
 	^ GtLRefactoringMethodSourceCodeDomainObject new
 		model: self model;
 		method: method

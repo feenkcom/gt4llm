@@ -5,9 +5,8 @@ The refactoring engine checks neither the number of arguments nor the trait comp
 "
 Class {
 	#name : #GtLRenameMethodSpecification,
-	#superclass : #GtLMethodTransformationSpecification,
+	#superclass : #GtLExistingMethodTransformationSpecification,
 	#instVars : [
-		'methodNameToRename',
 		'newMethodName'
 	],
 	#category : #'Gt4LlmCore-Formats'
@@ -37,7 +36,7 @@ GtLRenameMethodSpecification >> asRefactoringIn: aNamespace [
 	"GtRBRenameMethodRefactoring also renames the selector in Lepiter snippets. The arguments keep their order"
 
 	| oldSelector |
-	oldSelector := methodNameToRename asSymbol.
+	oldSelector := methodReference methodName asSymbol.
 	^ GtRBRenameMethodRefactoring
 		model: aNamespace
 		renameMethod: oldSelector
@@ -84,7 +83,7 @@ GtLRenameMethodSpecification >> clashProblems [
 							clashes size = 1
 								ifTrue: [ 'an implementor' ]
 								ifFalse: [ clashes size printString , ' implementors' ].
-							methodNameToRename.
+							methodReference methodName.
 							', ' join: listed})}
 ]
 
@@ -105,7 +104,7 @@ GtLRenameMethodSpecification >> definerOf: aSelector inHierarchyOf: anImplemento
 { #category : #magritte }
 GtLRenameMethodSpecification >> descriptionContainer [
 	^ super descriptionContainer
-		comment: 'Renames the method methodNameToRename of methodClassName, or of its class side when classSide is true, to newMethodName, which must take the same number of arguments. The rename is global: it renames every implementor of the selector in all classes, not only in methodClassName and its hierarchy, and rewrites all its senders, including symbols such as #foo, and all the Lepiter snippets that mention it. Strings and comments are not changed. Put the other transformations on the method before the RenameMethod, with its current name. A preview with a RenameMethod lists its changes in groups: methodChanges and lepiterChanges.';
+		comment: 'Renames the method methodToRename to newMethodName, which must take the same number of arguments. The rename is global: it renames every implementor of the selector in all classes, not only in the class of methodToRename and its hierarchy, and rewrites all its senders, including symbols such as #foo, and all the Lepiter snippets that mention it. Strings and comments are not changed. Put the other transformations on the method before the RenameMethod, with its current name. A preview with a RenameMethod lists its changes in groups: methodChanges and lepiterChanges.';
 		yourself
 ]
 
@@ -113,32 +112,32 @@ GtLRenameMethodSpecification >> descriptionContainer [
 GtLRenameMethodSpecification >> gtDisplayOn: aStream [
 	aStream
 		nextPutAll: 'Rename method ';
-		nextPutAll: (methodClassName ifNil: [ '<class>' ] ifNotNil: [ self behaviorName ]);
+		nextPutAll: self displayedBehaviorName;
 		nextPutAll: '>>#';
-		nextPutAll: (methodNameToRename ifNil: [ '<selector>' ]) asString;
+		nextPutAll: self displayedMethodName;
 		nextPutAll: ' to ';
 		nextPutAll: (newMethodName ifNil: [ '<new selector>' ]) asString
 ]
 
 { #category : #validation }
 GtLRenameMethodSpecification >> gtParameterProblems [
-	(self parameterProblemsWithMethodNamed: methodNameToRename)
+	super gtParameterProblems
 		ifNotEmpty: [ :someProblems | ^ someProblems ].
 	newMethodName isEmptyOrNil
 		ifTrue: [ ^ {self parameterProblem: 'Missing new method name'} ].
-	newMethodName asString = methodNameToRename asString
+	newMethodName asString = methodReference methodName
 		ifTrue: [ ^ {self
 					parameterProblem: 'The new method name is the current name of the method: ' , newMethodName} ].
-	{methodNameToRename.
+	{methodReference methodName.
 		newMethodName}
 		do: [ :aName | 
 			(OCScanner isSelector: aName asString)
 				ifFalse: [ ^ {self parameterProblem: aName , ' is not a valid method name'} ] ].
-	newMethodName asString numArgs = methodNameToRename asString numArgs
+	newMethodName asString numArgs = methodReference methodName numArgs
 		ifFalse: [ ^ {self
 					parameterProblem: ('{1} takes {2} and {3} takes {4}: a rename keeps the arguments, so the new method name must take as many'
-							format: {methodNameToRename.
-									self argumentsDescriptionOf: methodNameToRename.
+							format: {methodReference methodName.
+									self argumentsDescriptionOf: methodReference methodName.
 									newMethodName.
 									self argumentsDescriptionOf: newMethodName})} ].
 	^ #()
@@ -148,7 +147,7 @@ GtLRenameMethodSpecification >> gtParameterProblems [
 GtLRenameMethodSpecification >> gtPreconditionProblems [
 	"The method must be defined in the class itself. Then check what the refactoring would refuse with a message that does not name the class, or would accept and break: see my class comment"
 
-	(self preconditionProblemsWithMethodNamed: methodNameToRename)
+	super gtPreconditionProblems
 		ifNotEmpty: [ :someProblems | ^ someProblems ].
 	^ self clashProblems , self traitCompositionProblems
 ]
@@ -158,32 +157,33 @@ GtLRenameMethodSpecification >> implementorsToRename [
 	"Return the behaviors that define the method to rename themselves, the given one first: the refactoring renames them all. Copies of trait methods are left out: they follow their trait"
 
 	| aBehavior others |
-	aBehavior := (self methodReferenceTo: methodNameToRename)
+	aBehavior := methodReference
 			compiledMethodIfPresent: [ :aMethod | aMethod methodClass ]
 			ifMissing: [ :anError | ^ #() ].
 	others := ((SystemNavigation default
-			allImplementorsOf: methodNameToRename asSymbol)
+			allImplementorsOf: methodReference methodName asSymbol)
 			reject: [ :each | each isFromTrait ]) collect: [ :each | each methodClass ].
 	^ {aBehavior} , (others reject: [ :each | each == aBehavior ])
 ]
 
 { #category : #accessing }
-GtLRenameMethodSpecification >> methodNameToRename [
-	^ methodNameToRename
+GtLRenameMethodSpecification >> methodToRename [
+	^ methodReference
 ]
 
 { #category : #accessing }
-GtLRenameMethodSpecification >> methodNameToRename: aString [
-	methodNameToRename := aString
+GtLRenameMethodSpecification >> methodToRename: aMethodReference [
+	methodReference := aMethodReference
 ]
 
 { #category : #magritte }
-GtLRenameMethodSpecification >> methodNameToRenameDescription [
+GtLRenameMethodSpecification >> methodToRenameDescription [
 	<magritteDescription>
-	^ MAStringDescription new
-		label: 'Method name to rename';
-		accessor: #methodNameToRename;
-		comment: 'The current selector of the method, such as foo or at:put:.';
+	^ GtLStringEncodedValueDescription new
+		label: 'Method to rename';
+		accessor: #methodToRename;
+		valueClass: GtLMethodReference;
+		comment: 'The method reference of the method to rename, defined by its class or trait itself.';
 		beRequired
 ]
 
@@ -234,7 +234,7 @@ GtLRenameMethodSpecification >> traitCompositionProblems [
 	"The refactoring does not change trait compositions: after the rename, an alias or an exclusion of the selector would still name the old selector"
 
 	| aSelector users |
-	aSelector := methodNameToRename asSymbol.
+	aSelector := methodReference methodName asSymbol.
 	users := (Smalltalk globals allClassesAndTraits
 			flatCollect: [ :each | 
 				{each instanceSide.
@@ -246,5 +246,5 @@ GtLRenameMethodSpecification >> traitCompositionProblems [
 	^ {self
 			preconditionProblem: ('The trait compositions of {1} alias or exclude {2}, and the rename does not change trait compositions. Change these compositions first'
 					format: {', ' join: (users collect: [ :each | each name ]).
-							methodNameToRename})}
+							methodReference methodName})}
 ]

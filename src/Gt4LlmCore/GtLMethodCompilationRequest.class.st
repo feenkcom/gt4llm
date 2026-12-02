@@ -100,7 +100,7 @@ GtLMethodCompilationRequest >> protocolDescription [
 	^ MAStringDescription new
 		label: 'Protocol';
 		accessor: #protocol;
-		comment: 'Required for a new method, including one that overrides an inherited or trait-provided method; without it the new method is not compiled. Omit it when modifying an existing method: the method keeps its current protocol. Changing the protocol of an extension method (a protocol starting with *) moves the method to a different package.';
+		comment: 'Required for a new method, including one that overrides an inherited method or a method provided by a trait; without it the new method is not compiled. Omit it when modifying an existing method: the method keeps its current protocol. Changing the protocol of an extension method (a protocol starting with *) moves the method to a different package.';
 		yourself
 ]
 
@@ -120,6 +120,6 @@ GtLMethodCompilationRequest >> sourceCodeDescription [
 	^ MAStringDescription new
 		label: 'Source code';
 		accessor: #sourceCode;
-		comment: 'The whole method: its selector, arguments and body, without the class name.';
+		comment: 'The whole method: its selector, arguments and body, without the class name. It is formatted before compiling.';
 		beRequired
 ]

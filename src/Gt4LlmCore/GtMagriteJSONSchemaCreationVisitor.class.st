@@ -193,6 +193,36 @@ GtMagriteJSONSchemaCreationVisitor >> visitStringDescription: aStringDescription
 ]
 
 { #category : #'visiting-description' }
+GtMagriteJSONSchemaCreationVisitor >> visitStringEncodedValueDescription: aDescription [
+	| schema |
+	schema := NeoJSONObject new
+			at: 'type' put: 'string';
+			yourself.
+	schema
+		at: 'description'
+		put: (aDescription hasComment
+				ifTrue: [ aDescription comment , ' ' , aDescription encodedStringFormDescription ]
+				ifFalse: [ aDescription encodedStringFormDescription ]).
+	^ currentSchema := schema
+]
+
+{ #category : #'visiting-description' }
+GtMagriteJSONSchemaCreationVisitor >> visitStringEncodedValuesDescription: aDescription [
+	| schema |
+	schema := NeoJSONObject new
+			at: 'type' put: 'array';
+			at: 'items'
+				put: (NeoJSONObject new
+						at: 'type' put: 'string';
+						at: 'description' put: aDescription encodedStringFormDescription;
+						yourself);
+			yourself.
+	aDescription hasComment
+		ifTrue: [ schema at: 'description' put: aDescription comment ].
+	^ currentSchema := schema
+]
+
+{ #category : #'visiting-description' }
 GtMagriteJSONSchemaCreationVisitor >> visitToManyRelationDescription: aDescription [
 	| schema itemSchema  |
 	

@@ -118,7 +118,7 @@ GtLCodeChangesToolCallsSummarizer >> classChangeHistories [
 		do: [ :each | 
 			| changeResult methodReference methodHistory className classHistory |
 			changeResult := each changeResult.
-			methodReference := changeResult targetMethodReference.
+			methodReference := changeResult methodReference.
 			className := methodReference methodClassName.	"Get or create class history"
 			classHistory := historiesByClassName
 					at: className
@@ -272,14 +272,14 @@ GtLCodeChangesToolCallsSummarizer >> isCodeChangeToolCall: aToolCall [
 GtLCodeChangesToolCallsSummarizer >> methodChangeHistories [
 	| historiesByReference group |
 	historiesByReference := Dictionary new.
-	(self methodChangeResults) do: [ :each |
-		| changeResult methodReference history |
+	self methodChangeResults do: [ :each |
+		| changeResult aMethodReference history |
 		changeResult := each changeResult.
-		methodReference := changeResult targetMethodReference.
+		aMethodReference := changeResult methodReference.
 		history := historiesByReference
-			at: methodReference
+			at: aMethodReference
 			ifAbsentPut: [ GtLMethodChangeHistory new
-				methodReference: methodReference;
+				methodReference: aMethodReference;
 				yourself ].
 		history addChange: each ].
 	group := GtLMethodChangeHistoriesGroup new.

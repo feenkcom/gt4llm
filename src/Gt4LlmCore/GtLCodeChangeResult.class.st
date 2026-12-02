@@ -63,7 +63,7 @@ GtLCodeChangeResult >> llmChangeKind [
 
 { #category : #refactoring }
 GtLCodeChangeResult >> llmChangeTarget [
-	"Return the method signature or class name that changed"
+	"Return the method reference or class name that changed"
 
 	^ self targetClassName asString
 ]

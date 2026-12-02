@@ -79,6 +79,40 @@ GtLLepiterSnippetChangeResultExamples >> locatorRefusesASnippetIdHeldTwiceInAPag
 ]
 
 { #category : #examples }
+GtLLepiterSnippetChangeResultExamples >> locatorRefusesAnInvalidSnippetUid [
+	"A snippet uid that is not base 64, or that LeUID would read as another id (% characters, extra characters, a dashed UUID), is refused with a message that says which form is expected"
+
+	<gtExample>
+	| aPage aLocator theMessages |
+	aPage := self pageWithSnippets.
+	aLocator := GtLLepiterSnippetLocator database: aPage database.
+	theMessages := {'not base64'.
+			'%%%'.
+			aPage children first uidString , 'xx'.
+			UUID new asString}
+			collect: [ :aUidString | 
+				aLocator
+					snippetWithUid: aUidString
+					pageUid: aPage uidString
+					databaseId: nil
+					ifFound: [ :each | nil ]
+					ifNone: [ :aProblem | aProblem errorMessage ] ].
+	self
+		assert: theMessages first
+		equals: 'Invalid snippet uid not base64: a snippet id is base 64, as getLepiterPageContents with format structure and createLepiterSnippets give it'.
+	self
+		assert: (theMessages allSatisfy: [ :each | each beginsWith: 'Invalid snippet uid ' ]).
+	self
+		assert: (aLocator
+				snippetWithUid: aPage children first uidString
+				pageUid: aPage uidString
+				databaseId: nil
+				ifFound: [ :each | each ]
+				ifNone: [ :aProblem | nil ]) == aPage children first.
+	^ theMessages
+]
+
+{ #category : #examples }
 GtLLepiterSnippetChangeResultExamples >> locatorRefusesUnknownAndInvalidIds [
 	"An unknown databaseId, an invalid page uid and a page that is not in the given database are refused with an errorMessage that says why"
 
@@ -160,6 +194,26 @@ GtLLepiterSnippetChangeResultExamples >> modificationResult [
 	self assert: aResult llmChangeEntry position equals: 2.
 	self assert: aResult llmChangeEntry newSource equals: '3 + 5'.
 	^ aResult
+]
+
+{ #category : #examples }
+GtLLepiterSnippetChangeResultExamples >> pageUidLargerThanAUuidIsInvalid [
+	"A base 36 page id whose number does not fit in the 128 bits of a UUID, such as a page id with characters added, is refused instead of being cut to another uuid"
+
+	<gtExample>
+	| aPageUid theResults |
+	aPageUid := 'dct93k0s2yd16zr2tpjpw2jl2'.
+	theResults := {aPageUid.
+			aPageUid , 'xx'.
+			String new: 30 withAll: $z}
+			collect: [ :aString | 
+				GtLLepiterSnippetLocator
+					pageUuidFrom: aString
+					ifInvalid: [ :aProblem | aProblem errorMessage ] ].
+	self assert: theResults first asString36 equals: aPageUid.
+	self assert: (theResults second beginsWith: 'Invalid page uid ').
+	self assert: (theResults third beginsWith: 'Invalid page uid ').
+	^ theResults
 ]
 
 { #category : #examples }
@@ -375,6 +429,27 @@ GtLLepiterSnippetChangeResultExamples >> snapshotOfNestedCodeSnippet [
 	aSnippet updateString: '5 + 6'.
 	self assert: aSnapshot contentString equals: '3 + 4'.
 	^ aSnapshot
+]
+
+{ #category : #examples }
+GtLLepiterSnippetChangeResultExamples >> snippetsChangeResultIsAnErrorOnlyWhenEverySnippetFailed [
+	"A snippets change in which every snippet failed is an error; one with a changed snippet, or an empty one, is not. #isErrorDomainObject keeps answering false for existing senders"
+
+	<gtExample>
+	| result mixed |
+	result := GtLLepiterSnippetsChangeResult new
+			snippetResults: {GtLMissingDomainObject new objectName: 'snippet abc'};
+			yourself.
+	self assert: result isGtLlmErrorDomainObject.
+	self assert: result isErrorDomainObject not.
+	self assert: result successfulSnippetResults isEmpty.
+	mixed := GtLLepiterSnippetsChangeResult new
+			snippetResults: {self modificationResult.
+					GtLMissingDomainObject new objectName: 'snippet abc'};
+			yourself.
+	self assert: mixed isGtLlmErrorDomainObject not.
+	self assert: GtLLepiterSnippetsChangeResult new isGtLlmErrorDomainObject not.
+	^ result
 ]
 
 { #category : #examples }

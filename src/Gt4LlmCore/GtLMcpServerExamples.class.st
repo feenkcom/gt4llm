@@ -7,6 +7,36 @@ Class {
 	#category : #'Gt4LlmCore-Mcp'
 }
 
+{ #category : #utils }
+GtLMcpServerExamples >> assertErrorResultOf: aServer forResponse: aResponse errorsCountBefore: aNumber exceptionClass: anExceptionClass toolName: aToolName [
+	"The checks of a tools/call of the tool named aToolName that signalled anExceptionClass, answered by aServer with aResponse; the server had aNumber error records before the call. Answer the error record"
+
+	| result json record toolMessage |
+	result := self toolCallResultFrom: aResponse.
+	self assert: (result at: 'isError').
+	json := STONJSON fromString: ((result at: 'content') first at: 'text').
+	self
+		assert: (json at: 'errorReason')
+		equals: 'Error while performing the tool ' , aToolName.
+	self
+		assert: ((json at: 'errorDetails') at: 'errorClass')
+		equals: anExceptionClass name asString.
+	toolMessage := aServer historySnapshot last.
+	self assert: toolMessage output isGtLlmErrorResult.
+	self assert: toolMessage toolCall result == toolMessage output.
+	self assert: aServer errorsSnapshot size equals: aNumber + 1.
+	record := aServer errorsSnapshot last.
+	self assert: record class equals: GtLMcpServerToolCallErrorRecord.
+	self assert: record exception class equals: anExceptionClass.
+	self assert: record errorReason equals: record exception description.
+	self assert: record toolMessage == toolMessage.
+	self assert: record toolName equals: aToolName.
+	self assert: record rpcMethodDescription equals: 'tools/call ' , aToolName.
+	self assert: record request isNil.
+	self assert: record response isNil.
+	^ record
+]
+
 { #category : #examples }
 GtLMcpServerExamples >> claudeCodeToolCallIdIfPresent [
 	<gtExample>
@@ -74,12 +104,52 @@ GtLMcpServerExamples >> deleteServerRequest [
 ]
 
 { #category : #examples }
+GtLMcpServerExamples >> futureExecutionConfigurationInDebugMode [
+	"In debug mode each request gets a copy of the server's future execution configuration that passes errors on, so that a debugger opens where they were signalled; the server's configuration itself is not changed. Otherwise requests use the configuration that is set"
+
+	<gtExample>
+	| server configuration debugConfiguration |
+	server := self simpleServer.
+	self assert: server isAsynchronous.
+	configuration := AsyncFutureExecutionConfiguration new
+			customGroup: 'MCP server examples';
+			maxAmountOfWorkers: 2;
+			yourself.
+	server futureExecutionConfiguration: configuration.
+	self assert: server futureExecutionConfiguration == configuration.
+	self assert: server requestFutureExecutionConfiguration == configuration.
+	server setDebug.
+	debugConfiguration := server requestFutureExecutionConfiguration.
+	self assert: debugConfiguration ~~ configuration.
+	self
+		assert: debugConfiguration errorHandler class
+		equals: AsyncPassExceptionHandler.
+	self assert: debugConfiguration group equals: configuration group.
+	self assert: configuration errorHandler class equals: AsyncNoneErrorHandler.
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerExamples >> getServerRequest [
 	"A bare GET on the MCP endpoint, as sent e.g. by 'claude mcp list' to check
 	reachability. Per MCP's Streamable HTTP transport, GET is a request to open an SSE
 	stream for server-initiated messages, not a JSON-RPC message."
 	<gtExample>
 	^ ZnRequest get: '/'
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> haltingServerTool [
+	"A tool whose code still has a halt"
+
+	<gtExample>
+	^ GtLFunctionTool new
+		name: 'Halting';
+		parameters: {};
+		description: 'A tool that halts';
+		block: [ :functionCall | 
+			Halt now.
+			42 ]
 ]
 
 { #category : #examples }
@@ -287,11 +357,12 @@ GtLMcpServerExamples >> handleRequestRejectsDeleteWithMethodNotAllowed [
 { #category : #examples }
 GtLMcpServerExamples >> handleRequestRejectsGetWithMethodNotAllowed [
 	"Per MCP's Streamable HTTP transport, a GET on the endpoint asks to open an SSE
-	stream for server-initiated messages - it carries no JSON-RPC message at all. This
-	server does not offer that stream, so per spec it must answer 405 Method Not
-	Allowed rather than manufacture a JSON-RPC error for a message that was never
-	sent. No error record is added: this is a plain HTTP-level rejection, not a
-	malformed JSON-RPC request."
+	stream for server-initiated messages - it carries no JSON-RPC message at all. Without
+	GtLMcpServerToolsListChangedPlugin this server offers no such stream, so per spec it
+	must answer 405 Method Not Allowed rather than manufacture a JSON-RPC error for a
+	message that was never sent. No error record is added: this is a plain HTTP-level
+	rejection, not a malformed JSON-RPC request."
+
 	<gtExample>
 	| server request response errorsCountBefore |
 	server := self simpleServer.
@@ -342,9 +413,33 @@ GtLMcpServerExamples >> nilContentsServerRequest [
 	^ ZnRequest post: '/'
 ]
 
+{ #category : #examples }
+GtLMcpServerExamples >> noArgumentsServerTool [
+	"A tool without parameters"
+
+	<gtExample>
+	^ GtLFunctionTool new
+		name: 'NoArguments';
+		parameters: {};
+		description: 'A tool without parameters';
+		block: [ :functionCall | 42 ]
+]
+
 { #category : #support }
 GtLMcpServerExamples >> recordAnnouncement: anAnnouncement [
 	recordedAnnouncement := anAnnouncement
+]
+
+{ #category : #utils }
+GtLMcpServerExamples >> responseOfCalling: aTool on: aServer [
+	"Add aTool to aServer and answer the response of a tools/call of aTool without arguments"
+
+	aServer addTool: aTool.
+	^ aServer
+		handleRequest: (self
+				toolCallRequestWithId: 1
+				name: aTool name
+				arguments: Dictionary new)
 ]
 
 { #category : #examples }
@@ -416,6 +511,44 @@ GtLMcpServerExamples >> serverAnnouncesHistoryItemAdded [
 ]
 
 { #category : #examples }
+GtLMcpServerExamples >> serverClearAllRemovesHistoryAndErrors [
+	"clearAll removes the history and the error records, and announces the removed items; the removal of the errors is an errors announcement, on which the Errors view updates"
+
+	<gtExample>
+	| server errorRecords historyItems announcements errorsAnnouncements |
+	server := self serverWithToolSignallingError.
+	errorRecords := server errorsSnapshot.
+	historyItems := server historySnapshot.
+	self assert: errorRecords notEmpty.
+	self assert: historyItems notEmpty.
+	announcements := OrderedCollection new.
+	errorsAnnouncements := OrderedCollection new.
+	server
+		when: GtLMcpServerAnnouncement
+		send: #add:
+		to: announcements.
+	server
+		when: GtLMcpServerErrorsAnnouncement
+		send: #add:
+		to: errorsAnnouncements.
+	server clearAll.
+	server
+		unsubscribe: announcements;
+		unsubscribe: errorsAnnouncements.
+	self assert: server errorsSnapshot isEmpty.
+	self assert: server historySnapshot isEmpty.
+	self assert: errorsAnnouncements size equals: 1.
+	self assert: errorsAnnouncements first removedErrorRecords equals: errorRecords.
+	self
+		assert: (announcements
+				detect: [ :each | each class = GtLMcpServerHistoryItemsRemovedAnnouncement ])
+				removedItems
+		equals: historyItems.
+	self assert: (announcements allSatisfy: [ :each | each mcpServer == server ]).
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerExamples >> serverRequestWithEntity: anObject [
 	^ (ZnRequest post: '/')
 		entity: (ZnEntity json: (STONJSON toString: anObject))
@@ -478,6 +611,70 @@ GtLMcpServerExamples >> serverStoresCodexToolCallId [
 	self assert: (json at: 'id') equals: 42.
 	self assert: ((json at: 'result') at: 'isError') equals: false.
 	self assert: server historySnapshot last toolCall id equals: 'call_example'.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithBatchToolAnsweringPartialAndTotalFailures [
+	"A batch tool result is an error only when every item failed: with one method found it is a result, with none an error. Neither is an error of the server"
+
+	<gtExample>
+	| server partial total errorsCount |
+	server := self simpleServer.
+	server addTool: GtLMagritteToolForMethodsSource new.
+	errorsCount := server errorsSnapshot size.
+	partial := self
+			toolCallResultFrom: (server
+					handleRequest: (self
+							toolCallRequestWithId: 1
+							name: GtLMagritteToolForMethodsSource new name
+							arguments: {'methodReferences'
+										-> {'GtLMcpServer>>#handleToolsCall:'.
+													'GtLMcpServer>>#gtLlmNoSuchMethodForMcpServerExamples'}} asDictionary)).
+	self assert: (partial at: 'isError') not.
+	total := self
+			toolCallResultFrom: (server
+					handleRequest: (self
+							toolCallRequestWithId: 2
+							name: GtLMagritteToolForMethodsSource new name
+							arguments: {'methodReferences'
+										-> {'GtLMcpServer>>#gtLlmNoSuchMethodForMcpServerExamples'}} asDictionary)).
+	self assert: (total at: 'isError').
+	self
+		assert: (((total at: 'content') first at: 'text')
+				includesSubstring: 'gtLlmNoSuchMethodForMcpServerExamples').
+	self assert: server errorsSnapshot size equals: errorsCount.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithExamplesRunTool [
+	"An examples run is not a tool error: classes that were not found, failing examples and skipped examples are part of its result"
+
+	<gtExample>
+	| server toolName runOf skipped |
+	server := self simpleServer.
+	server addTool: GtLToolForExampleClassesRun new.
+	toolName := GtLToolForExampleClassesRun new name.
+	runOf := [ :classNames :anId | 
+		self
+			toolCallResultFrom: (server
+					handleRequest: (self
+							toolCallRequestWithId: anId
+							name: toolName
+							arguments: {'classNames' -> classNames} asDictionary)) ].
+	self
+		assert: ((runOf value: #('GtLNoSuchClassForMcpServerExamples') value: 1) at: 'isError')
+				not.
+	self
+		assert: ((runOf
+				value: #('GtLMcpServerErrorRecord' 'GtLNoSuchClassForMcpServerExamples')
+				value: 2) at: 'isError') not.
+	skipped := runOf value: #('GtLExampleRunDummyExamples') value: 3.
+	self assert: (skipped at: 'isError') not.
+	self
+		assert: ((STONJSON fromString: ((skipped at: 'content') first at: 'text')) at: 'skipped')
+				> 0.
 	^ server
 ]
 
@@ -647,6 +844,84 @@ GtLMcpServerExamples >> serverWithTool [
 ]
 
 { #category : #examples }
+GtLMcpServerExamples >> serverWithToolAnsweringArgumentValidationError [
+	"Arguments that do not match the tool's schema are a tool execution error (isError true), not a protocol error. The tool call records its end, so its duration is known"
+
+	<gtExample>
+	| server request response result errorsCount toolMessage |
+	server := self simpleServer.
+	server addTool: GtLMagritteToolForClassLookup new.
+	request := self
+			toolCallRequestWithId: 1
+			name: GtLMagritteToolForClassLookup new name
+			arguments: Dictionary new.
+	errorsCount := server errorsSnapshot size.
+	response := server handleRequest: request.
+	result := self toolCallResultFrom: response.
+	self assert: (result at: 'isError').
+	self
+		assert: (((result at: 'content') first at: 'text') includesSubstring: 'className').
+	toolMessage := server historySnapshot last.
+	self assert: toolMessage output isGtLlmErrorResult.
+	self
+		assert: toolMessage output model class
+		equals: GtLMissingRequiredPropertiesDomainObject.
+	self assert: toolMessage toolCall totalExecutionDuration notNil.
+	self assert: server errorsSnapshot size equals: errorsCount.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolAnsweringErrorDomainObject [
+	"A tool that answers an error domain object for a bad request: the result has isError true, so that the model sees the failure; it is not an error of the server"
+
+	<gtExample>
+	| server request response result toolMessage errorsCount |
+	server := self simpleServer.
+	server addTool: GtLMagritteToolForClassLookup new.
+	request := self
+			toolCallRequestWithId: 1
+			name: GtLMagritteToolForClassLookup new name
+			arguments: {'className' -> 'GtLNoSuchClassForMcpServerExamples'} asDictionary.
+	errorsCount := server errorsSnapshot size.
+	response := server handleRequest: request.
+	result := self toolCallResultFrom: response.
+	self assert: (result at: 'isError').
+	self
+		assert: (((result at: 'content') first at: 'text')
+				includesSubstring: 'GtLNoSuchClassForMcpServerExamples').
+	toolMessage := server historySnapshot last.
+	self assert: toolMessage output isGtLlmErrorResult.
+	self assert: server errorsSnapshot size equals: errorsCount.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolAnsweringErrorThatCannotBeSerialized [
+	"A tool that answered an error domain object that cannot be serialized: the result has isError true and says that the tool failed, so that the model corrects the call instead of taking it as performed"
+
+	<gtExample>
+	| server errorsCount result text toolMessage record |
+	server := self simpleServer.
+	errorsCount := server errorsSnapshot size.
+	result := self
+			toolCallResultFrom: (self responseOfCalling: self unserializableErrorResultTool on: server).
+	self assert: (result at: 'isError').
+	text := (result at: 'content') first at: 'text'.
+	self
+		assert: (text
+				includesSubstring: 'The tool AnswersError failed, and its error could not be serialized').
+	toolMessage := server historySnapshot last.
+	self assert: toolMessage output isGtLlmErrorResult.
+	self assert: toolMessage toolCall result == toolMessage output.
+	self assert: server errorsSnapshot size equals: errorsCount + 1.
+	record := server errorsSnapshot last.
+	self assert: record class equals: GtLMcpServerToolCallErrorRecord.
+	self assert: record toolMessage == toolMessage.
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerExamples >> serverWithToolCallHistoryAnnouncement [
 	<gtExample>
 	| server request response jsonResultContent |
@@ -674,6 +949,240 @@ GtLMcpServerExamples >> serverWithToolCallHistoryAnnouncement [
 	self assert: (jsonResultContent first at: 'type') equals: 'text'.
 	server unsubscribe: self.
 	^ recordedAnnouncement
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolHalting [
+	"A halt left in the code of a tool is answered as a result with isError true, as an error is, instead of opening a debugger"
+
+	<gtExample>
+	| server errorsCount response |
+	server := self simpleServer.
+	self assert: server isAsynchronous.
+	errorsCount := server errorsSnapshot size.
+	response := self responseOfCalling: self haltingServerTool on: server.
+	self
+		assertErrorResultOf: server
+		forResponse: response
+		errorsCountBefore: errorsCount
+		exceptionClass: Halt
+		toolName: 'Halting'.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolHaltingInDebugMode [
+	"In debug mode a halt is not caught by the server: it opens a debugger where it was signalled, and proceeding continues the tool, whose result is answered as usual. The outer handler stands for the debugger"
+
+	<gtExample>
+	| server errorsCount halted response result |
+	server := self simpleServer.
+	server addTool: self haltingServerTool.
+	server beSynchronous.
+	server setDebug.
+	errorsCount := server errorsSnapshot size.
+	halted := false.
+	response := [ server
+			handleRequest: (self
+					toolCallRequestWithId: 1
+					name: 'Halting'
+					arguments: Dictionary new) ]
+			on: Halt
+			do: [ :aHalt | 
+				halted := true.
+				aHalt resume: nil ].
+	self assert: halted.
+	result := self toolCallResultFrom: response.
+	self assert: (result at: 'isError') not.
+	self
+		assert: (((result at: 'content') first at: 'text') includesSubstring: '42').
+	self assert: server historySnapshot last output isGtLlmErrorResult not.
+	self assert: server historySnapshot last output model object equals: 42.
+	self assert: server errorsSnapshot size equals: errorsCount.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolHaltingSynchronously [
+	"The same as serverWithToolHalting, with a synchronous server: before, the halt escaped the server"
+
+	<gtExample>
+	| server errorsCount response |
+	server := self simpleServer.
+	server beSynchronous.
+	errorsCount := server errorsSnapshot size.
+	response := self responseOfCalling: self haltingServerTool on: server.
+	self
+		assertErrorResultOf: server
+		forResponse: response
+		errorsCountBefore: errorsCount
+		exceptionClass: Halt
+		toolName: 'Halting'.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolSignallingError [
+	"An error signalled by a tool is answered as a result with isError true, recorded in the server's errors and kept as the output of the tool message"
+
+	<gtExample>
+	| server errorsCount response |
+	server := self simpleServer.
+	self assert: server isAsynchronous.
+	errorsCount := server errorsSnapshot size.
+	response := self responseOfCalling: self signallingServerTool on: server.
+	self
+		assertErrorResultOf: server
+		forResponse: response
+		errorsCountBefore: errorsCount
+		exceptionClass: ZeroDivide
+		toolName: 'Failing'.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolSignallingErrorInDebugMode [
+	"In debug mode an error signalled by a tool is passed on: a synchronous server records it as a failed request and signals it again"
+
+	<gtExample>
+	| server errorsCount raised |
+	server := self simpleServer.
+	server addTool: self signallingServerTool.
+	server beSynchronous.
+	server setDebug.
+	self assert: server isDebug.
+	errorsCount := server errorsSnapshot size.
+	raised := false.
+	[ server
+		handleRequest: (self
+				toolCallRequestWithId: 1
+				name: 'Failing'
+				arguments: Dictionary new) ]
+		on: ZeroDivide
+		do: [ :anError | 
+			raised := true.
+			anError return: nil ].
+	self assert: raised.
+	self assert: server errorsSnapshot size equals: errorsCount + 1.
+	self
+		assert: server errorsSnapshot last class
+		equals: GtLMcpServerRequestHandlerErrorRecord.
+	self assert: server historySnapshot last output isNil.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolSignallingErrorSynchronously [
+	"The same as serverWithToolSignallingError, with a synchronous server"
+
+	<gtExample>
+	| server errorsCount response |
+	server := self simpleServer.
+	server beSynchronous.
+	errorsCount := server errorsSnapshot size.
+	response := self responseOfCalling: self signallingServerTool on: server.
+	self
+		assertErrorResultOf: server
+		forResponse: response
+		errorsCountBefore: errorsCount
+		exceptionClass: ZeroDivide
+		toolName: 'Failing'.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolSignallingErrorWhoseErrorResultCannotBeSerialized [
+	"A tool that signals an error, and whose error result cannot be serialized either: the result is a text with the error, and the server records both exceptions"
+
+	<gtExample>
+	| server errorsCount result records |
+	server := self simpleServer.
+	errorsCount := server errorsSnapshot size.
+	result := self
+			toolCallResultFrom: (self responseOfCalling: self signallingUnserializableResultTool on: server).
+	self assert: (result at: 'isError').
+	self assert: (result at: 'content') size equals: 1.
+	self
+		assert: ((result at: 'content') first at: 'text')
+		equals: 'Error while performing the tool Failing: ' , self zeroDivideDescription.
+	self assert: server historySnapshot last output isGtLlmErrorResult.
+	records := server errorsSnapshot allButFirst: errorsCount.
+	self
+		assert: (records collect: [ :each | each exception class ]) asArray
+		equals: {ZeroDivide.
+				Error}.
+	self
+		assert: (records allSatisfy: [ :each | each toolMessage == server historySnapshot last ]).
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolWhoseResultCannotBeSerialized [
+	"A tool that completed, but whose result cannot be serialized: the result has isError true and says that the tool completed; the tool call and the history keep the tool's result"
+
+	<gtExample>
+	| server errorsCount result text toolMessage record |
+	server := self simpleServer.
+	errorsCount := server errorsSnapshot size.
+	result := self
+			toolCallResultFrom: (self responseOfCalling: self unserializableResultTool on: server).
+	self assert: (result at: 'isError').
+	text := (result at: 'content') first at: 'text'.
+	self
+		assert: (text
+				includesSubstring: 'The tool Unserializable completed, but its result could not be serialized').
+	self
+		assert: (text includesSubstring: 'An example result that cannot be serialized').
+	toolMessage := server historySnapshot last.
+	self
+		assert: toolMessage output class
+		equals: GtLMcpServerExampleUnserializableResult.
+	self assert: toolMessage output model equals: 42.
+	self assert: toolMessage output isGtLlmErrorResult not.
+	self assert: toolMessage toolCall result == toolMessage output.
+	self assert: server errorsSnapshot size equals: errorsCount + 1.
+	record := server errorsSnapshot last.
+	self assert: record class equals: GtLMcpServerToolCallErrorRecord.
+	self assert: record toolMessage == toolMessage.
+	self
+		assert: (record errorReason
+				includesSubstring: 'An example result that cannot be serialized').
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolWhoseResultCannotBeSerializedInDebugMode [
+	"In debug mode an error while serializing a tool's result is passed on as well"
+
+	<gtExample>
+	| server errorsCount raised |
+	server := self simpleServer.
+	server addTool: self unserializableResultTool.
+	server beSynchronous.
+	server setDebug.
+	errorsCount := server errorsSnapshot size.
+	raised := false.
+	[ server
+		handleRequest: (self
+				toolCallRequestWithId: 1
+				name: 'Unserializable'
+				arguments: Dictionary new) ]
+		on: Error
+		do: [ :anError | 
+			self
+				assert: anError messageText
+				equals: 'An example result that cannot be serialized'.
+			raised := true.
+			anError return: nil ].
+	self assert: raised.
+	self assert: server errorsSnapshot size equals: errorsCount + 1.
+	self
+		assert: server errorsSnapshot last class
+		equals: GtLMcpServerRequestHandlerErrorRecord.
+	self
+		assert: server historySnapshot last output class
+		equals: GtLMcpServerExampleUnserializableResult.
+	^ server
 ]
 
 { #category : #examples }
@@ -710,9 +1219,34 @@ GtLMcpServerExamples >> serverWithToolWithBadRequestAndResponse [
 ]
 
 { #category : #examples }
+GtLMcpServerExamples >> serverWithToolWithNullArgumentsInRequest [
+	"Arguments given as JSON null are taken as no arguments"
+
+	<gtExample>
+	| server errorsCount request result |
+	server := self simpleServer.
+	server addTool: self noArgumentsServerTool.
+	request := self
+			serverRequestWithEntity: {'jsonrpc' -> '2.0'.
+					'id' -> 1.
+					'method' -> 'tools/call'.
+					'params'
+						-> {'name' -> 'NoArguments'.
+								'arguments' -> nil} asDictionary} asDictionary.
+	self assert: (request entity contents includesSubstring: '"arguments":null').
+	errorsCount := server errorsSnapshot size.
+	result := self toolCallResultFrom: (server handleRequest: request).
+	self assert: (result at: 'isError') not.
+	self
+		assert: (((result at: 'content') first at: 'text') includesSubstring: '42').
+	self assert: server errorsSnapshot size equals: errorsCount.
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerExamples >> serverWithToolWithSuccessfulRequestAndResponse [
 	<gtExample>
-	| server request response jsonResultContent jsonResultTools |
+	| server request response jsonResultTools result |
 	server := self serverWithTool.
 
 	request := self
@@ -731,20 +1265,61 @@ GtLMcpServerExamples >> serverWithToolWithSuccessfulRequestAndResponse [
 					'method' -> 'tools/call'.
 					'params'
 						-> {'name' -> 'Tool'.
-								'arguments' -> {'param' -> 'hello from tool'} asDictionary}
-								asDictionary} asDictionary.
-	response := server handleRequest: request.
-	jsonResultContent := (STONJSON fromString: response entity contents)
-			at: 'result'
-			at: 'content'.
+								'arguments' -> {'param' -> 'hello from tool'} asDictionary} asDictionary}
+					asDictionary.
+	result := self toolCallResultFrom: (server handleRequest: request).
+	self assert: (result at: 'isError') not.
+	self assert: ((result at: 'content') first at: 'type') equals: 'text'.
 	self
-		assert: (jsonResultContent first at: 'type')
-		equals: 'text'.
-	self
-		assert: ((jsonResultContent first at: 'text')
-			includesSubstring: 'hello from tool').
+		assert: (((result at: 'content') first at: 'text') includesSubstring: 'hello from tool').
 
 	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> serverWithToolWithoutArgumentsInRequest [
+	"The arguments of a tools/call request are optional; a tool without parameters is called without them"
+
+	<gtExample>
+	| server errorsCount result |
+	server := self simpleServer.
+	server addTool: self noArgumentsServerTool.
+	errorsCount := server errorsSnapshot size.
+	result := self
+			toolCallResultFrom: (server
+					handleRequest: (self
+							toolCallRequestWithId: 1
+							name: 'NoArguments'
+							arguments: nil)).
+	self assert: (result at: 'isError') not.
+	self
+		assert: (((result at: 'content') first at: 'text') includesSubstring: '42').
+	self assert: server errorsSnapshot size equals: errorsCount.
+	^ server
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> signallingServerTool [
+	"A tool whose block signals an error: the error escapes the tool's performToolCall:inContext:"
+
+	<gtExample>
+	^ GtLFunctionTool new
+		name: 'Failing';
+		parameters: {};
+		description: 'A tool that always fails';
+		block: [ :functionCall | 1 / 0 ]
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> signallingUnserializableResultTool [
+	"A tool that signals an error, and whose error result cannot be serialized either"
+
+	<gtExample>
+	^ GtLMcpServerExampleUnserializableResultTool new
+		name: 'Failing';
+		parameters: {};
+		description: 'A failing tool whose results cannot be serialized';
+		block: [ :functionCall | 1 / 0 ]
 ]
 
 { #category : #examples }
@@ -838,4 +1413,68 @@ GtLMcpServerExamples >> toolCallIdWithoutValidClaudeCodeMetadata [
 			rpc params: params.
 			self assert: (server toolCallIdFrom: rpc) isNil ].
 	^ server
+]
+
+{ #category : #utils }
+GtLMcpServerExamples >> toolCallRequestWithId: anId name: aToolName arguments: aDictionaryOrNil [
+	"A tools/call request; without arguments when aDictionaryOrNil is nil"
+
+	| params |
+	params := Dictionary new.
+	params at: 'name' put: aToolName.
+	aDictionaryOrNil ifNotNil: [ params at: 'arguments' put: aDictionaryOrNil ].
+	^ self
+		serverRequestWithEntity: {'jsonrpc' -> '2.0'.
+				'id' -> anId.
+				'method' -> 'tools/call'.
+				'params' -> params} asDictionary
+]
+
+{ #category : #utils }
+GtLMcpServerExamples >> toolCallResultFrom: aResponse [
+	"The result of a tools/call response, checking that it is a JSON-RPC result, not an error"
+
+	| json |
+	self assert: aResponse statusLine code equals: 200.
+	json := STONJSON fromString: aResponse entity contents.
+	self assert: (json includesKey: 'error') not.
+	^ json at: 'result'
+]
+
+{ #category : #utils }
+GtLMcpServerExamples >> toolCallResultOfCalling: aTool on: aServer [
+	"Add aTool to aServer and answer the result of a tools/call of aTool without arguments"
+
+	^ self toolCallResultFrom: (self responseOfCalling: aTool on: aServer)
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> unserializableErrorResultTool [
+	"A tool that answers an error domain object that cannot be serialized"
+
+	<gtExample>
+	^ GtLMcpServerExampleUnserializableResultTool new
+		name: 'AnswersError';
+		parameters: {};
+		description: 'A tool whose error result cannot be serialized';
+		block: [ :functionCall | GtLMissingDomainObject new objectName: 'GtLNoSuchObjectForMcpServerExamples' ]
+]
+
+{ #category : #examples }
+GtLMcpServerExamples >> unserializableResultTool [
+	"A tool that completes, but whose result cannot be serialized"
+
+	<gtExample>
+	^ GtLMcpServerExampleUnserializableResultTool new
+		name: 'Unserializable';
+		parameters: {};
+		description: 'A tool whose result cannot be serialized';
+		block: [ :functionCall | 42 ]
+]
+
+{ #category : #utils }
+GtLMcpServerExamples >> zeroDivideDescription [
+	"The description of a ZeroDivide, as signalled by signallingServerTool"
+
+	^ [ 1 / 0 ] on: ZeroDivide do: [ :anError | anError description ]
 ]

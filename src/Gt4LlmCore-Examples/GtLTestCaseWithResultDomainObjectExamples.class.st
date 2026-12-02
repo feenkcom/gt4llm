@@ -164,7 +164,7 @@ GtLTestCaseWithResultDomainObjectExamples >> testCaseWithResultForPassingTest [
 	self assert: domainObject isPassedResult.
 	self assert: domainObject statusText equals: 'success'.
 	self assert: domainObject messageText equals: 'Passed'.
-	self assert: domainObject isErrorDomainObject not.
+	self assert: domainObject isGtLlmErrorDomainObject not.
 	
 	compositeView := domainObject llmDataViewsFor: GtLDataView new.
 	self assert: compositeView dataViews size equals: 2.

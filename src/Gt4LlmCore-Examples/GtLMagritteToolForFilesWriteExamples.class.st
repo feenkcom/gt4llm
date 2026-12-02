@@ -110,8 +110,8 @@ GtLMagritteToolForFilesWriteExamples >> filesWriteWithNilFiles [
 		withArguments: { 'files' -> { nil } asArray } asDictionary.
 	self 
 		assertJSONSchemaValidationError: call result targetObject 
-		withPath: #('files' 1) 
-		errorMessage: '@[files/1] object expected'.
+		withPath: #('files' 0) 
+		errorMessage: '@[files/0] object expected'.
 	^ call
 ]
 

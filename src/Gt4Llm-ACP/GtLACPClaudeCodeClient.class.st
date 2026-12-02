@@ -16,3 +16,23 @@ GtLACPClaudeCodeClient >> defaultConfiguration [
 GtLACPClaudeCodeClient >> displayName [
  ^ 'Claude Code'
 ]
+
+{ #category : #loading }
+GtLACPClaudeCodeClient >> loadSession: anId in: aDirectory [
+	| session store |
+	session := super loadSession: anId in: aDirectory.
+	store := GtLACPClaudeCodeSessionStore new.
+	self configuration environment
+		at: 'CLAUDE_CONFIG_DIR'
+		ifPresent: [ :path | store rootDirectory: (path ifEmpty: [ FileLocator home / '.claude' ]) ].
+	store read
+		sessionWithId: anId
+		ifPresent: [ :storedSession | 
+			storedSession title
+				ifNotEmpty: [ :title | 
+					(session updates
+						anySatisfy: [ :update | update kind = 'session_info_update' and: [ update data includesKey: 'title' ] ])
+						ifFalse: [ session conversationTitle: title ] ] ]
+		ifAbsent: [  ].
+	^ session
+]

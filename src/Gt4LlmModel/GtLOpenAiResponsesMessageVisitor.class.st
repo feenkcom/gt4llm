@@ -1,6 +1,6 @@
 Class {
 	#name : #GtLOpenAiResponsesMessageVisitor,
-	#superclass : #Object,
+	#superclass : #GtLPrimitiveDataBlockVisitor,
 	#category : #'Gt4LlmModel-Visitors'
 }
 
@@ -85,19 +85,8 @@ GtLOpenAiResponsesMessageVisitor >> visitGtLModelUserMessage: aUserMessage [
 ]
 
 { #category : #visiting }
-GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveCompositeJsonGenericDataBlock: aDataBlock [
-	| content |
-
-	^ aDataBlock condensedJsonBlock acceptVisitor: self.
-	"content := aDataBlock jsonDataBlocks 
-			collect: [ :dataBlock |
-				dataBlock acceptVisitor: self ]
-			as: Array.
-
-	^ aDataBlock dataKey ifNil:
-		[ content ]
-	ifNotNil:
-		[ { aDataBlock dataKey -> content } asDictionary ]"
+GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveCompositeJsonDataBlock: aDataBlock [
+	^ aDataBlock condensedJsonBlock acceptVisitor: self
 ]
 
 { #category : #'as yet unclassified' }
@@ -130,15 +119,6 @@ GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveJsonBareDataBlock: aDataBlo
 ]
 
 { #category : #visiting }
-GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveJsonDataBlock: aDataBlock [
-
-	^ {NeoJSONObject new
-			at: 'text' put: aDataBlock serializedJsonString;
-			at: 'type' put: 'input_text';
-			yourself}
-]
-
-{ #category : #visiting }
 GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveMessageDataBlock: aDataBlock [
 	| content |
 
@@ -166,7 +146,9 @@ GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveMessageDataBlock: aDataBloc
 ]
 
 { #category : #visiting }
-GtLOpenAiResponsesMessageVisitor >> visitNode: aUserMessage [
-
-	^ aUserMessage acceptVisitor: self
+GtLOpenAiResponsesMessageVisitor >> visitGtLPrimitiveStandaloneJsonBlock: aDataBlock [
+	^ {NeoJSONObject new
+			at: 'text' put: aDataBlock serializedJsonString;
+			at: 'type' put: 'input_text';
+			yourself}
 ]

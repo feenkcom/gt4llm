@@ -15,11 +15,11 @@ Class {
 GtLMethodChangeDescriptionElement >> changeResult: aChangeResult [
 	self removeChildren.
 	self addChild: (self 
-		displayBehavior: aChangeResult targetMethodReference methodClassName).
+		displayBehavior: aChangeResult methodReference methodClassName).
 	self addChild: (self 
 		displayOperation: '>>').
 	self addChild: (self 
-		displayString: aChangeResult targetMethodReference methodName)
+		displayString: aChangeResult methodReference methodName)
 ]
 
 { #category : #accessing }
@@ -41,7 +41,7 @@ GtLMethodChangeDescriptionElement >> initialize [
 
 { #category : #updating }
 GtLMethodChangeDescriptionElement >> updateForChangeObject: aChangeResult [
-	classNameLabel text: (aChangeResult targetMethodReference methodClassName)
-		asRopedText "bold".
-	methodNameLabel text: (aChangeResult targetMethodReference methodName)
+	classNameLabel text: aChangeResult methodReference methodClassName
+		asRopedText. "bold"
+	methodNameLabel text: aChangeResult methodReference methodName
 ]
