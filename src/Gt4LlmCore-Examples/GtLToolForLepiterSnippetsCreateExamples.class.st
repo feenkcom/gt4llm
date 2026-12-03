@@ -76,9 +76,9 @@ GtLToolForLepiterSnippetsCreateExamples >> allSnippetsWithErrors [
 { #category : #examples }
 GtLToolForLepiterSnippetsCreateExamples >> ambiguousPageIdIsRefused [
 	"A page id that is in two databases (a page copied by hand) is refused, naming the databases. With the databaseId, the snippet is created in that database"
-
 	<gtExample>
-	| databases pageUid logicalDatabase tool arguments call result secondPage |
+	| databases pageUid newLogicalDatabase tool arguments call result secondPage |
+	
 	databases := #('one' 'two')
 			collect: [ :aName | 
 				| aFolder aStore |
@@ -94,12 +94,12 @@ GtLToolForLepiterSnippetsCreateExamples >> ambiguousPageIdIsRefused [
 				addPage: ((LePage named: 'Copied page')
 						basicUid: pageUid;
 						yourself) ].
-	logicalDatabase := LeLogicalDatabase new
+	newLogicalDatabase := LeLogicalDatabase new
 			primaryDB: databases first;
 			addDB: databases second;
 			yourself.
 	tool := GtLToolForLepiterSnippetsCreate new.
-	tool database: logicalDatabase.
+	tool database: newLogicalDatabase.
 	arguments := Dictionary new
 			at: 'pageUid' put: pageUid asString36;
 			at: 'snippetText' put: 'New snippet text';

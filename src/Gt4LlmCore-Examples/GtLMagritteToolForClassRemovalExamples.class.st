@@ -362,6 +362,7 @@ GtLMagritteToolForClassRemovalExamples >> removeClassWhitespaceOnlyClassName [
 
 { #category : #private }
 GtLMagritteToolForClassRemovalExamples >> removeClassesNamedIfPresent: someSymbols [
+	<gsCode: '	someSymbols do: [ :each | self removeClassNamedIfPresent: each ].'>
 	someSymbols do: [ :each | self removeClassNamedIfPresent: each ].
 	someSymbols do: [ :each | Undeclared removeKey: each ifAbsent: [  ] ]
 ]
