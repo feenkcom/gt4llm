@@ -530,7 +530,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeTraitCompositionRefuses
 	self assert: (Smalltalk globals includesKey: globalName) not.
 	self
 		assert: targetClass traitComposition traitCompositionExpression
-		equals: traitName asString ]
+		equals: traitName ]
 		ensure: [ self removeClassNamedIfPresent: className.
 			self removeClassNamedIfPresent: traitName.
 			Smalltalk globals removeKey: globalName ifAbsent: [  ] ].
@@ -851,7 +851,7 @@ GtLMagritteToolForClassDefinitionChangeExamples >> changeWithATraitAsSuperclass 
 					result targetObject ].
 	self
 		assert: (errors collect: [ :each | each errorMessage ])
-		equals: {traitName , ' is not a class'.
+		equals: {traitName asString , ' is not a class'.
 				'A class cannot have Trait as superclass'.
 				'Transcript is not a class'}.
 	self assert: targetClass superclass equals: Object ]

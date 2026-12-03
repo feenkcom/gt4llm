@@ -56,7 +56,7 @@ GtLTraitCompositionParserExamples >> refuseWhatIsNotATrait [
 					compositionFrom: aString
 					ifError: [ :anError | anError ] ].
 	self
-		assert: (errors collect: [ :each | each errorMessage ])
+		assert: (errors collect: [ :each | each errorMessage asString ])
 		equals: #('Object is not a trait' 'TGtLTraitCompositionParserExamplesMissing is not found' 'TGtLExampleTrait is given more than once').
 	^ errors
 ]
