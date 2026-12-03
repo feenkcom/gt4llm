@@ -59,7 +59,7 @@ GtLTools class >> gtCodeRefactoring [
 { #category : #defaults }
 GtLTools class >> gtCodeRemoval [
 	^ self
-		withAll: {GtLMagritteToolForClassRemovalExamples new.
+		withAll: {GtLMagritteToolForClassRemoval new.
 					GtLMagritteToolForMethodRemoval new} asOrderedCollection
 ]
 
