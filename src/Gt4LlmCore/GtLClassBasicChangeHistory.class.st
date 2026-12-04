@@ -27,15 +27,16 @@ GtLClassBasicChangeHistory >> gtClassCoderViewFor: aView [
 		title: 'Current class';
 		priority: 15;
 		stencil: [ | container |
-			container := BrVerticalPane new
+			container := BrVerticalPane new.
+			container
 					matchParent;
-					background: BrGlamorousColors backdropColor.
+					background: container theme default backdropBackground.
 			container
 				addAptitude: (BrLayoutResizerAptitude new common: [ container children ]);
 				addChild: ((GtCoderElement forClass: self targetClassName asClass)
 						disablePlayPage;
 						margin: (BlInsets all: 10);
-						background: Color white;
+						background: container theme default contentBackground;
 						addAptitude: BrShadowAptitude).
 			container ]
 ]
