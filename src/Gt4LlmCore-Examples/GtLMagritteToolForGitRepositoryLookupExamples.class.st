@@ -18,7 +18,7 @@ GtLMagritteToolForGitRepositoryLookupExamples >> lookupRepositoryAnswersItsBranc
 	aDirectory := FileLocator temp asFileReference / ('gt4llm-git-lookup-' , UUID new asString).
 	anOriginUrl := 'https://example.com/gt4llm/lookup.git'.
 	[ | aDescription aCall |
-	aRepository := IceRepository repositoryClass creatorClass new
+	aRepository := GtIceRepositoryCreator new
 			location: aDirectory;
 			subdirectory: 'src';
 			createNewRepositoryNamed: aDirectory basename.
