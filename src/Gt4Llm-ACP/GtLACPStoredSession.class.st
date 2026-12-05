@@ -191,8 +191,6 @@ GtLACPStoredSession >> loadSessionScript [
 				nextPutAll: clientClassName;
 				nextPutAll: ' new.';
 				cr;
-				nextPutAll: 'client configuration requestTimeout: 6000.';
-				cr;
 				nextPutAll: 'session := client';
 				cr;
 				tab;
