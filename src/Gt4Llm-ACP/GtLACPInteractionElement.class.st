@@ -88,7 +88,8 @@ GtLACPInteractionElement >> performAction: aBlock [
 
 { #category : #building }
 GtLACPInteractionElement >> secondaryText: aString [
-	^ self text: (aString asRopedText foreground: Color gray)
+	^ self
+		text: (aString asRopedText foreground: self theme label metadataTextForeground)
 ]
 
 { #category : #building }

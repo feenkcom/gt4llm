@@ -16,12 +16,12 @@ Class {
 
 { #category : #colors }
 GtLACPInputNeededElement class >> amberColor [
-	^ Color fromHexString: 'FFC53D'
+	^ BlTheme default status notificationBadgeBackground
 ]
 
 { #category : #colors }
 GtLACPInputNeededElement class >> paleAmberColor [
-	^ Color fromHexString: 'FFF7D6'
+	^ self amberColor alpha: 0.15
 ]
 
 { #category : #accessing }
@@ -51,7 +51,9 @@ GtLACPInputNeededElement >> forTurn: aTurn [
 
 { #category : #initialization }
 GtLACPInputNeededElement >> initialize [
+	| accent |
 	super initialize.
+	accent := self theme status notificationBadgeBackground.
 	pendingBlock := [ #() ].
 	self
 		fitContent;
@@ -61,7 +63,7 @@ GtLACPInputNeededElement >> initialize [
 	label := BrLabel new
 			aptitude: (BrGlamorousLabelAptitude new glamorousRegularFont
 					fontSize: 11;
-					foreground: Color black);
+					foreground: (accent transformColor: #contrastingBlackAndWhiteColor));
 			yourself.
 	marker := BrFrame new
 			fitContent;
@@ -71,8 +73,8 @@ GtLACPInputNeededElement >> initialize [
 					left: 6
 					bottom: 1
 					right: 6);
-			background: self class amberColor;
-			border: (BlBorder paint: self class amberColor width: 1);
+			background: accent;
+			border: (BlBorder paint: accent width: 1);
 			addChild: label;
 			constraintsDo: [ :constraints | constraints linear vertical alignCenter ];
 			yourself.

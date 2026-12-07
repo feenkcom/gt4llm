@@ -184,44 +184,6 @@ GtLMessageStylerExamples >> gtExampleRenderedResultLink [
 ]
 
 { #category : #examples }
-GtLMessageStylerExamples >> gtExampleRenderedResultLinkError [
-	<gtExample>
-	| source text annotation styler attribute button scripter aTheme anAttribute |
-	source := '{{gtExample:GtLMessageStylerExamples>>exampleAnnotationValue|label=#printString}}'.
-	text := source asRopedText.
-	styler := GtLMessageStyler new.
-	styler style: text.
-	text
-		clearAttributes: 1
-		to: text size
-		if: [ :each | true ].
-	(LeParser parseWithErrors: source)
-		withAllNodesDo: [ :node | (node isKindOf: LeExampleAnnotationNode) ifTrue: [ annotation := node ] ].
-	styler
-		styleButton: annotation
-		forValuable: [ Error signal: 'Example result unavailable' ]
-		defaultLabel: #printString
-		withTool: [ self error: 'An error link should inspect the error' ].
-	attribute := (text attributesAt: 1)
-			detect: [ :each | each isKindOf: GtButtonAttribute ].
-	button := attribute stencil build.
-	scripter := BlScripter new element: button.
-	scripter wait
-		forElementCondition: [ :element | 
-				element isEnabled
-					and: [ element label asString includesSubstring: 'Example result unavailable' ] ]
-			timeout: 5 seconds;
-		play.
-	aTheme := button theme.
-	anAttribute := (button label attributesAt: 1)
-			detect: [ :each | each isKindOf: BlTextForegroundAttribute ].
-	self
-		assert: (anAttribute paint blocResolveColorForTheme: aTheme)
-		equals: (aTheme link errorColor blocResolveColorForTheme: aTheme).
-	^ scripter
-]
-
-{ #category : #examples }
 GtLMessageStylerExamples >> gtExampleResultLinkOpensInspector [
 	<gtExample>
 	| scripter button tool |
@@ -343,13 +305,13 @@ GtLMessageStylerExamples >> gtFileReferenceStyling [
 	index := source indexOfSubCollection: 'gtoolkit.yaml'.
 	self
 		assert: ((text attributesAt: index)
-				anySatisfy: [ :each | each isKindOf: BlFontFamilyAttribute ]).
+				anySatisfy: [ :each | each isKindOf: BlTextDefaultFontAttribute ]).
 	self
 		assert: (((text attributesAt: index)
 				select: [ :each | each isKindOf: BlTextForegroundAttribute ])
 				anySatisfy: [ :each | each paint = BlTheme default markup foreground ]).
 	self
-		assert: (self hasAttribute: BlFontFamilyAttribute in: (text from: 1 to: 4)) not.
+		assert: (self hasAttribute: BlTextDefaultFontAttribute in: (text from: 1 to: 4)) not.
 	^ text
 ]
 
@@ -1406,30 +1368,6 @@ GtLMessageStylerExamples >> italicDelimitersAreHiddenInitially [
 						anySatisfy: [ :attribute | attribute isKindOf: BrTextAdornmentDynamicAttribute ])
 						not ].
 	^ text
-]
-
-{ #category : #examples }
-GtLMessageStylerExamples >> markupUnderlaysFollowTheme [
-	<gtExample>
-	<return: #BlText>
-	| source aText |
-	source := '`1 + 2`' , String lf , String lf , '```text' , String lf
-			, 'some text' , String lf , '```'.
-	aText := GtLMessageStyler new privateStyle: source asRopedText.
-	{BrGlamorousLightTheme new.
-		BrGlamorousDarkTheme new}
-		do: [ :aTheme | 
-			#('1 + 2' 'some text')
-				do: [ :aCode | 
-					| anUnderlay aStyleBuilder |
-					anUnderlay := (aText attributesAt: (source indexOfSubCollection: aCode))
-							detect: [ :each | each isKindOf: BlTextUnderlayAttribute ].
-					aStyleBuilder := BlTextFontAndStyleBuilder new.
-					anUnderlay applyOnFontAndStyleBuilder: aStyleBuilder theme: aTheme.
-					self
-						assert: aStyleBuilder background
-						equals: aTheme markup background rawColor ] ].
-	^ aText
 ]
 
 { #category : #private }

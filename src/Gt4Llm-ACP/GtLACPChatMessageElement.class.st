@@ -30,28 +30,45 @@ GtLACPChatMessageElement >> buildContent [
 
 { #category : #ui }
 GtLACPChatMessageElement >> buildHeader [
- | header sender timestamp inspect |
- header := BrHorizontalPane new hMatchParent; vFitContent; yourself.
- sender := BrLabel new
-  aptitude: BrGlamorousLabelAptitude;
-  text: viewModel label;
-  background: self theme default backdropBackground;
-  geometry: (BlRoundedRectangleGeometry cornerRadius: 2);
-  padding: (BlInsets left: 2 right: 2);
-  constraintsDo: [ :c | c linear vertical alignTop ]; yourself.
- timestamp := BrLabel new id: #'acp-timestamp';
-  aptitude: (BrGlamorousLabelAptitude new foreground: BrGlamorousColors disabledButtonTextColor);
-  text: viewModel dateString; margin: (BlInsets left: 10 right: 10);
-  visibility: BlVisibility hidden; yourself.
- inspect := BrButton new id: #'acp-inspect';
-  aptitude: BrGlamorousButtonWithIconAptitude;
-  beSmallSize; label: 'Inspect message'; icon: BrGlamorousVectorIcons inspect;
-  visibility: BlVisibility hidden;
-  action: [ :button | button phlow spawnObject: viewModel inspectionTarget ]; yourself.
- header addChild: sender; addChild: timestamp.
- header addChild: (BrFrame new hMatchParent; vExact: 0; yourself).
- header addChild: inspect.
- ^ header
+	| header sender timestamp inspect |
+	header := BrHorizontalPane new
+			hMatchParent;
+			vFitContent;
+			yourself.
+	sender := BrLabel new
+			aptitude: BrGlamorousLabelAptitude;
+			text: viewModel label;
+			background: self theme default backdropBackground;
+			geometry: (BlRoundedRectangleGeometry cornerRadius: 2);
+			padding: (BlInsets left: 2 right: 2);
+			constraintsDo: [ :c | c linear vertical alignTop ];
+			yourself.
+	timestamp := BrLabel new
+			id: #'acp-timestamp';
+			aptitude: BrGlamorousMetadataLabelAptitude;
+			text: viewModel dateString;
+			margin: (BlInsets left: 10 right: 10);
+			visibility: BlVisibility hidden;
+			yourself.
+	inspect := BrButton new
+			id: #'acp-inspect';
+			aptitude: BrGlamorousButtonWithIconAptitude;
+			beSmallSize;
+			label: 'Inspect message';
+			icon: BrGlamorousVectorIcons inspect;
+			visibility: BlVisibility hidden;
+			action: [ :button | button phlow spawnObject: viewModel inspectionTarget ];
+			yourself.
+	header
+		addChild: sender;
+		addChild: timestamp.
+	header
+		addChild: (BrFrame new
+				hMatchParent;
+				vExact: 0;
+				yourself).
+	header addChild: inspect.
+	^ header
 ]
 
 { #category : #ui }

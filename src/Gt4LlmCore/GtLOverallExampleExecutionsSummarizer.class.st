@@ -150,7 +150,7 @@ GtLOverallExampleExecutionsSummarizer >> gtRunsAndExamplesFor: aView [
 					background: [ :each | 
 						each successCount isZero
 							ifTrue: [ Color transparent ]
-							ifFalse: [ BrGlamorousColors successBackgroundColor ] ] ];
+							ifFalse: [ BlTheme default status successBackgroundColor ] ] ];
 		column: 'Failures'
 			textDo: [ :aColumn | 
 				aColumn
@@ -159,7 +159,7 @@ GtLOverallExampleExecutionsSummarizer >> gtRunsAndExamplesFor: aView [
 					background: [ :each | 
 						each failureCount isZero
 							ifTrue: [ Color transparent ]
-							ifFalse: [ BrGlamorousColors failureBackgroundColor ] ] ];
+							ifFalse: [ BlTheme default status failureBackgroundColor ] ] ];
 		column: 'Errors'
 			textDo: [ :aColumn | 
 				aColumn
@@ -168,7 +168,7 @@ GtLOverallExampleExecutionsSummarizer >> gtRunsAndExamplesFor: aView [
 					background: [ :each | 
 						each errorCount isZero
 							ifTrue: [ Color transparent ]
-							ifFalse: [ BrGlamorousColors errorBackgroundColor ] ] ];
+							ifFalse: [ BlTheme default status errorBackgroundColor ] ] ];
 		column: 'Skipped'
 			textDo: [ :aColumn | 
 				aColumn
@@ -177,7 +177,7 @@ GtLOverallExampleExecutionsSummarizer >> gtRunsAndExamplesFor: aView [
 					background: [ :each | 
 						each skippedCount isZero
 							ifTrue: [ Color transparent ]
-							ifFalse: [ BrGlamorousColors neutralBackgroundColor ] ] ];
+							ifFalse: [ BlTheme default status notExecutedBackgroundColor ] ] ];
 		column: 'Not runnable'
 			textDo: [ :aColumn | 
 				aColumn
@@ -186,7 +186,7 @@ GtLOverallExampleExecutionsSummarizer >> gtRunsAndExamplesFor: aView [
 					background: [ :each | 
 						each notRunnableCount isZero
 							ifTrue: [ Color transparent ]
-							ifFalse: [ BrGlamorousColors neutralBackgroundColor ] ] ];
+							ifFalse: [ BlTheme default status notExecutedBackgroundColor ] ] ];
 		actionButtonIcon: BrGlamorousVectorIcons inspect 
 			tooltip: 'Inspect summarizer'
 			action: [ :aButton |

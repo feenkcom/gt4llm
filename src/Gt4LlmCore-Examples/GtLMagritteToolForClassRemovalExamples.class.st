@@ -23,6 +23,18 @@ GtLMagritteToolForClassRemovalExamples >> assertNoBehaviorIsKeptBy: aChangeManag
 							self assert: (aValue isKindOf: ShiftClassBuilder) not ] ] ]
 ]
 
+{ #category : #examples }
+GtLMagritteToolForClassRemovalExamples >> codeRemovalToolsRemoveClassesAndMethods [
+	"The code removal tool set (GtLTools class>>#gtCodeRemoval) has the tools that remove classes and methods"
+
+	<gtExample>
+	<return: #Array>
+	| names |
+	names := (GtLTools gtCodeRemoval collect: [ :each | each name ]) asArray.
+	self assert: names equals: #('removeClass' 'removeMethod').
+	^ names
+]
+
 { #category : #private }
 GtLMagritteToolForClassRemovalExamples >> fixtureClassNamed: aSymbol with: aBuilderBlock [
 	self removeClassNamedIfPresent: aSymbol.
@@ -362,6 +374,7 @@ GtLMagritteToolForClassRemovalExamples >> removeClassWhitespaceOnlyClassName [
 
 { #category : #private }
 GtLMagritteToolForClassRemovalExamples >> removeClassesNamedIfPresent: someSymbols [
+	<gsCode: '	someSymbols do: [ :each | self removeClassNamedIfPresent: each ].'>
 	someSymbols do: [ :each | self removeClassNamedIfPresent: each ].
 	someSymbols do: [ :each | Undeclared removeKey: each ifAbsent: [  ] ]
 ]

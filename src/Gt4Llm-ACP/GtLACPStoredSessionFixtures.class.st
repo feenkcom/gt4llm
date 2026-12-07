@@ -154,6 +154,11 @@ GtLACPStoredSessionFixtures >> firstId [
 ]
 
 { #category : #fixtures }
+GtLACPStoredSessionFixtures >> modificationTime: aTimestamp forFile: aFile [
+	(aFile fileSystem store nodeAt: aFile path) modificationTime: aTimestamp
+]
+
+{ #category : #fixtures }
 GtLACPStoredSessionFixtures >> projectDirectory [
 	^ (FileLocator temp / 'gt-acp-query-example-project') asFileReference
 		asAbsolute

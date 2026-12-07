@@ -33,7 +33,7 @@ GtLACPWorkGraphRowElement >> build [
 						@ (lane firstRow = row index ifTrue: [ self yForLane: lane ] ifFalse: [ 0 ])
 				to: lane x
 						@ (lane lastRow = row index ifTrue: [ self yForLane: lane ] ifFalse: [ 32 ])
-				color: lane color ].
+				color: (lane colorForTheme: self theme) ].
 	row sourceLane ~~ row targetLane ifTrue: [ self buildConnection ].
 	self buildMarker
 ]
@@ -43,7 +43,7 @@ GtLACPWorkGraphRowElement >> buildConnection [
 	self
 		addChild: (BlManhattanLineElement new
 				id: #'acp-work-graph-connection';
-				border: (BlBorder paint: row lane color width: 2);
+				border: (BlBorder paint: (row lane colorForTheme: self theme) width: 2);
 				cornerRadius: 5;
 				beVertical;
 				proportion: 0.5;
@@ -56,15 +56,17 @@ GtLACPWorkGraphRowElement >> buildConnection [
 
 { #category : #building }
 GtLACPWorkGraphRowElement >> buildMarker [
+	| aPaint |
 	row kind = #tool ifFalse: [ ^ self ].
+	aPaint := row lane colorForTheme: self theme.
 	self
 		addChild: (BlElement new
 				id: #'acp-work-graph-marker';
 				size: 8 @ 8;
 				relocate: (row lane x - 4) @ 12;
 				geometry: BlCircleGeometry new;
-				background: row lane color;
-				border: (BlBorder paint: row lane color width: 2);
+				background: aPaint;
+				border: (BlBorder paint: aPaint width: 2);
 				yourself)
 ]
 

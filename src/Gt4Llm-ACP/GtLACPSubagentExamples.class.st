@@ -541,7 +541,7 @@ GtLACPSubagentExamples >> conversationTreeAfterPromptResponse: response [
 	element := (root gtConversationTreeFor: GtPhlowView empty)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1100 @ 700;
@@ -609,7 +609,7 @@ GtLACPSubagentExamples >> conversationTreeContentsDisplayed [
 			yourself)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1400 @ 900;
@@ -638,7 +638,7 @@ GtLACPSubagentExamples >> conversationTreeDisplayed [
 			yourself)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1100 @ 700;
@@ -658,17 +658,34 @@ GtLACPSubagentExamples >> conversationTreeDisplayed [
 
 { #category : #examples }
 GtLACPSubagentExamples >> conversationTreeUpdates [
- <gtExample>
- | root element scripter |
- root := GtLACPExamples new session.
- element := (root gtConversationTreeFor: GtPhlowView empty)
-  asElementDo: [ :widget | widget background: Color white; yourself ].
- scripter := BlScripter new extent: 1100 @ 700; model: root; element: element; yourself.
- scripter doStep: [ :step | step block: [ self announce: 'live-child' title: 'New worker' in: root ] ].
- scripter pulseUntilReady.
- scripter assertStep: [ :step | step onPhlowCellWithString: 'New worker'; exists ].
- GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
- ^ scripter
+	<gtExample>
+	| root element scripter |
+	root := GtLACPExamples new session.
+	element := (root gtConversationTreeFor: GtPhlowView empty)
+			asElementDo: [ :widget | 
+				widget
+					background: widget theme default contentBackground;
+					yourself ].
+	scripter := BlScripter new
+			extent: 1100 @ 700;
+			model: root;
+			element: element;
+			yourself.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ self
+						announce: 'live-child'
+						title: 'New worker'
+						in: root ] ].
+	scripter pulseUntilReady.
+	scripter
+		assertStep: [ :step | 
+			step
+				onPhlowCellWithString: 'New worker';
+				exists ].
+	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
+	^ scripter
 ]
 
 { #category : #examples }
@@ -701,7 +718,7 @@ GtLACPSubagentExamples >> conversationTreeUpdatesForMessagesAndTools [
 			yourself)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1400 @ 900;

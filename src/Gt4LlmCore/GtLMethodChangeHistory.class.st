@@ -74,8 +74,8 @@ GtLMethodChangeHistory >> gtDiffFor: aView [
 		priority: 5;
 		from: [ self initialChange changeResult oldStateMethodSourceCode ];
 		to: [ self latestChange changeResult newStateMethodSourceCode ];
-		fromLabel: 'Initial version:';
-		toLabel: 'Changed version:';
+		fromLabel: 'Initial version';
+		toLabel: 'Changed version';
 		styler: [ :aSource | 
 			| aBehavior aCoder |
 			aBehavior := self methodReference

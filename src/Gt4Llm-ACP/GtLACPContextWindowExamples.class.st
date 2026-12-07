@@ -24,7 +24,7 @@ GtLACPContextWindowExamples >> conversationTreeContextColumn [
 			yourself)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1600 @ 600;
@@ -136,7 +136,7 @@ GtLACPContextWindowExamples >> conversationTreeUnavailableContextBars [
 			element: (view
 					asElementDo: [ :widget | 
 						widget
-							background: Color white;
+							background: widget theme default contentBackground;
 							yourself ]);
 			yourself.
 	scripter

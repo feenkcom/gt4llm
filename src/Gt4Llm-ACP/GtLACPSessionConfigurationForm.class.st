@@ -107,9 +107,7 @@ GtLACPSessionConfigurationForm >> descriptionFor: option [
 							yourself ] ].
 	description
 		propertyAt: #acpConfigId put: anId;
-		labelAptitude: [ BrGlamorousLabelAptitude new
-				foreground: Color gray;
-				fontSize: 12 ];
+		labelAptitude: [ BrGlamorousMetadataLabelAptitude new fontSize: 12 ];
 		label: (option at: 'name' ifAbsent: [ anId ]);
 		comment: (option at: 'description' ifAbsent: [ '' ]);
 		accessor: (MAPluggableAccessor

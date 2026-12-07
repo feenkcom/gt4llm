@@ -12,7 +12,13 @@ Class {
 
 { #category : #accessing }
 GtLGitRepositoryDescription >> branch [
-	^ repository branchDescription asString
+	"The name of the current branch, or an empty String when the head is not a branch"
+
+	| aHead |
+	aHead := repository icebergRepository head.
+	^ aHead isBranch
+		ifTrue: [ aHead name ]
+		ifFalse: [ '' ]
 ]
 
 { #category : #magritte }
@@ -46,7 +52,13 @@ GtLGitRepositoryDescription >> locationDescription [
 
 { #category : #accessing }
 GtLGitRepositoryDescription >> origin [
-	^ repository originDescription asString
+	"The URL of the origin remote, or an empty String when the repository has none"
+
+	| anOrigin |
+	anOrigin := repository icebergRepository origin.
+	^ anOrigin isUndefined
+		ifTrue: [ '' ]
+		ifFalse: [ anOrigin url ]
 ]
 
 { #category : #magritte }

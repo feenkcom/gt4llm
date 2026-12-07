@@ -189,15 +189,16 @@ GtLClassDescription >> gtClassCoderViewFor: aView [
 		title: 'Class';
 		priority: 0;
 		stencil: [ | container |
-			container := BrVerticalPane new
+			container := BrVerticalPane new.
+			container
 					matchParent;
-					background: BrGlamorousColors backdropColor.
+					background: container theme default backdropBackground.
 			container
 				addAptitude: (BrLayoutResizerAptitude new common: [ container children ]);
 				addChild: ((GtCoderElement forClass: aClass)
 						disablePlayPage;
 						margin: (BlInsets all: 10);
-						background: Color white;
+						background: container theme default contentBackground;
 						addAptitude: BrShadowAptitude).
 			container ]
 ]

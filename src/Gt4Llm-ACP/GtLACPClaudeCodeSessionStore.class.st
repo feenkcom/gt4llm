@@ -33,15 +33,19 @@ GtLACPClaudeCodeSessionStore >> newClient [
 
 { #category : #reading }
 GtLACPClaudeCodeSessionStore >> readSessions [
- | projects |
- projects := rootDirectory / 'projects'.
- projects isDirectory ifFalse: [ ^ self ].
- projects directories do: [ :project |
-  project files do: [ :file |
-   ((file basename endsWith: '.jsonl') and: [
-    (file basename includesSubstring: '.orphaned-') not and: [
-     (file basename includesSubstring: '.superseded-') not ] ])
-    ifTrue: [ self readTranscript: file ] ] ]
+	self transcriptEntriesDo: [ :entry | self readTranscript: entry reference ]
+]
+
+{ #category : #private }
+GtLACPClaudeCodeSessionStore >> readSessionsSince: cutoff [
+	| entriesById |
+	entriesById := Dictionary new.
+	self
+		transcriptEntriesDo: [ :entry | entriesById at: entry reference basenameWithoutExtension put: entry ].
+	entriesById
+		valuesDo: [ :entry | 
+			(self entry: entry modifiedSince: cutoff)
+				ifTrue: [ self readTranscript: entry reference ] ]
 ]
 
 { #category : #reading }
@@ -52,4 +56,22 @@ GtLACPClaudeCodeSessionStore >> readTranscript: aFile [
 { #category : #private }
 GtLACPClaudeCodeSessionStore >> storedSessionClass [
 	^ GtLACPClaudeCodeStoredSession
+]
+
+{ #category : #private }
+GtLACPClaudeCodeSessionStore >> transcriptEntriesDo: aBlock [
+	| projects |
+	projects := rootDirectory / 'projects'.
+	projects isDirectory ifFalse: [ ^ self ].
+	projects directories
+		do: [ :project | 
+			project entries
+				do: [ :entry | 
+					| name |
+					name := entry reference basename.
+					(entry isFile
+						and: [ (name endsWith: '.jsonl')
+								and: [ (name includesSubstring: '.orphaned-') not
+										and: [ (name includesSubstring: '.superseded-') not ] ] ])
+						ifTrue: [ aBlock value: entry ] ] ]
 ]
