@@ -9,8 +9,7 @@ Class {
 		'expanded',
 		'elements',
 		'objectRegistry',
-		'inlineReferenceParser',
-		'fileLineRangeParser'
+		'inlineReferenceParser'
 	],
 	#category : #'Gt4LlmCore-UI'
 }
@@ -136,41 +135,14 @@ GtLMessageStyler >> expanded [
 
 { #category : #private }
 GtLMessageStyler >> fileLineRangeParser [
-	^ fileLineRangeParser
-		ifNil: [ | lineNumber singleLine lineRange suffix path |
-			lineNumber := #digit asPParser plus flatten.
-			singleLine := lineNumber
-					==> [ :line | 
-						{line.
-							line} ].
-			lineRange := lineNumber , $- asPParser , lineNumber
-					map: [ :first :_separator :last | 
-						{first.
-							last} ].
-			suffix := ($: asPParser , (lineRange / singleLine)) end ==> #second.
-			path := suffix negate plus flatten.
-			fileLineRangeParser := (path , suffix
-					map: [ :filePath :lines | filePath -> (lines first asNumber to: lines last asNumber) ])
-					optimize ]
+	^ LeRangedFileLinkResolver parser
 ]
 
 { #category : #private }
 GtLMessageStyler >> fileReferenceWithLineRangeFor: aUrlString [
-	| parsed lines fileUrl file |
-	parsed := self fileLineRangeParser parse: aUrlString onError: [ ^ nil ].
-	lines := parsed value.
-	(lines isEmpty or: [ lines first < 1 ]) ifTrue: [ ^ nil ].
-	(self isValidLink: aUrlString) ifTrue: [ ^ nil ].
-	fileUrl := self resolveUrl: parsed key.
-	fileUrl isFile ifFalse: [ ^ nil ].
-	file := fileUrl asFileReference.
-	file isFile ifFalse: [ ^ nil ].	"Use the next line boundary to include the full last line."
-	^ file asGtFileReferenceWithRanges
-		addStartLine: lines first
-			startColumn: 1
-			endLine: lines last + 1
-			endColumn: 0;
-		yourself
+	^ LeRangedFileLinkResolver
+		fileReferenceFor: aUrlString
+		resolveUrl: [ :url | self resolveUrl: url ]
 ]
 
 { #category : #generated }
