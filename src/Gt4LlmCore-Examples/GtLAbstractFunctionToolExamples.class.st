@@ -19,6 +19,21 @@ GtLAbstractFunctionToolExamples >> assertArgumentsError: aDomainObject errorMess
 ]
 
 { #category : #assertions }
+GtLAbstractFunctionToolExamples >> assertNoAlternativeMessage: aString alternatives: aCollectionOfKeys keys: aKeysString [
+	"The anyOf error of an item that fits no alternative; the alternatives come in the order of the subclasses, which depends on the image history"
+
+	| prefix suffix |
+	prefix := '@[transformations/0] anyOf expected: an object with the keys of one of the alternatives: '.
+	suffix := '. Its keys are: ' , aKeysString , '.'.
+	self assert: (aString beginsWith: prefix).
+	self assert: (aString endsWith: suffix).
+	self
+		assert: ((aString copyFrom: prefix size + 1 to: aString size - suffix size)
+				substrings: '; ') asSet
+		equals: aCollectionOfKeys asSet
+]
+
+{ #category : #assertions }
 GtLAbstractFunctionToolExamples >> assertProblem: aDomainObject withErrorMessage: anErrorMessage [
 	self assert: aDomainObject isGtLlmErrorDomainObject.
 	self assert: (aDomainObject isKindOf: GtLProblemDomainObject).
