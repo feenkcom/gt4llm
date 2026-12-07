@@ -8,6 +8,23 @@ Class {
 }
 
 { #category : #examples }
+GtLToolDescriptionExamples >> descriptionsFitTheClientLimit [
+	"Claude Code cuts a tool description longer than 4096 characters and adds '… [truncated]': agents then miss its end, usually the examples"
+
+	<gtExample>
+	| aSizes |
+	aSizes := Dictionary new.
+	self toolClasses
+		do: [ :aClass | 
+			([ aClass new description ] on: Error do: [ :anError | nil ])
+				ifNotNil: [ :aDescription | 
+					(aDescription isString and: [ aDescription size > 4096 ])
+						ifTrue: [ aSizes at: aClass name put: aDescription size ] ] ].
+	self assert: aSizes isEmpty.
+	^ aSizes
+]
+
+{ #category : #examples }
 GtLToolDescriptionExamples >> descriptionsPutJsonUnderExampleHeadings [
 	"examplesInClassesRun used to show its arguments as code under Examples:, with a string for the array and a stray ]"
 

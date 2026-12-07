@@ -433,8 +433,8 @@ GtLToolForLepiterSnippetsCreateExamples >> missingSnippets [
 	<gtExample>
 	| call |
 	call := self
-		executeTool: GtLToolForLepiterSnippetsCreate new
-		withArguments: Dictionary new.
+			executeTool: GtLToolForLepiterSnippetsCreate new
+			withArguments: Dictionary new.
 	self
 		assertMissingRequiredProperties: call result targetObject
 		withPropertyNames: #('snippets')

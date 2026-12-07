@@ -36,3 +36,8 @@ GtLStoredObjectCodeExecutionReason >> provenanceBindings [
 	arguments := self toolCall arguments ifNil: [ ^ #() ].
 	^ (arguments at: 'bindings' ifAbsent: [ #() ]) ifNil: [ #() ]
 ]
+
+{ #category : #accessing }
+GtLStoredObjectCodeExecutionReason >> reasonKind [
+	^ 'evaluation'
+]

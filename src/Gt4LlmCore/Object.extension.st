@@ -51,6 +51,13 @@ Object >> gtActionObjectChatFor: anAction [
 ]
 
 { #category : #'*Gt4LlmCore' }
+Object >> gtLlmPaginationStringLimitedTo: aNumber [
+	"How I am written in the items of a pagination page: my printString, cut after aNumber characters"
+
+	^ self printStringLimitedTo: aNumber
+]
+
+{ #category : #'*Gt4LlmCore' }
 Object >> gtViewDefinedLlmDataViewsFor: aView [
 	<gtView>
 	

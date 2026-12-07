@@ -67,7 +67,7 @@ GtLToolForPreviewRefactoring >> previewTransformations: aTransformations display
 	preview
 		objectId: (anExecutionContext objectStorage
 				addNewObject: preview
-				reason: (GtLStoredObjectStringReason text: 'Refactoring preview')).
+				reason: (GtLStoredObjectRefactoringReason text: 'Refactoring preview')).
 	^ preview reportFor: aDisplayOptions
 ]
 
