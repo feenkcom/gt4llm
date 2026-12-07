@@ -37,8 +37,8 @@ GtLACPSessionRegistryToolElement >> buildPlaygroundPageElement [
 { #category : #building }
 GtLACPSessionRegistryToolElement >> buildToolLabel [
 	^ BrLabel new
-		aptitude: (BrGlamorousLabelAptitude new glamorousRegularFontAndSize
-				foreground: Color gray;
+		aptitude: (BrGlamorousMetadataLabelAptitude new
+				glamorousRegularFontAndSize;
 				fontSize: 12);
 		text: 'ACP Sessions'
 ]

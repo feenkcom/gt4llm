@@ -564,7 +564,7 @@ GtLACPExamples >> toolCallDataView [
 	self assert: view class equals: (call data gtItemsFor: GtPhlowView empty) class.
 	element := view
 			asElementDo: [ :widget | 
-				widget background: Color white.
+				widget background: widget theme default contentBackground.
 				widget ].
 	scripter := BlScripter new
 			model: call;

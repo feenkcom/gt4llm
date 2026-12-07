@@ -779,7 +779,7 @@ GtLACPSessionRegistryScripterExamples >> scripterOn: aRegistry view: aViewSelect
 	element := (aRegistry perform: aViewSelector with: GtPhlowView empty)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	^ BlScripter new
 		extent: 1100 @ 700;

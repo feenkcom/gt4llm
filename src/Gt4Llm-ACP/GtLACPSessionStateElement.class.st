@@ -20,9 +20,7 @@ GtLACPSessionStateElement >> initialize [
 	super initialize.
 	label := BrLabel new
 			id: #'acp-session-state-label';
-			aptitude: (BrGlamorousLabelAptitude new glamorousRegularFont
-					fontSize: 11;
-					foreground: Color black);
+			aptitude: (BrGlamorousLabelAptitude new glamorousRegularFont fontSize: 11);
 			yourself.
 	marker := BrFrame new
 			id: #'acp-session-state-marker';
@@ -74,15 +72,15 @@ GtLACPSessionStateElement >> session: aSession [
 
 { #category : #accessing }
 GtLACPSessionStateElement >> stateColor [
-	"Keep session states readable while highlighting activity and failures."
-
-	state = #inputNeeded ifTrue: [ ^ GtLACPInputNeededElement amberColor ].
-	state = #ready ifTrue: [ ^ BrGlamorousColors successBackgroundColor ].
-	state = #prompting ifTrue: [ ^ Color fromHexString: '69C0FF' ].
+	| statusTheme |
+	statusTheme := self theme status.
+	state = #inputNeeded ifTrue: [ ^ statusTheme notificationBadgeBackground ].
+	state = #ready ifTrue: [ ^ statusTheme successBackgroundColor ].
+	state = #prompting ifTrue: [ ^ statusTheme activityBackgroundColor ].
 	(#(#starting #loading #disconnected) includes: state)
-		ifTrue: [ ^ BrGlamorousColors failureBackgroundColor ].
-	state = #failed ifTrue: [ ^ BrGlamorousColors errorBackgroundColor ].
-	^ BrGlamorousColors neutralBackgroundColor
+		ifTrue: [ ^ statusTheme failureBackgroundColor ].
+	state = #failed ifTrue: [ ^ statusTheme errorBackgroundColor ].
+	^ statusTheme neutralBackgroundColor
 ]
 
 { #category : #updating }
@@ -95,12 +93,12 @@ GtLACPSessionStateElement >> updateState [
 	pendingCount := count.
 	color := self stateColor.
 	marker
-		background: (self isHollowState ifTrue: [ Color transparent ] ifFalse: [ color ]);
+		background: (self isHollowState ifTrue: [ BlBackground transparent ] ifFalse: [ color ]);
 		border: (BlBorder paint: color width: 1).
 	text := state = #inputNeeded
 			ifTrue: [ count > 1
 					ifTrue: [ 'input needed · ' , count asString ]
 					ifFalse: [ 'input needed' ] ]
 			ifFalse: [ state asString ].
-	label text: text asRopedText
+	label text: text
 ]

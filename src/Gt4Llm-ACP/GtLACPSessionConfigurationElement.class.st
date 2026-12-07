@@ -28,9 +28,7 @@ GtLACPSessionConfigurationElement >> buildDetails [
 { #category : #building }
 GtLACPSessionConfigurationElement >> buildSectionLabel: aString [
 	^ BrLabel new
-		aptitude: (BrGlamorousLabelAptitude new
-				foreground: Color gray;
-				fontSize: 12);
+		aptitude: (BrGlamorousMetadataLabelAptitude new fontSize: 12);
 		text: aString , ':';
 		margin: (BlInsets
 				top: 5

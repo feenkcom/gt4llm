@@ -16,12 +16,13 @@ Class {
 
 { #category : #accessing }
 GtLACPWorkGraphLane >> color [
-	^ index isZero
-		ifTrue: [ Color gray ]
-		ifFalse: [ Color
-				h: index * 137.5 \\ 360
-				s: 0.65
-				v: 0.75 ]
+	^ self colorForTheme: BlTheme default
+]
+
+{ #category : #accessing }
+GtLACPWorkGraphLane >> colorForTheme: aTheme [
+	index isZero ifTrue: [ ^ aTheme status neutralBorderColor ].
+	^ aTheme default distinctTenStrongColors atWrap: index
 ]
 
 { #category : #accessing }
