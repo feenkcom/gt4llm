@@ -36,3 +36,8 @@ GtLStoredObjectExampleMethodReason >> exampleReference [
 GtLStoredObjectExampleMethodReason >> exampleReference: anExampleReference [
 	exampleReference := anExampleReference
 ]
+
+{ #category : #accessing }
+GtLStoredObjectExampleMethodReason >> reasonKind [
+	^ 'example'
+]

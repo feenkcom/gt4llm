@@ -35,7 +35,7 @@ GtLToolForApplyRefactoring >> applyPreview: aPreview displayOptions: aDisplayOpt
 	result
 		objectId: (anExecutionContext objectStorage
 				addNewObject: result
-				reason: (GtLStoredObjectStringReason text: 'Refactoring result')).
+				reason: (GtLStoredObjectRefactoringReason text: 'Refactoring result')).
 	^ result reportFor: aDisplayOptions
 ]
 

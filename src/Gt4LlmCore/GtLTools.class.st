@@ -75,6 +75,7 @@ GtLTools class >> gtObjectsExecution [
 	^ {GtLMagritteToolForSmalltalkCodeEvaluation new.
 		GtLToolForObjectView new.
 		GtLToolForObjectStorageList new.
+		GtLToolForResultPage new.
 		GtLMagritteToolForObjectStorageValue new.
 		GtLMagritteToolForObjectStorageSlotValue new}
 ]

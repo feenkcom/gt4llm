@@ -515,6 +515,8 @@ GtLToolForPreviewRefactoringExamples >> previewWithSeveralInvalidTransformations
 
 { #category : #examples }
 GtLToolForPreviewRefactoringExamples >> previewWithUnknownTransformation [
+	"A transformation that is none of the alternatives: the error lists their keys and its own"
+
 	<gtExample>
 	| transformation call |
 	transformation := Dictionary new
@@ -528,7 +530,7 @@ GtLToolForPreviewRefactoringExamples >> previewWithUnknownTransformation [
 	self
 		assertJSONSchemaValidationError: (self modelOf: call)
 		withPath: #('transformations' 0)
-		errorMessage: '@[transformations/0] anyOf expected'.
+		errorMessage: '@[transformations/0] anyOf expected: an object with the keys of one of the alternatives: RenameClass; AddClass; AddMethod; PushUpInstanceVariable; PushUpMethod; RemoveMethod; RenameMethod; RenameClassVariable; RenameInstanceVariable. Its keys are: RenameEverything.'.
 	^ call
 ]
 

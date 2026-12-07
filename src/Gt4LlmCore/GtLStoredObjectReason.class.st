@@ -1,5 +1,7 @@
 "
 Abstract explicit reason for why an object was stored in GtLObjectStorage.
+
+Each reason class answers its {{gtMethod:GtLStoredObjectReason>>#reasonKind}}, which listObjectStorage lists and filters: evaluation ({{gtClass:GtLStoredObjectCodeExecutionReason}}), example ({{gtClass:GtLStoredObjectExampleMethodReason}}), refactoring ({{gtClass:GtLStoredObjectRefactoringReason}}), pagination ({{gtClass:GtLStoredObjectIteratorReason}}), and other by default. A new kind of reason answers its own kind and adds it to {{gtMethod:GtLSearchStoredObjectReasonKindFilter class>>#reasonKinds}}.
 "
 Class {
 	#name : #GtLStoredObjectReason,
@@ -49,4 +51,11 @@ GtLStoredObjectReason >> printOn: aStream [
 { #category : #provenance }
 GtLStoredObjectReason >> provenanceToolCall [
 	^ nil
+]
+
+{ #category : #accessing }
+GtLStoredObjectReason >> reasonKind [
+	"What kind of reason I am, as listObjectStorage lists and filters it; see GtLSearchStoredObjectReasonKindFilter class>>#reasonKinds"
+
+	^ 'other'
 ]

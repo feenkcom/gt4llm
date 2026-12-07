@@ -8,6 +8,16 @@ Class {
 	#category : #'Gt4LlmCore-Core'
 }
 
+{ #category : #'instance creation' }
+GtMagriteJSONDataCreationVisitor class >> jsonObjectOf: anObject [
+	"The JSON object written for anObject with its Magritte descriptions, as an LLM gets it"
+
+	| visitor |
+	visitor := self new currentObject: anObject.
+	anObject magritteDescription acceptMagritte: visitor.
+	^ visitor jsonResult
+]
+
 { #category : #accessing }
 GtMagriteJSONDataCreationVisitor >> currentObject [
 	"we have this state because magritte does not return the value of the accepting a visitor"
@@ -43,23 +53,40 @@ GtMagriteJSONDataCreationVisitor >> visitDateAndTimeDescription: aDateTimeDescri
 ]
 
 { #category : #'visiting-description' }
+GtMagriteJSONDataCreationVisitor >> visitJsonObjectDescription: aDescription [
+	^ jsonResult := self currentObject perform: aDescription accessor readSelector
+]
+
+{ #category : #'visiting-description' }
 GtMagriteJSONDataCreationVisitor >> visitNumberDescription: aStringDescription [
 	^ jsonResult := self currentObject perform: aStringDescription accessor readSelector.
 ]
 
+{ #category : #visiting }
+GtMagriteJSONDataCreationVisitor >> visitPaginationStringsDescription: aDescription [
+	^ jsonResult := NeoJSONArray
+			withAll: (aDescription
+					encodeValue: (self currentObject perform: aDescription accessor readSelector))
+]
+
 { #category : #'visiting-description' }
 GtMagriteJSONDataCreationVisitor >> visitPriorityContainer: aContainer [
-	"The properties are keyed by the names of the accessors, as Strings (JSON keys)"
+	"The properties are keyed by the names of the accessors, as Strings (JSON keys). A nil value of a description that is omitted when nil has no key"
+
 	jsonResult := NeoJSONObject new.
 	(aContainer children
-		sorted: [ :aDescription | aDescription accessor readSelector] ascending)
+		sorted: [ :aDescription | aDescription accessor readSelector ] ascending)
 		do: [ :aDescription | 
 			| propertyValue visitor |
 			propertyValue := self currentObject
 					perform: aDescription accessor readSelector.
-			visitor := GtMagriteJSONDataCreationVisitor new currentObject: self currentObject.
-			aDescription acceptMagritte: visitor.
-			jsonResult at: aDescription accessor readSelector asString put: visitor jsonResult ].
+			(propertyValue isNil and: [ aDescription isOmittedWhenNil ])
+				ifFalse: [ visitor := GtMagriteJSONDataCreationVisitor new
+							currentObject: self currentObject.
+					aDescription acceptMagritte: visitor.
+					jsonResult
+						at: aDescription accessor readSelector asString
+						put: visitor jsonResult ] ].
 	^ jsonResult
 ]
 

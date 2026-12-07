@@ -8,7 +8,8 @@ Class {
 		'id',
 		'value',
 		'reason',
-		'objectStorage'
+		'objectStorage',
+		'sequenceNumber'
 	],
 	#category : #'Gt4LlmCore-Object Storage'
 }
@@ -216,8 +217,56 @@ GtLStoredObject >> reason [
 ]
 
 { #category : #accessing }
+GtLStoredObject >> reasonKind [
+	"The kind of my reason, as listObjectStorage lists and filters it. It never fails: a failing reason gives other"
+
+	^ [ reason reasonKind ] on: Error do: [ :anError | 'other' ]
+]
+
+{ #category : #'accessing - listing' }
+GtLStoredObject >> reasonStringIfFails: aBlock [
+	^ [ reason ifNil: [ '' ] ifNotNil: [ reason asReasonString asString ] ]
+		on: Error
+		do: [ :anError | aBlock value ]
+]
+
+{ #category : #'accessing - listing' }
+GtLStoredObject >> safeReasonString [
+	^ self reasonStringIfFails: [ 'Error printing reason' ]
+]
+
+{ #category : #accessing }
+GtLStoredObject >> sequenceNumber [
+	^ sequenceNumber
+]
+
+{ #category : #accessing }
+GtLStoredObject >> sequenceNumber: aNumber [
+	sequenceNumber := aNumber
+]
+
+{ #category : #accessing }
 GtLStoredObject >> storedValue [
 	^ value
+]
+
+{ #category : #'accessing - listing' }
+GtLStoredObject >> storedValueClass [
+	"A mirror primitive: it sends no message to the value, which may be a ProtoObject or a proxy. GemStone has no such primitive in thisContext"
+
+	<gsCode: '	^ value class'>
+	^ thisContext objectClass: value
+]
+
+{ #category : #'accessing - listing' }
+GtLStoredObject >> storedValuePrintStringLimitedTo: aNumber [
+	"The printString of the value cut at aNumber characters (with a cut marker), or a replacement when printing fails. A value that is not an Object, such as a ProtoObject, is not sent printString"
+
+	(self storedValueClass includesBehavior: Object)
+		ifFalse: [ ^ 'an instance of ' , self storedValueClass name ].
+	^ [ value printStringLimitedTo: aNumber ]
+		on: Error
+		do: [ :anError | 'Error printing object' ]
 ]
 
 { #category : #deprecated }
