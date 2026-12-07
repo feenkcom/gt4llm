@@ -33,6 +33,22 @@ GtLMessageStylerExamples >> annotationSamples [
 
 ]
 
+{ #category : #asserting }
+GtLMessageStylerExamples >> assertRangedFileTool: aTool opens: aFile atLine: aLine highlights: aString [
+	| reference text highlights |
+	self assert: (aTool isKindOf: GtInspectorTool).
+	reference := aTool object.
+	self assert: (reference isKindOf: GtFileReferenceWithRanges).
+	self assert: reference fullName equals: aFile asAbsolute fullName.
+	self assert: reference firstStartLine equals: aLine.
+	text := reference highlightedText.
+	highlights := OrderedCollection new.
+	text
+		findAttributesSuchThat: [ :each | each isKindOf: BlTextHighlightAttribute ]
+		indicesDo: [ :start :stop :attribute | highlights add: (text from: start to: stop) asString ].
+	self assert: highlights asArray equals: {aString}
+]
+
 { #category : #'examples - markdown' }
 GtLMessageStylerExamples >> boldDelimitersAreHiddenInitially [
 	<gtExample>
@@ -1259,27 +1275,11 @@ GtLMessageStylerExamples >> inlineReferenceParserIsReused [
 
 { #category : #private }
 GtLMessageStylerExamples >> inlineReferenceScripterFor: source label: expectedLabel assertTool: assertion [
-	| editor scripter buttons tool |
-	editor := BrEditor new
-			aptitude: BrGlamorousRegularEditorAptitude;
-			beReadOnlyWithSelection;
-			hExact: 800;
-			vFitContent;
-			text: (GtLMessageStyler new privateStyle: source asRopedText);
-			yourself.
-	scripter := BlScripter new element: editor.
-	buttons := (editor query // BrButton) all.
-	self
-		assert: (buttons collect: [ :button | button label asString ]) asArray
-		equals: {expectedLabel}.
-	buttons first
-		when: GtPhlowObjectToSpawn
-		do: [ :event | 
-			tool := event tool.
-			event consumed: true ].
-	scripter clickStep: [ :step | step // BrButton ].
-	assertion value: tool.
-	^ scripter
+	^ self
+		linkScripterFor: source
+		label: expectedLabel
+		clickLabel: 'Open ' , expectedLabel
+		assertTool: assertion
 ]
 
 { #category : #examples }
@@ -1368,6 +1368,111 @@ GtLMessageStylerExamples >> italicDelimitersAreHiddenInitially [
 						anySatisfy: [ :attribute | attribute isKindOf: BrTextAdornmentDynamicAttribute ])
 						not ].
 	^ text
+]
+
+{ #category : #private }
+GtLMessageStylerExamples >> linkScripterFor: source label: expectedLabel clickLabel: aClickLabel assertTool: assertion [
+	| editor scripter buttons tool |
+	editor := BrEditor new
+			aptitude: BrGlamorousRegularEditorAptitude;
+			beReadOnlyWithSelection;
+			hExact: 800;
+			vFitContent;
+			text: (GtLMessageStyler new privateStyle: source asRopedText);
+			yourself.
+	scripter := BlScripter new element: editor.
+	buttons := (editor query // BrButton) all.
+	self
+		assert: (buttons collect: [ :button | button label asString ]) asArray
+		equals: {expectedLabel}.
+	buttons first
+		when: GtPhlowObjectToSpawn
+		do: [ :event | 
+			tool := event tool.
+			event consumed: true ].
+	scripter
+		clickStep: [ :step | 
+			step label: aClickLabel.
+			step // BrButton ].
+	assertion value: tool.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> markdownFileLineRangeParser [
+	<gtExample>
+	| styler parser |
+	styler := GtLMessageStyler new.
+	parser := styler fileLineRangeParser.
+	self assert: styler fileLineRangeParser == parser.
+	self
+		assert: (parser parse: '/src/main.rs:44')
+		equals: '/src/main.rs' -> (44 to: 44).
+	self
+		assert: (parser parse: 'file:///src/set:12/main.rs:44-46')
+		equals: 'file:///src/set:12/main.rs' -> (44 to: 46).
+	#('/src/main.rs' ':44' '/src/main.rs:44-' '/src/main.rs:44--46' '/src/main.rs:44-46x')
+		do: [ :destination | self assert: (parser parse: destination) isPetit2Failure ].
+	^ parser
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> markdownFileLinkSelectsInclusiveRange [
+	<gtExample>
+	| file source |
+	file := FileReference newTempFilePrefix: 'gt-markdown-link-' suffix: '.txt'.
+	[ file
+		writeStreamDo: [ :stream | stream nextPutAll: (String crlf join: #('Éléments' 'Second' 'Troisième')) ].
+	source := '[Source](' , file asZnUrl asString , ':2-3)'.
+	^ self
+		linkScripterFor: source
+		label: 'Source'
+		clickLabel: 'Open the selected source range'
+		assertTool: [ :tool | 
+			self
+				assertRangedFileTool: tool
+				opens: file
+				atLine: 2
+				highlights: 'Second' , String crlf , 'Troisième' ] ]
+		ensure: [ file ensureDelete ]
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> markdownFileLinkSelectsLine [
+	<gtExample>
+	| file source |
+	file := FileReference newTempFilePrefix: 'gt-markdown-link ' suffix: '.txt'.
+	[ file
+		writeStreamDo: [ :stream | stream nextPutAll: (String lf join: #('First' 'Second' 'Third')) ].
+	source := '[Source](<' , file fullName , ':2>)'.
+	^ self
+		linkScripterFor: source
+		label: 'Source'
+		clickLabel: 'Open the selected source line'
+		assertTool: [ :tool | 
+			self
+				assertRangedFileTool: tool
+				opens: file
+				atLine: 2
+				highlights: 'Second' , String lf ] ] ensure: [ file ensureDelete ]
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> markdownFileLinkWithoutRangeOpensFile [
+	<gtExample>
+	| file source |
+	file := FileReference newTempFilePrefix: 'gt-markdown-link-' suffix: '.txt'.
+	[ file writeStreamDo: [ :stream | stream nextPutAll: 'Example file' ].
+	source := '[Source](' , file fullName , ')'.
+	^ self
+		linkScripterFor: source
+		label: 'Source'
+		clickLabel: 'Open the source file'
+		assertTool: [ :tool | 
+			self assert: (tool isKindOf: GtInspectorTool).
+			self assert: tool object class equals: FileReference.
+			self assert: tool object equals: file asAbsolute ] ]
+		ensure: [ file ensureDelete ]
 ]
 
 { #category : #private }

@@ -9,7 +9,8 @@ Class {
 		'expanded',
 		'elements',
 		'objectRegistry',
-		'inlineReferenceParser'
+		'inlineReferenceParser',
+		'fileLineRangeParser'
 	],
 	#category : #'Gt4LlmCore-UI'
 }
@@ -131,6 +132,45 @@ GtLMessageStyler >> executionResults: anObject [
 { #category : #accessing }
 GtLMessageStyler >> expanded [
 	^ expanded
+]
+
+{ #category : #private }
+GtLMessageStyler >> fileLineRangeParser [
+	^ fileLineRangeParser
+		ifNil: [ | lineNumber singleLine lineRange suffix path |
+			lineNumber := #digit asPParser plus flatten.
+			singleLine := lineNumber
+					==> [ :line | 
+						{line.
+							line} ].
+			lineRange := lineNumber , $- asPParser , lineNumber
+					map: [ :first :_separator :last | 
+						{first.
+							last} ].
+			suffix := ($: asPParser , (lineRange / singleLine)) end ==> #second.
+			path := suffix negate plus flatten.
+			fileLineRangeParser := (path , suffix
+					map: [ :filePath :lines | filePath -> (lines first asNumber to: lines last asNumber) ])
+					optimize ]
+]
+
+{ #category : #private }
+GtLMessageStyler >> fileReferenceWithLineRangeFor: aUrlString [
+	| parsed lines fileUrl file |
+	parsed := self fileLineRangeParser parse: aUrlString onError: [ ^ nil ].
+	lines := parsed value.
+	(lines isEmpty or: [ lines first < 1 ]) ifTrue: [ ^ nil ].
+	(self isValidLink: aUrlString) ifTrue: [ ^ nil ].
+	fileUrl := self resolveUrl: parsed key.
+	fileUrl isFile ifFalse: [ ^ nil ].
+	file := fileUrl asFileReference.
+	file isFile ifFalse: [ ^ nil ].	"Use the next line boundary to include the full last line."
+	^ file asGtFileReferenceWithRanges
+		addStartLine: lines first
+			startColumn: 1
+			endLine: lines last + 1
+			endColumn: 0;
+		yourself
 ]
 
 { #category : #generated }
@@ -647,7 +687,6 @@ GtLMessageStyler >> styleExternalLink: anExternalLink [
 		ifTrue: [ linkText italic foreground: self theme markup foreground.
 			^ self ].
 
-	self styleLinkText: linkText valid: (self isValidLink: anExternalLink url).
 	self styleAutoHiding: anExternalLink sourceInterval text: linkText.
 	self styleExternalLinkButton: anExternalLink text: linkText
 ]
@@ -659,7 +698,8 @@ GtLMessageStyler >> styleExternalLinkButton: aLink text: aSubText [
 	If the link is empty, open a dialog allowing the user to select a file"
 
 	aLink url
-		ifEmpty: [ self styleFileSelection: aLink text: aSubText ]
+		ifEmpty: [ self styleLinkText: aSubText valid: false.
+			self styleFileSelection: aLink text: aSubText ]
 		ifNotEmpty: [ self styleOpenExternalLinkButton: aLink text: aSubText ]
 ]
 
@@ -816,13 +856,19 @@ GtLMessageStyler >> styleOpenExternalImage: aLink text: aSubText [
 GtLMessageStyler >> styleOpenExternalLinkButton: aLink text: aSubText [
 	"Append a button to the supplied link text that opens the link"
 
+	| url hasLineRange |
+	url := aLink url.
+	hasLineRange := (self fileReferenceWithLineRangeFor: url) isNotNil.
+	self
+		styleLinkText: aSubText
+		valid: (hasLineRange or: [ self isValidLink: url ]).
 	aSubText
 		appendingAdornment: [ :aTBrTextEditorTextualPiece :anEditorElement | 
 			| button oldLook aLinkLook |
 			button := self class
 					textLinkButtonPadding: aTBrTextEditorTextualPiece wordPadding
 					margin: aTBrTextEditorTextualPiece wordMargin
-					valid: (self isValidLink: aLink url).
+					valid: (hasLineRange or: [ self isValidLink: url ]).
 			oldLook := button aptitude.
 			aLinkLook := BrGlamorousButtonLabelAndIconAptitude new
 					defaultColor: oldLook defaultColor;
@@ -830,7 +876,7 @@ GtLMessageStyler >> styleOpenExternalLinkButton: aLink text: aSubText [
 			button
 				removeAptitude: oldLook;
 				addAptitude: aLinkLook;
-				addAptitude: (BrGlamorousWithExplicitTooltipAptitude text: aLink url asString asRopedText);
+				addAptitude: (BrGlamorousWithExplicitTooltipAptitude text: url asRopedText);
 				icon: BrGlamorousVectorIcons link;
 				addAptitude: (BrLazyStyleCommonAptitude new
 						@ [ aLinkLook icon ];
@@ -838,11 +884,15 @@ GtLMessageStyler >> styleOpenExternalLinkButton: aLink text: aSubText [
 						hovered: [ :aStyle | aStyle background: aLinkLook hoveredColor ]);
 				label: aLink displayLabel;
 				action: [ :aButton | 
-					| urlUtility |
-					urlUtility := self resolveUrl: aLink url.
-					urlUtility isFile
-						ifTrue: [ aButton phlow spawnObject: urlUtility asFileReference ]
-						ifFalse: [ WebBrowser openOn: urlUtility asString ] ].
+					| rangedFile |
+					rangedFile := self fileReferenceWithLineRangeFor: url.
+					rangedFile
+						ifNotNil: [ aButton phlow spawnObject: rangedFile ]
+						ifNil: [ | urlUtility |
+							urlUtility := self resolveUrl: url.
+							urlUtility isFile
+								ifTrue: [ aButton phlow spawnObject: urlUtility asFileReference ]
+								ifFalse: [ WebBrowser openOn: urlUtility asString ] ] ].
 			button ]
 ]
 
