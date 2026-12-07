@@ -60,10 +60,9 @@ GtLToolUnknownKeysExamples >> errorsInsideAnAlternative [
 						-> {{'RenameKlass' -> {'className' -> 'A'} asDictionary} asDictionary}}
 					asDictionary.
 	self
-		assert: ((json at: 'errorMessage')
-				beginsWith: '@[transformations/0] anyOf expected: an object with the keys of one of the alternatives: RenameClass; AddClass; ').
-	self
-		assert: ((json at: 'errorMessage') endsWith: ' Its keys are: RenameKlass.').
+		assertNoAlternativeMessage: (json at: 'errorMessage')
+		alternatives: #('AddClass' 'RenameClass' 'AddMethod' 'PushUpInstanceVariable' 'PushUpMethod' 'RemoveMethod' 'RenameMethod' 'RenameClassVariable' 'RenameInstanceVariable')
+		keys: 'RenameKlass'.
 	^ json
 ]
 
