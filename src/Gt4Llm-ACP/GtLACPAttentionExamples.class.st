@@ -54,7 +54,6 @@ GtLACPAttentionExamples >> duplicatePermissionDoesNotNotifyTwice [
 	<gtExample>
 	| context root request |
 	context := self permissionContext.
-	self assert: 1 /0.
 	root := context at: 'session'.
 	request := context at: 'request'.
 	GtLACPPermissionScripterExamples new
