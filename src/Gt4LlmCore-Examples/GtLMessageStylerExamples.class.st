@@ -35,18 +35,18 @@ GtLMessageStylerExamples >> annotationSamples [
 
 { #category : #asserting }
 GtLMessageStylerExamples >> assertRangedFileTool: aTool opens: aFile atLine: aLine highlights: aString [
-	| reference text highlights |
+	| reference ranges range |
 	self assert: (aTool isKindOf: GtInspectorTool).
 	reference := aTool object.
 	self assert: (reference isKindOf: GtFileReferenceWithRanges).
 	self assert: reference fullName equals: aFile asAbsolute fullName.
 	self assert: reference firstStartLine equals: aLine.
-	text := reference highlightedText.
-	highlights := OrderedCollection new.
-	text
-		findAttributesSuchThat: [ :each | each isKindOf: BlTextHighlightAttribute ]
-		indicesDo: [ :start :stop :attribute | highlights add: (text from: start to: stop) asString ].
-	self assert: highlights asArray equals: {aString}
+	ranges := reference highlightedRanges.
+	self assert: ranges size equals: 1.
+	range := ranges first.
+	self
+		assert: (reference contents copyFrom: range startIndex to: range endIndex)
+		equals: aString
 ]
 
 { #category : #'examples - markdown' }
