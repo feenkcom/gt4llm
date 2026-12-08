@@ -4,6 +4,11 @@ Class {
 	#category : #'Gt4Llm-ACP-Session states'
 }
 
+{ #category : #presentation }
+GtLACPSessionPromptingState >> badgeColorIn: aStatusTheme [
+	^ aStatusTheme activityBackgroundColor
+]
+
 { #category : #testing }
 GtLACPSessionPromptingState >> canCancel [
 	^ session currentTurn notNil and: [ session currentTurn canCancel ]
@@ -31,7 +36,11 @@ GtLACPSessionPromptingState >> promptFailed: aReason turn: aTurn [
 
 { #category : #prompting }
 GtLACPSessionPromptingState >> promptSucceeded: result turn: aTurn [
+	| reason |
 	session currentTurn == aTurn ifFalse: [ ^ session ].
-	aTurn complete: (result at: 'stopReason').
+	reason := result at: 'stopReason'.
+	(reason = 'end_turn' and: [ aTurn hasClaudeBackgroundWork ])
+		ifTrue: [ ^ session waitForBackgroundWorkFor: aTurn stopReason: reason ].
+	aTurn complete: reason.
 	session state: GtLACPSessionReadyState new
 ]

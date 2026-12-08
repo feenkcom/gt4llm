@@ -134,6 +134,11 @@ GtLACPPromptTurnState >> isRunning [
 	^ false
 ]
 
+{ #category : #testing }
+GtLACPPromptTurnState >> isWaitingForBackgroundWork [
+	^ false
+]
+
 { #category : #accessing }
 GtLACPPromptTurnState >> name [
 	^ self subclassResponsibility

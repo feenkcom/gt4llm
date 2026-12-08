@@ -356,7 +356,8 @@ GtLACPSessionRegistry >> sessionsByState [
 
 	| allSessions byState |
 	allSessions := self sessions.
-	byState := (allSessions groupedBy: #presentationState) associations
+	byState := (allSessions
+			groupedBy: [ :aSession | aSession presentationState name ]) associations
 			sorted: [ :a :b | a key <= b key ].
 	^ {'All' -> allSessions} , byState
 ]

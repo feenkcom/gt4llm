@@ -15,6 +15,21 @@ GtLACPSessionState >> asString [
 	^ self name asString
 ]
 
+{ #category : #actions }
+GtLACPSessionState >> backgroundWorkChanged [
+	^ self
+]
+
+{ #category : #presentation }
+GtLACPSessionState >> badgeBackgroundColorIn: aStatusTheme [
+	^ self badgeColorIn: aStatusTheme
+]
+
+{ #category : #presentation }
+GtLACPSessionState >> badgeColorIn: aStatusTheme [
+	^ aStatusTheme neutralBackgroundColor
+]
+
 { #category : #testing }
 GtLACPSessionState >> canCancel [
 	^ false
@@ -64,6 +79,11 @@ GtLACPSessionState >> isFailed [
 ]
 
 { #category : #testing }
+GtLACPSessionState >> isInputNeeded [
+	^ false
+]
+
+{ #category : #testing }
 GtLACPSessionState >> isLoading [
 	^ false
 ]
@@ -103,6 +123,16 @@ GtLACPSessionState >> isUnknown [
 	^ false
 ]
 
+{ #category : #testing }
+GtLACPSessionState >> isWaitingForBackgroundWork [
+	^ false
+]
+
+{ #category : #accessing }
+GtLACPSessionState >> lifecycleState [
+	^ self
+]
+
 { #category : #lifecycle }
 GtLACPSessionState >> load: anId [
 	^ session performLoad: anId
@@ -121,6 +151,11 @@ GtLACPSessionState >> operationFailed [
 { #category : #lifecycle }
 GtLACPSessionState >> operationSucceeded [
 	session state: GtLACPSessionReadyState new
+]
+
+{ #category : #accessing }
+GtLACPSessionState >> pendingInteractions [
+	^ #()
 ]
 
 { #category : #printing }

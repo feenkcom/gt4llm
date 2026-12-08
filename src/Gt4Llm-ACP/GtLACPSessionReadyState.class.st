@@ -4,6 +4,11 @@ Class {
 	#category : #'Gt4Llm-ACP-Session states'
 }
 
+{ #category : #presentation }
+GtLACPSessionReadyState >> badgeColorIn: aStatusTheme [
+	^ aStatusTheme successBackgroundColor
+]
+
 { #category : #testing }
 GtLACPSessionReadyState >> canPrompt [
 	^ true

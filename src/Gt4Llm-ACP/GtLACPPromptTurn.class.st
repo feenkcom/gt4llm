@@ -22,7 +22,9 @@ Class {
 		'workUpdates',
 		'delegatedSessions',
 		'elicitationRequests',
-		'lastReceivedUpdate'
+		'lastReceivedUpdate',
+		'claudeBackgroundWork',
+		'foregroundReply'
 	],
 	#category : #'Gt4Llm-ACP-Core'
 }
@@ -105,6 +107,12 @@ GtLACPPromptTurn >> cancelPendingInteractions [
 GtLACPPromptTurn >> childCoordinationMessages [
  ^ messages select: [ :message |
   message isInterSessionMessage and: [ message isChildCoordination ] ]
+]
+
+{ #category : #accessing }
+GtLACPPromptTurn >> claudeBackgroundWork [
+	^ claudeBackgroundWork
+		ifNil: [ claudeBackgroundWork := GtLACPClaudeCodeBackgroundWork new ]
 ]
 
 { #category : #lifecycle }
@@ -194,6 +202,11 @@ GtLACPPromptTurn >> finishedAt: anObject [
  finishedAt := anObject
 ]
 
+{ #category : #accessing }
+GtLACPPromptTurn >> foregroundReply [
+	^ foregroundReply
+]
+
 { #category : #views }
 GtLACPPromptTurn >> gtActivityFor: aView [
  <gtView>
@@ -265,6 +278,11 @@ GtLACPPromptTurn >> gtPermissionsFor: aView [
 GtLACPPromptTurn >> gtToolsFor: aView [
  <gtView>
  ^ aView list title: 'Tool calls'; priority: 20; items: [ toolCalls copy ]; itemText: #title; actionUpdateButtonTooltip: 'Refresh tool calls'
+]
+
+{ #category : #testing }
+GtLACPPromptTurn >> hasClaudeBackgroundWork [
+	^ claudeBackgroundWork notNil and: [ claudeBackgroundWork hasBackgroundWork ]
 ]
 
 { #category : #testing }
@@ -364,6 +382,11 @@ GtLACPPromptTurn >> isRunning [
 	^ self state isRunning
 ]
 
+{ #category : #testing }
+GtLACPPromptTurn >> isWaitingForBackgroundWork [
+	^ self state isWaitingForBackgroundWork
+]
+
 { #category : #'private - accessing' }
 GtLACPPromptTurn >> lastAgentMessage [
 	^ messages reversed
@@ -443,8 +466,8 @@ GtLACPPromptTurn >> performClose [
 { #category : #'private - lifecycle' }
 GtLACPPromptTurn >> performComplete: aReason [
 	stopReason := aReason.
-	self state: (GtLACPPromptTurnState forStopReason: aReason).
 	finishedAt := DateAndTime now.
+	self state: (GtLACPPromptTurnState forStopReason: aReason).
 	self cancelPendingInteractions
 ]
 
@@ -506,6 +529,10 @@ GtLACPPromptTurn >> receiveSessionUpdate: anUpdate [
 	lastReceivedUpdate := anUpdate.
 	aDictionary := anUpdate data.
 	kind := aDictionary at: 'sessionUpdate'.
+	(self isWaitingForBackgroundWork
+		and: [ #('agent_message_chunk' 'agent_thought_chunk' 'tool_call') includes: kind ])
+		ifTrue: [ self claudeBackgroundWork noteFollowUpOutput.
+			self session state backgroundWorkChanged ].
 	(#('tool_call' 'tool_call_update') includes: kind)
 		ifTrue: [ ^ self updateToolCall: aDictionary ].
 	aRole := {'agent_message_chunk' -> #agent.
@@ -642,8 +669,13 @@ GtLACPPromptTurn >> state [
 
 { #category : #accessing }
 GtLACPPromptTurn >> state: aState [
+	| previous |
+	previous := state.
 	state := aState.
-	state turn: self
+	state turn: self.
+	state isFinished ifTrue: [ claudeBackgroundWork := nil ].
+	(previous notNil and: [ previous isWaitingForBackgroundWork ])
+		ifTrue: [ previous signalSettled ]
 ]
 
 { #category : #accessing }
@@ -698,10 +730,22 @@ GtLACPPromptTurn >> userMessages [
  ^ messages select: [ :each | each isKindOf: GtLACPUserMessage ]
 ]
 
+{ #category : #actions }
+GtLACPPromptTurn >> waitForBackgroundWork [
+	foregroundReply := self lastAgentMessage.
+	self state: GtLACPPromptTurnWaitingForBackgroundWorkState new
+]
+
 { #category : #waiting }
 GtLACPPromptTurn >> waitForSeconds: seconds [
- request waitForSeconds: seconds.
- ^ self
+	| deadline currentState |
+	deadline := DateAndTime now + seconds seconds.
+	request waitForSeconds: seconds.
+	currentState := self state.
+	currentState isWaitingForBackgroundWork
+		ifTrue: [ currentState
+				waitForMilliseconds: ((deadline - DateAndTime now) asMilliSeconds max: 0) ].
+	^ self
 ]
 
 { #category : #accessing }

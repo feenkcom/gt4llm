@@ -203,6 +203,11 @@ GtLACPClient >> restartConnection: aConnection in: aDirectory [
 ]
 
 { #category : #accessing }
+GtLACPClient >> sessionCreationMetadataFor: aConnection [
+	^ Dictionary new
+]
+
+{ #category : #accessing }
 GtLACPClient >> sessions [
  ^ sessions
 ]

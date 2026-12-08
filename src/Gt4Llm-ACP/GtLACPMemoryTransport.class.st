@@ -30,12 +30,15 @@ GtLACPMemoryTransport >> initialize [
 
 { #category : #io }
 GtLACPMemoryTransport >> receive: aDictionary [
- connection receive: aDictionary
+	connection receive: aDictionary
 ]
 
 { #category : #io }
 GtLACPMemoryTransport >> replyTo: aDictionary result: aResult [
- self receive: { 'jsonrpc' -> '2.0'. 'id' -> (aDictionary at: 'id'). 'result' -> aResult } asDictionary
+	self
+		receive: {'jsonrpc' -> '2.0'.
+				'id' -> (aDictionary at: 'id').
+				'result' -> aResult} asDictionary
 ]
 
 { #category : #accessing }

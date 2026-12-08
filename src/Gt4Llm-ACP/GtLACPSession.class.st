@@ -322,9 +322,11 @@ GtLACPSession >> create [
 
 { #category : #private }
 GtLACPSession >> creationParameters [
-	| parameters prompt |
+	| parameters metadata prompt |
 	parameters := {'cwd' -> directory fullName.
 			'mcpServers' -> client configuration mcpServers} asDictionary.
+	metadata := client sessionCreationMetadataFor: connection.
+	metadata ifNotEmpty: [ parameters at: '_meta' put: metadata ].
 	prompt := self systemPrompt.
 	prompt isEmpty ifTrue: [ ^ parameters ].
 	prompt validateCapabilities: connection capabilities.
@@ -738,6 +740,11 @@ GtLACPSession >> isUnknown [
 	^ self state isUnknown
 ]
 
+{ #category : #testing }
+GtLACPSession >> isWaitingForBackgroundWork [
+	^ self state isWaitingForBackgroundWork
+]
+
 { #category : #accessing }
 GtLACPSession >> latestContextUsageUpdate [
 	"Find raw evidence, including reports between turns. Ignore invalid reports."
@@ -946,8 +953,13 @@ GtLACPSession >> phlowContext [
 
 { #category : #accessing }
 GtLACPSession >> presentationState [
-	self pendingInteractions ifNotEmpty: [ ^ #inputNeeded ].
-	^ self stateName
+	| pending |
+	pending := self pendingInteractions.
+	^ pending
+		ifEmpty: [ self state ]
+		ifNotEmpty: [ GtLACPSessionInputNeededState new
+				lifecycleState: self state pendingInteractions: pending;
+				yourself ]
 ]
 
 { #category : #printing }
@@ -990,6 +1002,17 @@ GtLACPSession >> promptSucceeded: result turn: aTurn [
 	self updateToolSummarizers.
 	self announceMessageChanged: aTurn assistantMessage.
 	self announceConversationTreeChanged
+]
+
+{ #category : #updating }
+GtLACPSession >> receiveClaudeSDKMessage: aDictionary [
+	| turn |
+	self isSubagent ifTrue: [ ^ self ].
+	(self isPrompting or: [ self isWaitingForBackgroundWork ]) ifFalse: [ ^ self ].
+	turn := self currentTurn.
+	(turn isNil or: [ turn isActive not ]) ifTrue: [ ^ self ].
+	turn claudeBackgroundWork receiveSDKMessage: aDictionary.
+	self state backgroundWorkChanged
 ]
 
 { #category : #private }
@@ -1393,6 +1416,16 @@ GtLACPSession >> updates [
 { #category : #accessing }
 GtLACPSession >> updates: anObject [
  updates := anObject
+]
+
+{ #category : #actions }
+GtLACPSession >> waitForBackgroundWorkFor: aTurn stopReason: aString [
+	aTurn waitForBackgroundWork.
+	self
+		state: (GtLACPSessionWaitingForBackgroundWorkState new
+				turn: aTurn stopReason: aString;
+				yourself).
+	self state backgroundWorkChanged
 ]
 
 { #category : #accessing }

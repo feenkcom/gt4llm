@@ -85,7 +85,7 @@ GtLACPSessionStateExamples >> connectionLossDelegatesToState [
 { #category : #examples }
 GtLACPSessionStateExamples >> initialStateIsAnObject [
 	<gtExample>
-	| session |
+	| session presentation |
 	session := GtLACPSession new.
 	self assert: session state class equals: GtLACPSessionNewState.
 	self assert: session state session == session.
@@ -94,7 +94,11 @@ GtLACPSessionStateExamples >> initialStateIsAnObject [
 	self assert: session canClose.
 	self assert: session canCancel not.
 	self assert: session stateName equals: #new.
-	self assert: session presentationState equals: #new.
+	presentation := session presentationState.
+	self assert: presentation == session state.
+	self assert: presentation lifecycleState == presentation.
+	self assert: presentation pendingInteractions isEmpty.
+	self assert: presentation isInputNeeded not.
 	^ session
 ]
 
@@ -244,7 +248,7 @@ GtLACPSessionStateExamples >> unknownStatesKeepTheirLabel [
 			yourself.
 	self assert: session isUnknown.
 	self assert: session state class equals: GtLACPSessionUnknownState.
-	self assert: session presentationState equals: #futureState.
+	self assert: session presentationState == session state.
 	self assert: session state asString equals: 'futureState'.
 	self assert: session canPrompt not.
 	self assert: session canCancel not.

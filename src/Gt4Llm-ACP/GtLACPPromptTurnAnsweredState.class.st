@@ -11,5 +11,7 @@ GtLACPPromptTurnAnsweredState class >> isAbstract [
 
 { #category : #accessing }
 GtLACPPromptTurnAnsweredState >> finalMessage [
-	^ turn lastAgentMessage
+	| answer |
+	answer := turn lastAgentMessage.
+	^ answer == turn foregroundReply ifTrue: [ nil ] ifFalse: [ answer ]
 ]

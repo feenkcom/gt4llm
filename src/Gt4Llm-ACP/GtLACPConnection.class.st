@@ -96,6 +96,8 @@ GtLACPConnection >> dispatch: aDictionary [
 	method = '$/cancel_request'
 		ifTrue: [ ^ self
 				cancelInboundRequest: (params at: 'requestId' ifAbsent: [ params at: 'id' ifAbsent: [ nil ] ]) ].
+	method = '_claude/sdkMessage'
+		ifTrue: [ ^ self receiveClaudeSDKMessage: params ].
 	(aDictionary includesKey: 'id') ifFalse: [ ^ self ].
 	(#('session/request_permission' 'elicitation/create' 'session/create_elicitation')
 		includes: method)
@@ -317,15 +319,27 @@ GtLACPConnection >> publishInputNotification: aNotification [
 
 { #category : #dispatching }
 GtLACPConnection >> receive: aDictionary [
- | aRequest |
- transcript record: aDictionary direction: #incoming.
- (aDictionary at: 'jsonrpc' ifAbsent: [ '' ]) = '2.0' ifFalse: [ self error: 'Invalid JSON-RPC version' ].
- (aDictionary includesKey: 'method') ifTrue: [ ^ self dispatch: aDictionary ].
- aRequest := lock critical: [ pendingRequests removeKey: (aDictionary at: 'id') ifAbsent: [ nil ] ].
- aRequest ifNil: [ ^ self ].
- (aDictionary includesKey: 'error')
-  ifTrue: [ aRequest fail: (aDictionary at: 'error') ]
-  ifFalse: [ aRequest complete: (aDictionary at: 'result') ]
+	| aRequest |
+	transcript record: aDictionary direction: #incoming.
+	(aDictionary at: 'jsonrpc' ifAbsent: [ '' ]) = '2.0'
+		ifFalse: [ self error: 'Invalid JSON-RPC version' ].
+	(aDictionary includesKey: 'method') ifTrue: [ ^ self dispatch: aDictionary ].
+	aRequest := lock
+			critical: [ pendingRequests removeKey: (aDictionary at: 'id') ifAbsent: [ nil ] ].
+	aRequest ifNil: [ ^ self ].
+	(aDictionary includesKey: 'error')
+		ifTrue: [ aRequest fail: (aDictionary at: 'error') ]
+		ifFalse: [ aRequest complete: (aDictionary at: 'result') ]
+]
+
+{ #category : #private }
+GtLACPConnection >> receiveClaudeSDKMessage: params [
+	| sessionId message aSession |
+	sessionId := params at: 'sessionId' ifAbsent: [ ^ self ].
+	message := params at: 'message' ifAbsent: [ ^ self ].
+	(message isKindOf: Dictionary) ifFalse: [ ^ self ].
+	aSession := lock critical: [ sessions at: sessionId ifAbsent: [ nil ] ].
+	aSession ifNotNil: [ aSession receiveClaudeSDKMessage: message ]
 ]
 
 { #category : #receiving }
