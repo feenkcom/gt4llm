@@ -46,10 +46,9 @@ GtMagriteJSONDataCreationVisitor >> visitBooleanDescription: aStringDescription 
 
 { #category : #'visiting-description' }
 GtMagriteJSONDataCreationVisitor >> visitDateAndTimeDescription: aDateTimeDescription [
-	^ jsonResult := (self currentObject 
-			perform: aDateTimeDescription accessor readSelector) 
-				ifNotNil: [ :aDateAndTime |
-					aDateAndTime asIso8601 ].
+	^ jsonResult := (self currentObject
+			perform: aDateTimeDescription accessor readSelector)
+			ifNotNil: [ :aDateAndTime | aDateAndTime asIso8601Utc ]
 ]
 
 { #category : #'visiting-description' }
