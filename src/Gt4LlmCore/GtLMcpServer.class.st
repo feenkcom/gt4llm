@@ -33,7 +33,8 @@ Class {
 		'runningRequests',
 		'futureExecutionConfiguration',
 		'toolResultSerializer',
-		'toolsLock'
+		'toolsLock',
+		'bindingAddress'
 	],
 	#classVars : [
 		'Current'
@@ -215,6 +216,16 @@ GtLMcpServer >> beAsynchronous [
 { #category : #configuring }
 GtLMcpServer >> beSynchronous [
 	asynchronous := false
+]
+
+{ #category : #accessing }
+GtLMcpServer >> bindingAddress [
+	^ bindingAddress
+]
+
+{ #category : #accessing }
+GtLMcpServer >> bindingAddress: anAddress [
+	bindingAddress := anAddress
 ]
 
 { #category : #private }
@@ -1292,6 +1303,7 @@ GtLMcpServer >> start [
 	self gtDo: [  ] gemstoneDo: [ self beSynchronous ].
 	server := ZnMultiThreadedServer new
 			port: port;
+			bindingAddress: self bindingAddress;
 			delegate: (ZnDispatcherDelegate new
 					map: '/'
 					to: [ :request :response | self handleRequest: request ]).

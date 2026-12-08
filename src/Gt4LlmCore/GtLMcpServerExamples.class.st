@@ -511,6 +511,19 @@ GtLMcpServerExamples >> serverAnnouncesHistoryItemAdded [
 ]
 
 { #category : #examples }
+GtLMcpServerExamples >> serverBoundToLoopback [
+	<gtExample>
+	| server address |
+	address := #[127 0 0 1].
+	server := GtLMcpServer new bindingAddress: address.
+	[ server start.
+	self assert: server server isListening.
+	self assert: server server serverSocket localAddress equals: address ]
+		ensure: [ server stop ].
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerExamples >> serverClearAllRemovesHistoryAndErrors [
 	"clearAll removes the history and the error records, and announces the removed items; the removal of the errors is an errors announcement, on which the Errors view updates"
 

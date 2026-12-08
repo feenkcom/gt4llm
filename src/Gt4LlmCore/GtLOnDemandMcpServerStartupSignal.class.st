@@ -12,13 +12,15 @@ Class {
 
 { #category : #printing }
 GtLOnDemandMcpServerStartupSignal >> printOneLineContentsOn: aStream [
-
-	server ifNil:
-		[ aStream << 'Started on-demand MCP server' ]
-	ifNotNil:
-		[ aStream
-			<< 'Started on-demand MCP server on port: ';
-			print: server port ].
+	| address |
+	aStream << 'Started on-demand MCP server'.
+	server ifNil: [ ^ self ].
+	address := server bindingAddress ifNil: [ SocketAddress zero ].
+	aStream
+		<< ' on ';
+		<< (NetNameResolver stringFromAddress: address);
+		nextPut: $:;
+		print: server port
 ]
 
 { #category : #accessing }
