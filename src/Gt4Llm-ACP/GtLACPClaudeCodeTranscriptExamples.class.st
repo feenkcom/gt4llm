@@ -381,3 +381,49 @@ GtLACPClaudeCodeTranscriptExamples >> transcriptWithRecords: entries [
 	self writeRecords: entries to: file.
 	^ GtLACPClaudeCodeStoredSession on: file
 ]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> updatedAtRefreshesWhenReread [
+	<gtExample>
+	| session timestamp later |
+	session := self transcriptWithRecords: #().
+	timestamp := (DateAndTime fromString: '2026-11-01T10:00:00Z') asUTC.
+	later := timestamp + 1 minute.
+	self modificationTime: timestamp forFile: session file.
+	session read.
+	self assert: session updatedAt equals: timestamp.
+	self modificationTime: later forFile: session file.
+	session read.
+	self assert: session updatedAt equals: later.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> updatedAtUsesTranscriptModificationTime [
+	<gtExample>
+	| root older newer timestamp store sessions |
+	root := FileSystem memory root.
+	older := root / 'projects' / 'example' / (self firstId , '.jsonl').
+	newer := root / 'projects' / 'example' / (self secondId , '.jsonl').
+	self
+		writeRecords: {{'sessionId' -> self firstId.
+					'cwd' -> self projectDirectory fullName.
+					'timestamp' -> '2026-11-02T10:00:00Z'} asDictionary}
+		to: older.
+	self writeRecords: #() to: newer.
+	timestamp := (DateAndTime fromString: '2026-11-01T10:00:00Z') asUTC.
+	self modificationTime: timestamp - 1 second forFile: older.
+	self modificationTime: timestamp forFile: newer.
+	store := (GtLACPClaudeCodeSessionStore on: root) read.
+	sessions := store sessions.
+	self
+		assert: (sessions collect: #sessionId)
+		equals: {self secondId.
+				self firstId}.
+	self assert: sessions first updatedAt equals: timestamp.
+	self assert: sessions second updatedAt equals: timestamp - 1 second.
+	self assert: (sessions noneSatisfy: #hasRawBytes).
+	self assert: (sessions noneSatisfy: #hasRawData).
+	self assert: (sessions noneSatisfy: #hasParsedRecords).
+	^ store
+]

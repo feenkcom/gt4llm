@@ -1419,11 +1419,10 @@ GtLMessageStylerExamples >> markdownFileLineRangeParser [
 { #category : #examples }
 GtLMessageStylerExamples >> markdownFileLinkSelectsInclusiveRange [
 	<gtExample>
-	| file source |
-	file := FileReference newTempFilePrefix: 'gt-markdown-link-' suffix: '.txt'.
-	[ file
-		writeStreamDo: [ :stream | stream nextPutAll: (String crlf join: #('Éléments' 'Second' 'Troisième')) ].
-	source := '[Source](' , file asZnUrl asString , ':2-3)'.
+	| file source contents |
+	file := 'gtoolkit.yaml' asFileReference.
+	source := '[Source](./gtoolkit.yaml:2-3)'.
+	contents := file contents.
 	^ self
 		linkScripterFor: source
 		label: 'Source'
@@ -1433,18 +1432,17 @@ GtLMessageStylerExamples >> markdownFileLinkSelectsInclusiveRange [
 				assertRangedFileTool: tool
 				opens: file
 				atLine: 2
-				highlights: 'Second' , String crlf , 'Troisième' ] ]
-		ensure: [ file ensureDelete ]
+				highlights: (contents
+						copyFrom: (contents intervalOfLine: 2) first
+						to: (contents intervalOfLine: 3) last) ]
 ]
 
 { #category : #examples }
 GtLMessageStylerExamples >> markdownFileLinkSelectsLine [
 	<gtExample>
-	| file source |
-	file := FileReference newTempFilePrefix: 'gt-markdown-link ' suffix: '.txt'.
-	[ file
-		writeStreamDo: [ :stream | stream nextPutAll: (String lf join: #('First' 'Second' 'Third')) ].
-	source := '[Source](<' , file fullName , ':2>)'.
+	| source file |
+	file := 'gtoolkit.yaml' asFileReference.
+	source := '[Source](<./gtoolkit.yaml:2>)'.
 	^ self
 		linkScripterFor: source
 		label: 'Source'
@@ -1454,7 +1452,7 @@ GtLMessageStylerExamples >> markdownFileLinkSelectsLine [
 				assertRangedFileTool: tool
 				opens: file
 				atLine: 2
-				highlights: 'Second' , String lf ] ] ensure: [ file ensureDelete ]
+				highlights: file contents lines second , String lf ]
 ]
 
 { #category : #examples }

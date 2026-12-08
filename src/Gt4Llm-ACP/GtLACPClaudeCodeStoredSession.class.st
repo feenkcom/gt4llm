@@ -289,6 +289,12 @@ GtLACPClaudeCodeStoredSession >> read [
 	directoryRecordSelection := nil.
 	metadataRecords := nil.
 	sidecarRecords := nil.
+	file
+		ifNotNil: [ updatedAt := [ file modificationTime ifNotNil: [ :time | time asUTC ] ]
+					on: Error
+					do: [ :error | 
+						parseIssues add: (self newIssueAt: nil description: error messageText).
+						nil ] ].
 	^ self
 ]
 
