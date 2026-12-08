@@ -160,8 +160,7 @@ GtLACPAgentMessageElement >> updateHeader [
 		ifTrue: [ agentHeader
 				addChild: (BrLabel new
 						id: messageViewModel agentWorkIndicatorId;
-						aptitude: (BrGlamorousLabelAptitude new
-								foreground: BrGlamorousColors disabledButtonTextColor);
+						aptitude: BrGlamorousMetadataLabelAptitude;
 						text: (messageViewModel turn isCancelling
 								ifTrue: [ 'Stopping…' ]
 								ifFalse: [ 'Working…' ]);

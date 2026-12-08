@@ -129,7 +129,7 @@ GtLToolForPreviewRewrite >> previewNamespace: aNamespace description: aDescripti
 	preview
 		objectId: (anExecutionContext objectStorage
 				addNewObject: preview
-				reason: (GtLStoredObjectStringReason text: 'Rewrite preview')).
+				reason: (GtLStoredObjectRefactoringReason text: 'Rewrite preview')).
 	^ preview reportFor: aDisplayOptions
 ]
 

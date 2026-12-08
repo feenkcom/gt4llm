@@ -73,8 +73,8 @@ GtLACPSessionToolElement >> buildTitleLabel [
 { #category : #building }
 GtLACPSessionToolElement >> buildToolLabel [
 	^ BrLabel new
-		aptitude: (BrGlamorousLabelAptitude new glamorousRegularFontAndSize
-				foreground: Color gray;
+		aptitude: (BrGlamorousMetadataLabelAptitude new
+				glamorousRegularFontAndSize;
 				fontSize: 12);
 		text: 'ACP Session'
 ]

@@ -157,8 +157,7 @@ GtLExceptionStackTraceExamples >> failingTestStopsAtTheTestMethod [
 			executeTool: GtLToolForTestMethodRun new
 			withArguments: {'testReference'
 						-> {'testClassName' -> 'GtLExampleDummyMixedTest'.
-								'methodName' -> 'testError'.
-								'classSide' -> false} asDictionary} asDictionary.
+								'methodName' -> 'testError'} asDictionary} asDictionary.
 	lines := self linesOf: (((self jsonOf: call) at: 'exception') at: 'stackTrace').
 	self assert: lines first equals: 'Error(Exception)>>signal'.
 	self

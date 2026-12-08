@@ -38,7 +38,7 @@ GtLChatSessionWriter class >> defaultFileReferenceForUid: aUid [
 	^ (String
 		streamContents: [ :stream | 
 			stream
-				<< now asDate iso8601;
+				<< now asDate asIso8601;
 				<< '_';
 				<< now asTime hhmmss24;
 				<< '_';

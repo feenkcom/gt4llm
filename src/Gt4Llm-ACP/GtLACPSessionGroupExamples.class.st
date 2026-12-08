@@ -15,7 +15,7 @@ GtLACPSessionGroupExamples >> connectionConversationTreeDisplayed [
 	element := (root connection gtConversationTreeFor: GtPhlowView empty)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1100 @ 700;
@@ -54,7 +54,7 @@ GtLACPSessionGroupExamples >> conversationTreeDisplayed [
 			yourself)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1100 @ 700;
@@ -106,7 +106,7 @@ GtLACPSessionGroupExamples >> emptyConversationTree [
 	element := (group gtConversationTreeFor: GtPhlowView empty)
 			asElementDo: [ :widget | 
 				widget
-					background: Color white;
+					background: widget theme default contentBackground;
 					yourself ].
 	scripter := BlScripter new
 			extent: 1100 @ 700;

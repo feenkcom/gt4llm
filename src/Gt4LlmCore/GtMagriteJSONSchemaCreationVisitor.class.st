@@ -116,6 +116,19 @@ GtMagriteJSONSchemaCreationVisitor >> visitDateAndTimeDescription: aDateTimeDesc
 ]
 
 { #category : #visiting }
+GtMagriteJSONSchemaCreationVisitor >> visitJsonObjectDescription: aDescription [
+	"An object whose keys are not listed: no properties, and other keys are allowed"
+
+	| schema |
+	schema := NeoJSONObject new
+			at: 'type' put: 'object';
+			yourself.
+	aDescription hasComment
+		ifTrue: [ schema at: 'description' put: aDescription comment ].
+	^ currentSchema := schema
+]
+
+{ #category : #visiting }
 GtMagriteJSONSchemaCreationVisitor >> visitNumberDescription: aNumberDescription [
 	"The schema has the minimum and maximum of the description, when it has them"
 

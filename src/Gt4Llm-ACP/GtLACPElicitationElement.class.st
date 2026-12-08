@@ -269,6 +269,8 @@ GtLACPElicitationElement >> titleAndDescriptionFor: aDictionary defaultTitle: aT
 		at: 'description'
 		ifPresent: [ :description | 
 			description
-				ifNotNil: [ text := text , (('  ' , description) asRopedText foreground: Color gray) ] ].
+				ifNotNil: [ text := text
+							, (('  ' , description) asRopedText
+									foreground: self theme label metadataTextForeground) ] ].
 	^ text
 ]

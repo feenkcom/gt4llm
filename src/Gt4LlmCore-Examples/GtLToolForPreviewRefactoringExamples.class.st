@@ -515,8 +515,10 @@ GtLToolForPreviewRefactoringExamples >> previewWithSeveralInvalidTransformations
 
 { #category : #examples }
 GtLToolForPreviewRefactoringExamples >> previewWithUnknownTransformation [
+	"A transformation that is none of the alternatives: the error lists their keys and its own"
+
 	<gtExample>
-	| transformation call |
+	| transformation call error |
 	transformation := Dictionary new
 			at: 'RenameEverything' put: Dictionary new;
 			yourself.
@@ -525,10 +527,14 @@ GtLToolForPreviewRefactoringExamples >> previewWithUnknownTransformation [
 			withArguments: (self
 					argumentsWithTransformations: (Array with: transformation))
 			inContext: (GtLToolExecutionContext new objectStorage: GtLObjectStorage new).
+	error := self modelOf: call.
+	self assert: (error isKindOf: GtLJSONSchemaValidationErrorDomainObject).
+	self assert: error path equals: #('transformations' 0).
+	self assert: error messageText equals: error errorMessage.
 	self
-		assertJSONSchemaValidationError: (self modelOf: call)
-		withPath: #('transformations' 0)
-		errorMessage: '@[transformations/0] anyOf expected'.
+		assertNoAlternativeMessage: error errorMessage
+		alternatives: #('AddClass' 'RenameClass' 'AddMethod' 'PushUpInstanceVariable' 'PushUpMethod' 'RemoveMethod' 'RenameMethod' 'RenameClassVariable' 'RenameInstanceVariable')
+		keys: 'RenameEverything'.
 	^ call
 ]
 

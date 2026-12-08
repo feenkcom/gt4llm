@@ -35,7 +35,7 @@ GtLMagritteToolForSmalltalkCodeEvaluation >> description [
 - the playgroundPageReference: the databaseId and pageUid of the contextual playground page, with snippets and explanations specific to the object. Read it with getLepiterPageContents. It is null when the object has no playground page.
 2. if there is an exception, it gets the errorDetails (errorMessage, stackTrace, errorClass). It can also get other JSON or image entries each representing a view of the exception. Look at all of them to interpret the result.
 
-Do not compile code using this tool. Do not delete files using this tool. Use this tool only as a last resort to investigate objects.
+Do not compile code using this tool. Do not delete files using this tool.
 
 Arguments:
 - code: string

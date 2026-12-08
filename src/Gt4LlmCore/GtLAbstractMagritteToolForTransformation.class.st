@@ -48,7 +48,7 @@ GtLAbstractMagritteToolForTransformation >> applySpecification: aSpecification i
 			result
 				objectId: (aStorage
 						addNewObject: result
-						reason: (GtLStoredObjectStringReason text: self resultDescription)) ].
+						reason: (GtLStoredObjectRefactoringReason text: self resultDescription)) ].
 	^ result
 ]
 

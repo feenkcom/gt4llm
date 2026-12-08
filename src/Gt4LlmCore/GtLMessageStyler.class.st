@@ -24,21 +24,20 @@ GtLMessageStyler class >> textLinkButtonPadding: additionalPadding margin: addit
 
 { #category : #generated }
 GtLMessageStyler class >> textLinkButtonPadding: additionalPadding margin: additionalMargin valid: isValid [
-	"Answer a button used for in-text links in Lepiter.
-	This sets a common font, size, color and style for the button"
-
-	| color button |
+	| button aLabelAptitude aLinkTheme |
 	button := BrButton new.
 	button connector beVisualSource.
-
-	color := isValid
-			ifTrue: [ button theme link color ]
-			ifFalse: [ button theme link errorColor ].
-
+	aLabelAptitude := BrGlamorousButtonLabelAptitude new.
+	aLinkTheme := button theme link.
+	isValid
+		ifTrue: [ aLabelAptitude
+				defaultColor: aLinkTheme color;
+				hoveredColor: aLinkTheme hoveredColor ]
+		ifFalse: [ aLabelAptitude
+				defaultColor: aLinkTheme errorColor;
+				hoveredColor: aLinkTheme hoveredErrorColor ].
 	button
-		addAptitude: (BrGlamorousButtonLabelAptitude new
-				defaultColor: color;
-				hoveredColor: (color transformColor: [ :aColor | aColor muchDarker ]));
+		addAptitude: aLabelAptitude;
 		placeholderAlignment: #alignBottom;
 		padding: (BlInsets
 				top: 0
@@ -70,12 +69,11 @@ GtLMessageStyler >> coderButtonAttributeWithLabel: aLabelBlock valid: isValid wi
 					textLinkButtonPadding: (BlInsets top: 2)
 					margin: BlInsets empty
 					valid: isValid.
-			button aptitude glamorousCodeFont.
+			button aptitude defaultFont: button theme editor defaultCodeFont.
 			button
 				id: anId;
-				beSmallSize;
 				label: aLabelBlock value;
-				action: [ :aButton | aButton phlow spawnTool: (aBlock cull: aButton) ].
+				action: [ :aButton | aButton phlow spawnTool: (aBlock cull: aButton) ].	"beSmallSize;"
 
 			button viewModel
 				when: BlClickEvent
@@ -133,6 +131,18 @@ GtLMessageStyler >> executionResults: anObject [
 { #category : #accessing }
 GtLMessageStyler >> expanded [
 	^ expanded
+]
+
+{ #category : #private }
+GtLMessageStyler >> fileLineRangeParser [
+	^ LeRangedFileLinkResolver parser
+]
+
+{ #category : #private }
+GtLMessageStyler >> fileReferenceWithLineRangeFor: aUrlString [
+	^ LeRangedFileLinkResolver
+		fileReferenceFor: aUrlString
+		resolveUrl: [ :url | self resolveUrl: url ]
 ]
 
 { #category : #generated }
@@ -471,12 +481,11 @@ GtLMessageStyler >> styleButton: anAnnotation forValuable: aValuable defaultLabe
 				button := self class
 						textLinkButtonPadding: (BlInsets top: 2)
 						margin: BlInsets empty.
-				button aptitude glamorousCodeFont.
+				button aptitude defaultFont: button theme editor defaultCodeFont.
 				button
 					id: anId;
-					beSmallSize;
 					label: '?';
-					enabled: false.
+					enabled: false.	"beSmallSize;"
 
 				button
 					withAsyncFutureDo: [ :anElementFuture | 
@@ -486,11 +495,11 @@ GtLMessageStyler >> styleButton: anAnnotation forValuable: aValuable defaultLabe
 									label: '?';
 									enabled: false ];
 							whenError: [ :theButton :anError | 
-								| anErrorColor |
-								anErrorColor := theButton theme link errorColor.
+								| aLinkTheme |
+								aLinkTheme := theButton theme link.
 								theButton aptitude
-									defaultColor: anErrorColor;
-									hoveredColor: (anErrorColor transformColor: [ :aColor | aColor muchDarker ]).
+									defaultColor: aLinkTheme errorColor;
+									hoveredColor: aLinkTheme hoveredErrorColor.
 								theButton
 									label: (anError messageText ifEmpty: [ anError printString ]) asRopedText.
 								theButton action: [ :aButton | aButton phlow spawnObject: anError ].
@@ -650,7 +659,6 @@ GtLMessageStyler >> styleExternalLink: anExternalLink [
 		ifTrue: [ linkText italic foreground: self theme markup foreground.
 			^ self ].
 
-	self styleLinkText: linkText valid: (self isValidLink: anExternalLink url).
 	self styleAutoHiding: anExternalLink sourceInterval text: linkText.
 	self styleExternalLinkButton: anExternalLink text: linkText
 ]
@@ -662,7 +670,8 @@ GtLMessageStyler >> styleExternalLinkButton: aLink text: aSubText [
 	If the link is empty, open a dialog allowing the user to select a file"
 
 	aLink url
-		ifEmpty: [ self styleFileSelection: aLink text: aSubText ]
+		ifEmpty: [ self styleLinkText: aSubText valid: false.
+			self styleFileSelection: aLink text: aSubText ]
 		ifNotEmpty: [ self styleOpenExternalLinkButton: aLink text: aSubText ]
 ]
 
@@ -819,25 +828,43 @@ GtLMessageStyler >> styleOpenExternalImage: aLink text: aSubText [
 GtLMessageStyler >> styleOpenExternalLinkButton: aLink text: aSubText [
 	"Append a button to the supplied link text that opens the link"
 
+	| url hasLineRange |
+	url := aLink url.
+	hasLineRange := (self fileReferenceWithLineRangeFor: url) isNotNil.
+	self
+		styleLinkText: aSubText
+		valid: (hasLineRange or: [ self isValidLink: url ]).
 	aSubText
 		appendingAdornment: [ :aTBrTextEditorTextualPiece :anEditorElement | 
-			| button oldLook |
+			| button oldLook aLinkLook |
 			button := self class
 					textLinkButtonPadding: aTBrTextEditorTextualPiece wordPadding
-					margin: aTBrTextEditorTextualPiece wordMargin.
+					margin: aTBrTextEditorTextualPiece wordMargin
+					valid: (hasLineRange or: [ self isValidLink: url ]).
 			oldLook := button aptitude.
+			aLinkLook := BrGlamorousButtonLabelAndIconAptitude new
+					defaultColor: oldLook defaultColor;
+					hoveredColor: oldLook hoveredColor.
 			button
 				removeAptitude: oldLook;
-				addAptitude: (BrGlamorousButtonLabelAndIconAptitude new defaultColor: oldLook defaultColor);
-				addAptitude: (BrGlamorousWithExplicitTooltipAptitude text: aLink url asString asRopedText);
+				addAptitude: aLinkLook;
+				addAptitude: (BrGlamorousWithExplicitTooltipAptitude text: url asRopedText);
 				icon: BrGlamorousVectorIcons link;
+				addAptitude: (BrLazyStyleCommonAptitude new
+						@ [ aLinkLook icon ];
+						default: [ :aStyle | aStyle background: aLinkLook defaultColor ];
+						hovered: [ :aStyle | aStyle background: aLinkLook hoveredColor ]);
 				label: aLink displayLabel;
 				action: [ :aButton | 
-					| urlUtility |
-					urlUtility := self resolveUrl: aLink url.
-					urlUtility isFile
-						ifTrue: [ aButton phlow spawnObject: urlUtility asFileReference ]
-						ifFalse: [ WebBrowser openOn: urlUtility asString ] ].
+					| rangedFile |
+					rangedFile := self fileReferenceWithLineRangeFor: url.
+					rangedFile
+						ifNotNil: [ aButton phlow spawnObject: rangedFile ]
+						ifNil: [ | urlUtility |
+							urlUtility := self resolveUrl: url.
+							urlUtility isFile
+								ifTrue: [ aButton phlow spawnObject: urlUtility asFileReference ]
+								ifFalse: [ WebBrowser openOn: urlUtility asString ] ] ].
 			button ]
 ]
 
@@ -887,11 +914,10 @@ GtLMessageStyler >> symbolButtonAttributeFor: aSymbol [
 					textLinkButtonPadding: (BlInsets top: 2)
 					margin: BlInsets empty
 					valid: true.
-			button aptitude glamorousCodeFont.
+			button aptitude defaultFont: button theme editor defaultCodeFont.
 			button
-				beSmallSize;
 				label: '#' , aSymbol;
-				action: [ :aButton | aButton phlow spawnObject: aSymbol gtReferences ].
+				action: [ :aButton | aButton phlow spawnObject: aSymbol gtReferences ].	"beSmallSize;"
 			button ]
 ]
 
@@ -1015,7 +1041,7 @@ GtLMessageStyler >> visitCodeBlock: aCodeNode [
 		ifTrue: [ self styleSmalltalkCodeBlock: aCodeNode ]."
 
 	(self text from: aCodeNode startPosition to: aCodeNode stopPosition)
-		glamorousCodeFont.
+		defaultFont: self theme editor defaultCodeFont.
 	(self text
 		from: aCodeNode begin startPosition
 		to: aCodeNode beginWithLanguageStopPosition)
@@ -1105,7 +1131,7 @@ GtLMessageStyler >> visitFileReferenceAnnotation: aFileReferenceAnnotation [
 	(self text
 		from: aFileReferenceAnnotation parent startPosition
 		to: aFileReferenceAnnotation parent stopPosition)
-		glamorousCodeFont;
+		defaultFont: self theme editor defaultCodeFont;
 		foreground: self theme markup foreground.
 
 	^ aFileReferenceAnnotation
@@ -1224,7 +1250,7 @@ GtLMessageStyler >> visitPageAnnotation: aPageAnnotation [
 						valid: page isNotNil.
 				button
 					id: anId;
-					beSmallSize;
+					"beSmallSize;"
 					label: label;
 					enabled: page isNotNil.
 				page
@@ -1277,13 +1303,14 @@ GtLMessageStyler >> visitSymbolAnnotation: aSymbolAnnotation [
 GtLMessageStyler >> visitTable: aTable [
 	"Keep editable Markdown and append a native columned-list preview.
 	Style inline cell nodes only in the preview's local text coordinates."
+
 	| sourceText |
 	sourceText := text from: aTable startPosition to: aTable stopPosition.
-	sourceText glamorousCodeFont.
+	sourceText defaultFont: self theme editor defaultCodeFont.
 	self styleAutoHiding: aTable sourceInterval text: sourceText.
 	(text from: aTable stopPosition to: aTable stopPosition)
 		attribute: (BrTextAdornmentDynamicAttribute new
-			beAppend;
-			stencil: [ self tableElementFor: aTable ]).
+				beAppend;
+				stencil: [ self tableElementFor: aTable ]).
 	^ aTable
 ]
