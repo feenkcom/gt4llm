@@ -8,7 +8,8 @@ Class {
 	#classTraits : 'TGtUniqueInstance classTrait',
 	#instVars : [
 		'server',
-		'port'
+		'port',
+		'bindingAddress'
 	],
 	#category : #'Gt4LlmCore-Mcp'
 }
@@ -21,6 +22,19 @@ GtLOnDemandMcpServer class >> onRemoveUniqueInstance: anInstance [
 { #category : #accessing }
 GtLOnDemandMcpServer class >> uniqueInstance [
 	^ uniqueInstance ifNil: [ uniqueInstance := self new start ]
+]
+
+{ #category : #'instance creation' }
+GtLOnDemandMcpServer class >> uniqueInstanceOnAddress: anAddress [
+	uniqueInstance
+		ifNotNil: [ :instance | 
+			instance bindingAddress = anAddress
+				ifFalse: [ self
+						error: 'The on-demand MCP server is already configured for a different binding address' ].
+			^ instance start ].
+	^ uniqueInstance := self new
+			bindingAddress: anAddress;
+			start
 ]
 
 { #category : #accessing }
@@ -41,12 +55,22 @@ GtLOnDemandMcpServer >> addNewObject: anObject reasonString: aString [
 	^ self server objectStorage addNewObject: anObject reasonString: aString
 ]
 
+{ #category : #accessing }
+GtLOnDemandMcpServer >> bindingAddress [
+	^ bindingAddress
+]
+
+{ #category : #accessing }
+GtLOnDemandMcpServer >> bindingAddress: anAddress [
+	bindingAddress := anAddress
+]
+
 { #category : #private }
 GtLOnDemandMcpServer >> findAvailablePort [
 	| socket |
-	^ [ socket := Socket newTCP listenOn: 0.
-		socket localPort ]
-		ensure: [ socket ifNotNil: [ socket closeAndDestroy ] ]
+	socket := Socket newTCP.
+	^ [ socket bindTo: (self bindingAddress ifNil: [ SocketAddress zero ]) port: 0.
+	socket localPort ] ensure: [ socket closeAndDestroy ]
 ]
 
 { #category : #testing }
@@ -81,16 +105,21 @@ GtLOnDemandMcpServer >> server [
 
 { #category : #starting }
 GtLOnDemandMcpServer >> start [
+	| startupSignal |
 	self isRunning ifTrue: [ ^ self ].
 	server := GtLMcpServer new
-		port: self port;
-		addTools: GtLTools gt;
-		start.
-	GtLMcpServer current ifNil:
-		[ GtLMcpServer current: server ].
-	GtLOnDemandMcpServerStartupSignal new
-		server: self;
-		emit.
+			port: self port;
+			bindingAddress: self bindingAddress;
+			addTools: GtLTools gt;
+			start.
+	GtLMcpServer current ifNil: [ GtLMcpServer current: server ].
+	startupSignal := GtLOnDemandMcpServerStartupSignal new server: self.
+	startupSignal emit.
+	Stdio stdout 
+		<< (String streamContents: [ :stream |
+			startupSignal printOneLineContentsOn: stream ]);
+		lf;
+		flush.
 	^ self
 ]
 
