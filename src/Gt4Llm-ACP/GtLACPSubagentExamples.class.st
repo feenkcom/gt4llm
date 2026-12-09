@@ -170,6 +170,23 @@ GtLACPSubagentExamples >> announce: anId title: aTitle in: aParent [
  ^ aParent connection sessions at: anId
 ]
 
+{ #category : #asserting }
+GtLACPSubagentExamples >> assertWaitingForOwnedWorkIn: aScripter [
+	| root turn |
+	root := aScripter model.
+	turn := root currentTurn.
+	aScripter pulseUntilReady.
+	self assert: root isWaitingForBackgroundWork.
+	self assert: root canPrompt not.
+	self assert: turn isWaitingForBackgroundWork.
+	self assert: turn finalMessage isNil.
+	aScripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-section';
+				notExists ]
+]
+
 { #category : #examples }
 GtLACPSubagentExamples >> cancelChild [
 	<gtExample>
@@ -380,10 +397,119 @@ GtLACPSubagentExamples >> closingRootDetachesChildren [
 	root close.
 	self assert: root connection sessions isEmpty.
 	self assert: root connection state equals: #stopped.
-	self assert: child isClosed.
-	self assert: child childSessions first isClosed.
+	{child.
+		child childSessions first}
+		do: [ :closedChild | 
+			| workState |
+			self assert: closedChild isClosed.
+			workState := closedChild parentSubagent workState.
+			self assert: workState class equals: GtLACPSubagentClosedWorkState.
+			self assert: workState name equals: #closed.
+			self assert: workState isActive not ].
 	self assert: root childSessions size equals: 2.
 	^ root
+]
+
+{ #category : #examples }
+GtLACPSubagentExamples >> codexFinalReplyWaitsForOwnedNestedTools [
+	<gtExample>
+	| root turn reviewer researcher candidate scripter |
+	root := GtLACPExamples new session.
+	turn := root prompt: 'Review the project and summarize.'.
+	reviewer := self
+			announce: 'working-reviewer'
+			title: 'Reviewer'
+			in: root.
+	researcher := self
+			announce: 'working-researcher'
+			title: 'Researcher'
+			in: reviewer.
+	self
+		task: 'Inspect the project'
+		from: root
+		to: reviewer
+		id: 'review-work'.
+	self
+		task: 'Check the public API'
+		from: reviewer
+		to: researcher
+		id: 'research-work'.
+	self
+		update: {'sessionUpdate' -> 'tool_call'.
+				'toolCallId' -> 'review-tool'.
+				'title' -> 'Inspect the project'.
+				'status' -> 'in_progress'} asDictionary
+		for: reviewer.
+	self
+		update: {'sessionUpdate' -> 'tool_call'.
+				'toolCallId' -> 'research-tool'.
+				'title' -> 'Check the public API'.
+				'status' -> 'in_progress'} asDictionary
+		for: researcher.
+	self reply: 'The project review is complete.' in: root.
+	candidate := turn lastAgentMessage.
+	self assert: reviewer currentTurn parentTurn == turn.
+	self assert: researcher currentTurn parentTurn == reviewer currentTurn.
+	scripter := BlScripter new
+			model: root;
+			element: root asElement;
+			yourself.
+
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ root connection transport
+						replyTo: turn request asDictionary
+						result: {'stopReason' -> 'end_turn'} asDictionary ] ].
+	self assert: turn request state equals: #completed.
+	self assertWaitingForOwnedWorkIn: scripter.
+
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ self
+						update: {'sessionUpdate' -> 'tool_call_update'.
+								'toolCallId' -> 'review-tool'.
+								'status' -> 'completed'} asDictionary
+						for: reviewer ] ].
+	self assert: reviewer isPrompting.
+	self assertWaitingForOwnedWorkIn: scripter.
+
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ self idle: reviewer.
+					self
+						update: {'sessionUpdate' -> 'tool_call_update'.
+								'toolCallId' -> 'research-tool'.
+								'status' -> 'completed'} asDictionary
+						for: researcher ] ].
+	(Delay forMilliseconds: 950) wait.
+	self assert: reviewer isReady.
+	self assert: researcher isPrompting.
+	self assertWaitingForOwnedWorkIn: scripter.
+
+	scripter doStep: [ :step | step block: [ self idle: researcher ] ].
+	turn waitForSeconds: 3.
+	scripter pulseUntilReady.
+	self assert: researcher isReady.
+	self assert: root isReady.
+	self assert: root canPrompt.
+	self assert: turn finalMessage == candidate.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-section';
+				exists ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-content';
+				satisfies: [ :pane | 
+					(GtLACPSessionExamples new editorsIn: pane)
+						anySatisfy: [ :element | element text asString = candidate text ] ] ].
+	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
+	^ scripter
 ]
 
 { #category : #examples }
@@ -1113,14 +1239,19 @@ GtLACPSubagentExamples >> directedMessagePatches [
 { #category : #examples }
 GtLACPSubagentExamples >> disconnectedChildren [
 	<gtExample>
-	| root child |
+	| root child workState |
 	root := GtLACPExamples new session.
 	child := self
 			announce: 'lost-child'
 			title: 'Worker'
 			in: root.
 	self reply: 'Partial output' in: child.
+	self assert: child parentSubagent workState isActive.
 	root connection failed: 'Fixture disconnect'.
+	workState := child parentSubagent workState.
+	self assert: workState class equals: GtLACPSubagentDisconnectedWorkState.
+	self assert: workState name equals: #disconnected.
+	self assert: workState isActive not.
 	self assert: child conversationState equals: #disconnected.
 	self assert: child currentTurn isDisconnected.
 	self assert: child currentTurn stopReason isNil.
@@ -1666,6 +1797,79 @@ GtLACPSubagentExamples >> runningAgentsChat [
  scripter click id: #'acp-work-toggle'; play.
  GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
  ^ scripter
+]
+
+{ #category : #examples }
+GtLACPSubagentExamples >> subagentWorkStateNeedsProtocolConfirmation [
+	<gtExample>
+	| root turn child association reportState idle |
+	root := GtLACPExamples new session.
+	turn := root prompt: 'Inspect the project with a worker.'.
+	self
+		update: {'sessionUpdate' -> 'subagent_update'.
+				'sessionId' -> 'reported-state-worker'.
+				'title' -> 'Worker'} asDictionary
+		for: root.
+	child := root childSessions first.
+	association := child parentSubagent.
+	self assert: (association workState isKindOf: GtLACPSubagentWorkState).
+	self assert: association workState name equals: #unconfirmed.
+	self assert: association workState isActive not.
+
+	reportState := [ :snapshot | 
+		self
+			update: {'sessionUpdate' -> 'subagent_update'.
+					'sessionId' -> child remoteSessionId.
+					'state' -> snapshot} asDictionary
+			for: root ].
+	reportState value: {'state' -> 'unknown'} asDictionary.
+	self
+		update: {'sessionUpdate' -> 'tool_call'.
+				'toolCallId' -> 'inferred-work'.
+				'title' -> 'Read the project files'.
+				'status' -> 'in_progress'} asDictionary
+		for: child.
+	self assert: child isPrompting.
+	self assert: child currentTurn parentTurn == turn.
+	self assert: association workState name equals: #unknown.
+	self assert: association workState isActive not.
+	self assert: turn hasActiveDelegatedWork not.
+
+	reportState value: {'state' -> 'running'} asDictionary.
+	self assert: association workState name equals: #running.
+	self assert: association workState isActive.
+	self assert: turn hasActiveDelegatedWork.
+	reportState value: {'state' -> 'requires_action'} asDictionary.
+	self assert: association workState name equals: #requires_action.
+	self assert: association workState isActive.
+	self assert: turn hasActiveDelegatedWork.
+
+	self idle: child.
+	idle := association workState.
+	self assert: idle name equals: #idle.
+	self assert: idle stopReason equals: 'end_turn'.
+	self assert: idle isActive not.
+	self assert: child currentTurn isCompleted.
+	self assert: turn hasActiveDelegatedWork not.
+
+	reportState value: nil.
+	self
+		update: {'sessionUpdate' -> 'tool_call'.
+				'toolCallId' -> 'late-inferred-work'.
+				'title' -> 'Check the latest file'.
+				'status' -> 'in_progress'} asDictionary
+		for: child.
+	self assert: child isPrompting.
+	self assert: association workState name equals: #unconfirmed.
+	self assert: association workState isActive not.
+	self assert: turn hasActiveDelegatedWork not.
+	self reply: 'The project was inspected.' in: root.
+	root connection transport
+		replyTo: turn request asDictionary
+		result: {'stopReason' -> 'end_turn'} asDictionary.
+	self assert: root isReady.
+	self assert: turn finalMessage text equals: 'The project was inspected.'.
+	^ association
 ]
 
 { #category : #fixtures }

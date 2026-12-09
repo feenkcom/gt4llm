@@ -87,6 +87,11 @@ GtLACPPromptTurn >> assistantMessage [
   assistantMessage := GtLACPAssistantMessage new turn: self; yourself ]
 ]
 
+{ #category : #waiting }
+GtLACPPromptTurn >> backgroundWorkHandoffMilliseconds [
+	^ claudeBackgroundWork ifNil: [ 0 ] ifNotNil: [ 750 ]
+]
+
 { #category : #testing }
 GtLACPPromptTurn >> canCancel [
 	^ self state canCancel
@@ -160,6 +165,13 @@ GtLACPPromptTurn >> delegatedSessions [
 GtLACPPromptTurn >> delegatedTurns [
  ^ session childSessions flatCollect: [ :child |
   child turns copy select: [ :each | each parentTurn == self ] ]
+]
+
+{ #category : #updating }
+GtLACPPromptTurn >> delegatedWorkChanged [
+	self session currentTurn == self
+		ifTrue: [ self session state backgroundWorkChanged ].
+	self parentTurn ifNotNil: [ :owner | owner delegatedWorkChanged ]
 ]
 
 { #category : #lifecycle }
@@ -281,6 +293,17 @@ GtLACPPromptTurn >> gtToolsFor: aView [
 ]
 
 { #category : #testing }
+GtLACPPromptTurn >> hasActiveDelegatedWork [
+	^ self delegatedTurns
+		anySatisfy: [ :childTurn | 
+			| child |
+			child := childTurn session.
+			(child currentTurn == childTurn
+				and: [ childTurn isActive and: [ child parentSubagent workState isActive ] ])
+				or: [ childTurn hasActiveDelegatedWork ] ]
+]
+
+{ #category : #testing }
 GtLACPPromptTurn >> hasClaudeBackgroundWork [
 	^ claudeBackgroundWork notNil and: [ claudeBackgroundWork hasBackgroundWork ]
 ]
@@ -325,6 +348,12 @@ GtLACPPromptTurn >> inputMessages [
 { #category : #testing }
 GtLACPPromptTurn >> isActive [
 	^ self state isActive
+]
+
+{ #category : #testing }
+GtLACPPromptTurn >> isBackgroundWorkBusy [
+	^ (claudeBackgroundWork notNil and: [ claudeBackgroundWork isBusy ])
+		or: [ self hasActiveDelegatedWork ]
 ]
 
 { #category : #testing }
@@ -530,8 +559,9 @@ GtLACPPromptTurn >> receiveSessionUpdate: anUpdate [
 	aDictionary := anUpdate data.
 	kind := aDictionary at: 'sessionUpdate'.
 	(self isWaitingForBackgroundWork
-		and: [ #('agent_message_chunk' 'agent_thought_chunk' 'tool_call') includes: kind ])
-		ifTrue: [ self claudeBackgroundWork noteFollowUpOutput.
+		and: [ claudeBackgroundWork notNil
+				and: [ #('agent_message_chunk' 'agent_thought_chunk' 'tool_call') includes: kind ] ])
+		ifTrue: [ claudeBackgroundWork noteFollowUpOutput.
 			self session state backgroundWorkChanged ].
 	(#('tool_call' 'tool_call_update') includes: kind)
 		ifTrue: [ ^ self updateToolCall: aDictionary ].
@@ -597,6 +627,11 @@ GtLACPPromptTurn >> request [
 { #category : #accessing }
 GtLACPPromptTurn >> request: anObject [
  request := anObject
+]
+
+{ #category : #testing }
+GtLACPPromptTurn >> requiresWaitingForBackgroundWork [
+	^ self hasClaudeBackgroundWork or: [ self hasActiveDelegatedWork ]
 ]
 
 { #category : #migration }
@@ -732,7 +767,9 @@ GtLACPPromptTurn >> userMessages [
 
 { #category : #actions }
 GtLACPPromptTurn >> waitForBackgroundWork [
-	foregroundReply := self lastAgentMessage.
+	foregroundReply := self hasClaudeBackgroundWork
+			ifTrue: [ self lastAgentMessage ]
+			ifFalse: [ nil ].
 	self state: GtLACPPromptTurnWaitingForBackgroundWorkState new
 ]
 

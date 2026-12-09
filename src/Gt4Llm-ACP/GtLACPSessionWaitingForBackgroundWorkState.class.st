@@ -16,14 +16,16 @@ GtLACPSessionWaitingForBackgroundWorkState >> asString [
 
 { #category : #private }
 GtLACPSessionWaitingForBackgroundWorkState >> backgroundWorkChanged [
-	| token |
-	turn claudeBackgroundWork isBusy
+	| token handoffMilliseconds |
+	turn isBackgroundWorkBusy
 		ifTrue: [ settlementToken := nil.
 			^ self ].
 	settlementToken ifNotNil: [ ^ self ].
 	token := Object new.
 	settlementToken := token.
-	[ (Delay forMilliseconds: 750) wait.
+	handoffMilliseconds := turn backgroundWorkHandoffMilliseconds.
+	handoffMilliseconds = 0 ifTrue: [ ^ self settleIfCurrent: token ].
+	[ (Delay forMilliseconds: handoffMilliseconds) wait.
 	self settleIfCurrent: token ] forkAt: Processor userBackgroundPriority
 ]
 
@@ -47,7 +49,7 @@ GtLACPSessionWaitingForBackgroundWorkState >> settleIfCurrent: aToken [
 	(session state == self
 		and: [ settlementToken == aToken
 				and: [ session currentTurn == turn
-						and: [ turn isWaitingForBackgroundWork and: [ turn claudeBackgroundWork isBusy not ] ] ] ])
+						and: [ turn isWaitingForBackgroundWork and: [ turn isBackgroundWorkBusy not ] ] ] ])
 		ifFalse: [ ^ self ].
 	session state: GtLACPSessionReadyState new.
 	turn complete: stopReason.

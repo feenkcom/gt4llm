@@ -308,7 +308,8 @@ GtLACPReopenExamples >> reopenRestoresChildRouting [
 	self assert: grandchild connection == session connection.
 	self assert: (session connection sessions at: 'child') == child.
 	self assert: (session connection sessions at: 'grandchild') == grandchild.
-	self assert: child parentSubagent workState equals: #unconfirmed.
+	self assert: child parentSubagent workState name equals: #unconfirmed.
+	self assert: child parentSubagent workState isActive not.
 	self assert: child parentSubagent canCancel not.
 	GtLACPExamples new assertRaisesError: [ child reopen ] raise: Error.
 	GtLACPExamples new
@@ -318,6 +319,7 @@ GtLACPReopenExamples >> reopenRestoresChildRouting [
 				'capabilities' -> {'cancel' -> Dictionary new} asDictionary} asDictionary
 		to: session.
 	self assert: session childSessions size equals: 1.
+	self assert: child parentSubagent workState isActive.
 	self assert: child parentSubagent canCancel.
 	self assert: session turns first == turn ] ensure: [ client stop ].
 	^ session
