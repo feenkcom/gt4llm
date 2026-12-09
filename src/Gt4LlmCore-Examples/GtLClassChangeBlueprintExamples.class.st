@@ -561,7 +561,7 @@ GtLClassChangeBlueprintExamples >> renderedBlueprint [
 					status := blueprint relationshipStatuses at: relationship.
 					lineColor := status = #unchanged
 							ifTrue: [ statusTheme neutralBackgroundColor ]
-							ifFalse: [ borders at: status ].
+							ifFalse: [ fills at: status ].
 					self assert: (line userData at: #blueprintStatus) equals: status.
 					self
 						assert: line fromAnchor referenceElement graph model == relationship first.
