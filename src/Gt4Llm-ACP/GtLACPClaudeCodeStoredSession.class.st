@@ -326,6 +326,22 @@ GtLACPClaudeCodeStoredSession >> readLinesFrom: stream chunkSize: chunkSize do: 
 ]
 
 { #category : #private }
+GtLACPClaudeCodeStoredSession >> readTailLinesFrom: stream do: aBlock [
+	| start skipsPartialLine |
+	start := stream size - self titleTailSize max: 0.
+	skipsPartialLine := start > 0.
+	stream position: start.
+	self
+		readLinesFrom: stream
+		chunkSize: 16384
+		do: 
+			[:line |
+			skipsPartialLine
+				ifTrue: [skipsPartialLine := false]
+				ifFalse: [aBlock value: line]]
+]
+
+{ #category : #private }
 GtLACPClaudeCodeStoredSession >> recordFrom: aDictionary [
 	^ GtLACPClaudeCodeTranscriptRecord from: aDictionary
 ]
@@ -338,14 +354,20 @@ GtLACPClaudeCodeStoredSession >> records [
 
 { #category : #reading }
 GtLACPClaudeCodeStoredSession >> selectedTitleRecord [
+	^self selectedTitleRecordAmong: self titleRecords
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> selectedTitleRecordAmong: records [
 	| selected |
 	selected := nil.
-	self titleRecords
-		do: [ :record | 
+	records do: 
+			[:record |
 			record isUsable
-				ifTrue: [ (selected isNil or: [ record priority >= selected priority ])
-						ifTrue: [ selected := record ] ] ].
-	^ selected
+				ifTrue: 
+					[(selected isNil or: [record priority >= selected priority])
+						ifTrue: [selected := record]]].
+	^selected
 ]
 
 { #category : #accessing }
@@ -366,16 +388,49 @@ GtLACPClaudeCodeStoredSession >> sources [
 			yourself}
 ]
 
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> tailLinesDo: aBlock [
+	| readTail |
+	readTail := [:stream | self readTailLinesFrom: stream do: aBlock].
+	self hasRawBytes ifTrue: [^readTail value: self rawBytes readStream].
+	file ifNil: [^self].
+	[file binaryReadStreamDo: readTail] on: Error
+		do: [:error | parseIssues add: (self newIssueAt: nil description: error messageText)]
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> tailTitleRecords [
+	| titleMarkers records lineNumber |
+	titleMarkers := GtLACPClaudeCodeTranscriptRecord titleFields
+				collect: [:field | '"' , field , '"'].
+	records := OrderedCollection new.
+	lineNumber := 0.
+	self tailLinesDo: 
+			[:line |
+			lineNumber := lineNumber + 1.
+			(titleMarkers anySatisfy: [:marker | line includesSubstring: marker])
+				ifTrue: 
+					[(self metadataRecordFromLine: line atLine: lineNumber)
+						ifNotNil: [:record | record isTitleRecord ifTrue: [records add: record]]]].
+	^records , self sidecarRecords
+]
+
 { #category : #accessing }
 GtLACPClaudeCodeStoredSession >> title [
-	file ifNil: [ ^ super title ].
-	^ title
-		ifNil: [ title := self selectedTitleRecord
-					ifNil: [ '' ]
-					ifNotNil: [ :record | record title ] ]
+	file ifNil: [^super title].
+	^title
+		ifNil: 
+			[title := (self selectedTitleRecordAmong: self tailTitleRecords)
+						ifNil: ['']
+						ifNotNil: [:record | record title]]
 ]
 
 { #category : #accessing }
 GtLACPClaudeCodeStoredSession >> titleRecords [
 	^ (self metadataRecords select: #isTitleRecord) , self sidecarRecords
+]
+
+{ #category : #private }
+GtLACPClaudeCodeStoredSession >> titleTailSize [
+	^64 * 1024
 ]
