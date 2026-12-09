@@ -329,6 +329,30 @@ GtLACPClaudeCodeTranscriptExamples >> sidecarTitlePrecedence [
 ]
 
 { #category : #examples }
+GtLACPClaudeCodeTranscriptExamples >> titleComesFromTranscriptTail [
+	<gtExample>
+	| entries session |
+	entries := OrderedCollection new.
+	entries add: (self titleRecord: 'Early rename' field: 'customTitle').
+	100 timesRepeat: 
+			[entries
+				add: 
+					{'type' -> 'assistant'.
+					'sessionId' -> self firstId.
+					'slug' -> 'filler-slug'.
+					'message' -> (String new: 1000 withAll: $x)}
+							asDictionary].
+	entries add: (self titleRecord: 'Recent title' field: 'aiTitle').
+	session := self transcriptWithRecords: entries.
+	self assert: session file size > session titleTailSize.
+	self assert: session title equals: 'Recent title'.
+	self assert: session hasRawBytes not.
+	self assert: session hasParsedRecords not.
+	self assert: session selectedTitleRecord title equals: 'Early rename'.
+	^session
+]
+
+{ #category : #examples }
 GtLACPClaudeCodeTranscriptExamples >> titleRecord: text field: field [
 	^ {'type' -> field.
 		'sessionId' -> self firstId.
