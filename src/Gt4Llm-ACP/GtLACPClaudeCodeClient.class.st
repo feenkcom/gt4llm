@@ -36,3 +36,19 @@ GtLACPClaudeCodeClient >> loadSession: anId in: aDirectory [
 		ifAbsent: [  ].
 	^ session
 ]
+
+{ #category : #accessing }
+GtLACPClaudeCodeClient >> sessionCreationMetadataFor: aConnection [
+	| filters |
+	(aConnection agentInfo at: 'name' ifAbsent: [ nil ])
+		= '@agentclientprotocol/claude-agent-acp'
+		ifFalse: [ ^ super sessionCreationMetadataFor: aConnection ].
+	filters := #('background_tasks_changed' 'session_state_changed' 'task_notification')
+			collect: [ :subtype | 
+				{'type' -> 'system'.
+					'subtype' -> subtype} asDictionary ].
+	filters := filters
+			copyWith: {'type' -> 'result'.
+					'origin' -> 'task-notification'} asDictionary.
+	^ {'claudeCode' -> {'emitRawSDKMessages' -> filters} asDictionary} asDictionary
+]

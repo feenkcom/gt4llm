@@ -6,11 +6,11 @@ Class {
 	#superclass : #BrHorizontalPane,
 	#instVars : [
 		'session',
-		'state',
+		'presentedState',
 		'marker',
 		'label',
 		'updater',
-		'pendingCount'
+		'appearance'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -43,14 +43,11 @@ GtLACPSessionStateElement >> initialize [
 		addChild: marker.
 	marker
 		addAptitude: (GtLACPInputNeededNavigationAptitude new
-				pendingBlock: [ session ifNil: [ #() ] ifNotNil: [ session pendingInteractions ] ];
+				pendingBlock: [ session
+						ifNil: [ #() ]
+						ifNotNil: [ session presentationState pendingInteractions ] ];
 				yourself).
 	marker when: BlClickEvent do: [ :event | event consumed: true ]
-]
-
-{ #category : #testing }
-GtLACPSessionStateElement >> isHollowState [
-	^ #(#new #observing #disconnected) includes: state
 ]
 
 { #category : #events }
@@ -72,33 +69,27 @@ GtLACPSessionStateElement >> session: aSession [
 
 { #category : #accessing }
 GtLACPSessionStateElement >> stateColor [
-	| statusTheme |
-	statusTheme := self theme status.
-	state = #inputNeeded ifTrue: [ ^ statusTheme notificationBadgeBackground ].
-	state = #ready ifTrue: [ ^ statusTheme successBackgroundColor ].
-	state = #prompting ifTrue: [ ^ statusTheme activityBackgroundColor ].
-	(#(#starting #loading #disconnected) includes: state)
-		ifTrue: [ ^ statusTheme failureBackgroundColor ].
-	state = #failed ifTrue: [ ^ statusTheme errorBackgroundColor ].
-	^ statusTheme neutralBackgroundColor
+	^ presentedState
+		ifNil: [ self theme status neutralBackgroundColor ]
+		ifNotNil: [ :aState | aState badgeColorIn: self theme status ]
 ]
 
 { #category : #updating }
 GtLACPSessionStateElement >> updateState [
-	| newState count color text |
-	newState := session ifNotNil: [ :aSession | aSession presentationState ].
-	count := session ifNil: [ 0 ] ifNotNil: [ session pendingInteractions size ].
-	(newState = state and: [ count = pendingCount ]) ifTrue: [ ^ self ].
-	state := newState.
-	pendingCount := count.
-	color := self stateColor.
+	| borderColor backgroundColor text newAppearance |
+	presentedState := session ifNotNil: [ :aSession | aSession presentationState ].
+	borderColor := self stateColor.
+	backgroundColor := presentedState
+			ifNil: [ borderColor ]
+			ifNotNil: [ :aState | aState badgeBackgroundColorIn: self theme status ].
+	text := presentedState ifNil: [ '' ] ifNotNil: [ :aState | aState asString ].
+	newAppearance := {borderColor.
+			backgroundColor.
+			text}.
+	appearance = newAppearance ifTrue: [ ^ self ].
+	appearance := newAppearance.
 	marker
-		background: (self isHollowState ifTrue: [ BlBackground transparent ] ifFalse: [ color ]);
-		border: (BlBorder paint: color width: 1).
-	text := state = #inputNeeded
-			ifTrue: [ count > 1
-					ifTrue: [ 'input needed · ' , count asString ]
-					ifFalse: [ 'input needed' ] ]
-			ifFalse: [ state asString ].
+		background: backgroundColor;
+		border: (BlBorder paint: borderColor width: 1).
 	label text: text
 ]

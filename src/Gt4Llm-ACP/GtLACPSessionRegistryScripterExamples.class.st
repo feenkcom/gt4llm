@@ -65,6 +65,36 @@ GtLACPSessionRegistryScripterExamples >> assertIn: aScripter stateLabelExists: a
 ]
 
 { #category : #examples }
+GtLACPSessionRegistryScripterExamples >> badgeBackgroundPreservesOutline [
+	<gtExample>
+	| samples |
+	samples := {{GtLACPSessionNewState new.
+				true}.
+			{GtLACPSessionObservingState new.
+				true}.
+			{GtLACPSessionDisconnectedState new.
+				true}.
+			{GtLACPSessionReadyState new.
+				false}}.
+	^ samples
+		collect: [ :sample | 
+			| session badge marker expectedOutline |
+			session := GtLACPSession new
+					state: sample first;
+					yourself.
+			badge := GtLACPSessionStateElement new
+					session: session;
+					yourself.
+			marker := badge childNamed: #'acp-session-state-marker'.
+			expectedOutline := session state badgeColorIn: badge theme status.
+			self assert: marker background isTransparent equals: sample second.
+			self assert: marker border paint color equals: expectedOutline.
+			sample second
+				ifFalse: [ self assert: marker background paint color equals: expectedOutline ].
+			badge ]
+]
+
+{ #category : #examples }
 GtLACPSessionRegistryScripterExamples >> confirmedSessionIsRemoved [
 	<gtExample>
 	| scripter registry session |

@@ -25,10 +25,10 @@ GtLACPRequest >> asDictionary [
 
 { #category : #lifecycle }
 GtLACPRequest >> complete: anObject [
- state = #pending ifFalse: [ ^ self ].
- result := anObject.
- state := #completed.
- [ onSuccess value: result ] ensure: [ semaphore signal ]
+	state = #pending ifFalse: [ ^ self ].
+	result := anObject.
+	state := #completed.
+	[ onSuccess value: result ] ensure: [ semaphore signal ]
 ]
 
 { #category : #accessing }

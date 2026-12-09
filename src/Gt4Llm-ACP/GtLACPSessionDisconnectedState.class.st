@@ -4,6 +4,16 @@ Class {
 	#category : #'Gt4Llm-ACP-Session states'
 }
 
+{ #category : #presentation }
+GtLACPSessionDisconnectedState >> badgeBackgroundColorIn: aStatusTheme [
+	^ Color transparent
+]
+
+{ #category : #presentation }
+GtLACPSessionDisconnectedState >> badgeColorIn: aStatusTheme [
+	^ aStatusTheme failureBackgroundColor
+]
+
 { #category : #testing }
 GtLACPSessionDisconnectedState >> isDisconnected [
 	^ true

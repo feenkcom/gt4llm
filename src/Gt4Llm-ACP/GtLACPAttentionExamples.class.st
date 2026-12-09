@@ -7,18 +7,38 @@ Class {
 	#category : #'Gt4Llm-ACP-Examples'
 }
 
+{ #category : #asserting }
+GtLACPAttentionExamples >> assertInputNeededIn: aSession with: expectedInteractions [
+	| presentation |
+	presentation := aSession presentationState.
+	self assert: (presentation isKindOf: GtLACPSessionState).
+	self assert: presentation isInputNeeded.
+	self assert: presentation name equals: #inputNeeded.
+	self assert: presentation lifecycleState == aSession state.
+	self assert: presentation session == aSession.
+	self
+		assert: presentation pendingInteractions asArray
+		equals: expectedInteractions.
+	^ presentation
+]
+
 { #category : #examples }
 GtLACPAttentionExamples >> closingAndDisconnectRemoveNotification [
 	<gtExample>
-	| context |
+	| context session |
 	context := self questionContext.
-	(context at: 'session') close.
+	session := context at: 'session'.
+	session close.
 	self assert: (context at: 'notifications') size equals: 0.
-	self assert: (context at: 'session') presentationState equals: #closed.
+	self assert: session isClosed.
+	self assert: session presentationState == session state.
+
 	context := self permissionContext.
-	(context at: 'session') connectionClosed: 'Test disconnect'.
+	session := context at: 'session'.
+	session connectionClosed: 'Test disconnect'.
 	self assert: (context at: 'notifications') size equals: 0.
-	self assert: (context at: 'session') presentationState equals: #failed.
+	self assert: session isFailed.
+	self assert: session presentationState == session state.
 	^ context
 ]
 
@@ -42,7 +62,7 @@ GtLACPAttentionExamples >> dismissDoesNotResolve [
 	request inputNotification requestRemoval.
 	self assert: (context at: 'notifications') size equals: 0.
 	self assert: request state equals: #pending.
-	self assert: request session presentationState equals: #inputNeeded.
+	self assertInputNeededIn: request session with: {request}.
 	request session announceChanged.
 	self assert: (context at: 'notifications') size equals: 0.
 	request decline.
@@ -67,6 +87,43 @@ GtLACPAttentionExamples >> duplicatePermissionDoesNotNotifyTwice [
 ]
 
 { #category : #examples }
+GtLACPAttentionExamples >> inputNeededDecoratesWaitingForBackgroundWork [
+	<gtExample>
+	| backgroundExamples session notifications helper request prompting waiting |
+	backgroundExamples := GtLACPBackgroundWorkExamples new.
+	session := backgroundExamples sessionPromptingWithBackgroundWork.
+	notifications := GtNotifications new.
+	session connection
+		notificationPublisher: [ :notification | notifications addNotification: notification ].
+	helper := GtLACPElicitationExamples new.
+	helper
+		receive: (helper questionParametersFor: session)
+		id: 'background-attention'
+		in: session.
+	request := session currentTurn elicitationRequests first.
+
+	prompting := self assertInputNeededIn: session with: {request}.
+	self assert: prompting isPrompting.
+	self assert: prompting isWaitingForBackgroundWork not.
+	self assert: prompting canPrompt equals: session state canPrompt.
+	self assert: prompting canCancel equals: session state canCancel.
+
+	backgroundExamples endPrompt: session currentTurn.
+	waiting := self assertInputNeededIn: session with: {request}.
+	self assert: waiting isWaitingForBackgroundWork.
+	self assert: waiting isPrompting not.
+	self assert: waiting canPrompt equals: session state canPrompt.
+	self assert: waiting canCancel equals: session state canCancel.
+	self assert: waiting canClose equals: session state canClose.
+	self assert: request state equals: #pending.
+
+	request decline.
+	self assert: session presentationState == session state.
+	self assert: session isWaitingForBackgroundWork.
+	^ session
+]
+
+{ #category : #examples }
 GtLACPAttentionExamples >> localAnswerRemovesNotification [
 	<gtExample>
 	| context request session notifications |
@@ -75,7 +132,7 @@ GtLACPAttentionExamples >> localAnswerRemovesNotification [
 	session := context at: 'session'.
 	notifications := context at: 'notifications'.
 	self assert: session isPrompting.
-	self assert: session presentationState equals: #inputNeeded.
+	self assertInputNeededIn: session with: {request}.
 	self assert: notifications size equals: 1.
 	self assert: notifications asArray first == request inputNotification.
 	5
@@ -86,7 +143,7 @@ GtLACPAttentionExamples >> localAnswerRemovesNotification [
 		answerAt: 'question_0' put: 'Cards';
 		submit.
 	self assert: notifications size equals: 0.
-	self assert: session presentationState equals: #prompting.
+	self assert: session presentationState == session state.
 	self assert: session isPrompting.
 	^ context
 ]
@@ -102,15 +159,18 @@ GtLACPAttentionExamples >> multipleRequestsResolveIndependently [
 		receivePermissionIn: root
 		requestId: 'root-attention-permission'.
 	permission := root currentTurn permissionRequests first.
-	self assert: root pendingInteractions size equals: 2.
+	self
+		assertInputNeededIn: root
+		with: {permission.
+				question}.
 	self assert: (context at: 'notifications') size equals: 2.
 	question decline.
-	self assert: root pendingInteractions size equals: 1.
-	self assert: root presentationState equals: #inputNeeded.
+	self assertInputNeededIn: root with: {permission}.
 	self
 		assert: (context at: 'notifications') asArray first == permission inputNotification.
 	permission resolve: 'deny'.
 	self assert: root pendingInteractions isEmpty.
+	self assert: root presentationState == root state.
 	self assert: (context at: 'notifications') size equals: 0.
 	^ context
 ]
@@ -127,10 +187,7 @@ GtLACPAttentionExamples >> nestedAttentionPropagatesOnce [
 	{root.
 		child.
 		grandchild}
-		do: [ :session | 
-			self assert: session presentationState equals: #inputNeeded.
-			self assert: session pendingInteractions size equals: 1.
-			self assert: session pendingInteractions first == request ].
+		do: [ :session | self assertInputNeededIn: session with: {request} ].
 	root announceChanged.
 	child announceChanged.
 	self assert: (context at: 'notifications') size equals: 1.
@@ -141,7 +198,7 @@ GtLACPAttentionExamples >> nestedAttentionPropagatesOnce [
 		grandchild}
 		do: [ :session | 
 			self assert: session pendingInteractions isEmpty.
-			self assert: session presentationState ~= #inputNeeded ].
+			self assert: session presentationState == session state ].
 	self assert: (context at: 'notifications') size equals: 0.
 	^ context
 ]
@@ -198,14 +255,16 @@ GtLACPAttentionExamples >> permissionContext [
 { #category : #examples }
 GtLACPAttentionExamples >> permissionDecisionsRemoveNotification [
 	<gtExample>
-	| context |
+	| context session |
 	#('allow' 'deny')
 		do: [ :choice | 
 			context := self permissionContext.
+			session := context at: 'session'.
 			self assert: (context at: 'notifications') size equals: 1.
 			(context at: 'request') resolve: choice.
 			self assert: (context at: 'notifications') size equals: 0.
-			self assert: (context at: 'session') presentationState equals: #prompting ].
+			self assert: session isPrompting.
+			self assert: session presentationState == session state ].
 	^ context
 ]
 

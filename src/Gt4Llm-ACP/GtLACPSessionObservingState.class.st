@@ -4,6 +4,11 @@ Class {
 	#category : #'Gt4Llm-ACP-Session states'
 }
 
+{ #category : #presentation }
+GtLACPSessionObservingState >> badgeBackgroundColorIn: aStatusTheme [
+	^ Color transparent
+]
+
 { #category : #testing }
 GtLACPSessionObservingState >> isObserving [
 	^ true
