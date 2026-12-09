@@ -9,7 +9,9 @@ Class {
 		'structuralSnapshot',
 		'renderedVersion',
 		'finalMessageElement',
-		'workElement'
+		'workElement',
+		'errorElement',
+		'renderedError'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -23,6 +25,9 @@ GtLACPAssistantMessageElement >> build [
 
 { #category : #building }
 GtLACPAssistantMessageElement >> buildContent [
+	finalMessageElement
+		ifNotNil: [ finalMessageElement removeFromParent.
+			finalMessageElement := nil ].
 	self buildWorkSection.
 	self buildFinalReplySection.
 	self buildErrorContent
@@ -30,18 +35,28 @@ GtLACPAssistantMessageElement >> buildContent [
 
 { #category : #building }
 GtLACPAssistantMessageElement >> buildErrorContent [
-	viewModel turn error
-		ifNotNil: [ :error | self addChild: (self textElementFor: error printString) ]
+	| error |
+	error := viewModel turn error.
+	error = renderedError ifTrue: [ ^ self ].
+	renderedError := error.
+	errorElement ifNotNil: [ errorElement removeFromParent ].
+	errorElement := error
+			ifNotNil: [ :anError | self textElementFor: anError printString ].
+	errorElement ifNotNil: [ self addChild: errorElement ]
 ]
 
 { #category : #building }
 GtLACPAssistantMessageElement >> buildFinalReplySection [
+	| sectionIndex |
 	viewModel replyMessages ifEmpty: [ ^ self ].
 	finalMessageElement := GtLACPAssistantFinalMessageElement new
 			commentElement: (self commentElementFor: viewModel replyMessages first);
 			messageViewModel: viewModel;
 			yourself.
-	self addChild: finalMessageElement
+	sectionIndex := (workElement notNil and: [ workElement parent == self ])
+			ifTrue: [ 3 ]
+			ifFalse: [ 2 ].
+	self addChild: finalMessageElement at: sectionIndex
 ]
 
 { #category : #building }
@@ -49,29 +64,28 @@ GtLACPAssistantMessageElement >> buildHeader [
 	| header |
 	header := super buildHeader.
 	header margin: (BlInsets bottom: 2).
-	viewModel turn isActive
-		ifTrue: [ header
-				addChild: (self workIndicatorFor: viewModel turn id: #'acp-work-indicator')
-				at: 2 ].
 	header
 		addChild: (GtLACPInputNeededElement new
 				id: viewModel inputNeededId;
 				forTurn: viewModel turn;
 				yourself)
 		at: 2.
+	self updateWorkIndicatorIn: header.
 	^ header
 ]
 
 { #category : #building }
 GtLACPAssistantMessageElement >> buildWorkSection [
-	viewModel message hasWork ifFalse: [ ^ self ].
+	viewModel message hasWork
+		ifFalse: [ workElement ifNotNil: [ workElement removeFromParent ].
+			^ self ].
 	workElement
 		ifNil: [ workElement := GtLACPAssistantWorkElement new
 					commentElementProvider: [ :message | self commentElementFor: message ];
 					messageViewModel: viewModel;
 					yourself ]
 		ifNotNil: [ workElement rebuild ].
-	self addChild: workElement
+	workElement parent == self ifFalse: [ self addChild: workElement at: 2 ]
 ]
 
 { #category : #building }
@@ -100,32 +114,7 @@ GtLACPAssistantMessageElement >> initialize [
 
 { #category : #building }
 GtLACPAssistantMessageElement >> presentationStructure [
-	| turn |
-	turn := viewModel turn.
-	^ {turn stateName.
-		viewModel message localActivityItems asArray.
-		viewModel replyMessages asArray.
-		viewModel message delegatedMessages asArray.
-		(viewModel toolCalls
-			collect: [ :tool | 
-				{tool summary.
-					(tool permissionRequests
-						collect: [ :request | 
-							{request.
-								request state} ]) asArray.
-					(tool elicitationRequests
-						collect: [ :request | 
-							{request.
-								request state} ]) asArray} ]) asArray.
-		(turn permissionRequests
-			collect: [ :request | 
-				{request.
-					request state} ]) asArray.
-		(turn elicitationRequests
-			collect: [ :request | 
-				{request.
-					request state} ]) asArray.
-		turn error}
+	^ GtLACPAssistantMessageStructure forViewModel: viewModel
 ]
 
 { #category : #updating }
@@ -134,12 +123,10 @@ GtLACPAssistantMessageElement >> refresh [
 	version := viewModel renderingVersion.
 	renderedVersion = version ifTrue: [ ^ self ].
 	self commentElements valuesDo: [ :element | element refresh ].
+	self updateWorkIndicatorIn: (self childNamed: #'acp-message-header').
 	snapshot := self presentationStructure.
 	snapshot = structuralSnapshot
-		ifFalse: [ self removeChildren.
-			finalMessageElement := nil.
-			self addChild: self buildHeader as: #'acp-message-header'.
-			self buildContent.
+		ifFalse: [ self buildContent.
 			structuralSnapshot := snapshot ].
 	self updateExpansion.
 	renderedVersion := version
@@ -147,8 +134,29 @@ GtLACPAssistantMessageElement >> refresh [
 
 { #category : #updating }
 GtLACPAssistantMessageElement >> updateExpansion [
-	workElement ifNotNil: [ workElement refresh ].
+	(workElement notNil and: [ workElement parent == self ])
+		ifTrue: [ workElement refresh ].
 	finalMessageElement ifNotNil: [ finalMessageElement refresh ]
+]
+
+{ #category : #updating }
+GtLACPAssistantMessageElement >> updateWorkIndicatorIn: aHeader [
+	| turn indicator text |
+	turn := viewModel turn.
+	indicator := aHeader
+			childNamed: #'acp-work-indicator'
+			ifFound: #yourself
+			ifNone: [ nil ].
+	turn isActive
+		ifFalse: [ indicator ifNotNil: [ indicator removeFromParent ].
+			^ self ].
+	indicator
+		ifNil: [ aHeader
+				addChild: (self workIndicatorFor: turn id: #'acp-work-indicator')
+				at: 3.
+			^ self ].
+	text := turn isCancelling ifTrue: [ 'Stopping…' ] ifFalse: [ 'Working…' ].
+	indicator text asString = text ifFalse: [ indicator text: text ]
 ]
 
 { #category : #accessing }
