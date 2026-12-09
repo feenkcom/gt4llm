@@ -268,7 +268,7 @@ GtLACPPromptTurn >> gtOutcomeFor: aView [
 	^ aView columnedList
 		title: 'Outcome';
 		priority: 0;
-		items: [ {'Status' -> self state.
+		items: [ {'State' -> self state.
 				'Stop reason' -> stopReason.
 				'Failure' -> error.
 				'Context at reception' -> self contextWindow.

@@ -40,6 +40,11 @@ GtLChatRegistry >> asViewModel [
 ]
 
 { #category : #accessing }
+GtLChatRegistry >> chatSnapshot [
+	^ chats lock: [ :theChats | theChats copy ]
+]
+
+{ #category : #accessing }
 GtLChatRegistry >> chats [
 	^ chats value
 ]
@@ -52,6 +57,16 @@ GtLChatRegistry >> clearChats [
 		chatsCopy do: [ :each | each announcer unsubscribe: self ].
 		theChats removeAll ].
 	chatsCopy do: [ :each | self announce: (GtLChatRemovedAnnouncement new chat: each) ]
+]
+
+{ #category : #building }
+GtLChatRegistry >> contextMenuFor: anObject hostElement: anElement [
+	^ GtLChatRegistryActionTarget
+		menuItemsForObject: anObject
+		inContext: (GtPhlowContext new
+				at: #chatRegistry put: self;
+				yourself)
+		hostElement: anElement
 ]
 
 { #category : #accessing }

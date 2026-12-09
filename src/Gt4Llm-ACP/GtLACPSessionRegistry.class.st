@@ -109,6 +109,16 @@ GtLACPSessionRegistry >> codexClientDescriptor [
 			client ]
 ]
 
+{ #category : #'ui - actions' }
+GtLACPSessionRegistry >> contextMenuForSession: aSession hostElement: anElement [
+	| menu |
+	menu := GtLACPSessionActionTarget
+			menuItemsForObject: aSession
+			hostElement: anElement.
+	menu addItem: (self removeSessionMenuItemFor: aSession hostElement: anElement).
+	^ menu
+]
+
 { #category : #'gt - extensions' }
 GtLACPSessionRegistry >> gtDefaultInspectorTool [
 	^ GtPhlowCompositeTool new

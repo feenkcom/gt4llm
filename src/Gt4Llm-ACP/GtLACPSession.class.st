@@ -23,7 +23,8 @@ Class {
 		'conversationTitle',
 		'availableCommands',
 		'chatViewModel',
-		'systemPrompt'
+		'systemPrompt',
+		'lastChange'
 	],
 	#classVars : [
 		'McpServer'
@@ -86,6 +87,7 @@ GtLACPSession >> announceConversationTreeChanged [
 
 { #category : #announcing }
 GtLACPSession >> announceMessageChanged: aMessage [
+	self recordChangeAt: DateAndTime now.
 	self pendingInteractions do: #publishInputNeededNotification.
 	self announceChatMessageChanged: aMessage.
 	self announceConversationTreeChanged
@@ -623,7 +625,8 @@ GtLACPSession >> initialize [
 	updates := OrderedCollection new.
 	modes := Dictionary new.
 	configOptions := #().
-	promptText := ''
+	promptText := ''.
+	lastChange := DateAndTime now
 ]
 
 { #category : #accessing }
@@ -719,6 +722,19 @@ GtLACPSession >> isUnknown [
 { #category : #testing }
 GtLACPSession >> isWaitingForBackgroundWork [
 	^ self state isWaitingForBackgroundWork
+]
+
+{ #category : #accessing }
+GtLACPSession >> lastChange [
+	| dates |
+	lastChange ifNotNil: [ ^ lastChange ].
+	dates := {updates
+				ifEmpty: [ nil ]
+				ifNotEmpty: [ :someUpdates | someUpdates last timestamp ].
+			self currentTurn
+				ifNotNil: [ :aTurn | aTurn finishedAt ifNil: [ aTurn startedAt ] ]}
+			, (self childSessions collect: #lastChange).
+	^ (dates reject: #isNil) ifEmpty: [ nil ] ifNotEmpty: #max
 ]
 
 { #category : #accessing }
@@ -1186,6 +1202,13 @@ GtLACPSession >> receiveUpdate: aDictionary [
 			ifTrue: [ turn userMessages ifEmpty: [ nil ] ifNotEmpty: #last ]
 			ifFalse: [ turn assistantMessage ] ]
 		ensure: [ self announceMessageChanged: changedMessage ]
+]
+
+{ #category : #private }
+GtLACPSession >> recordChangeAt: aDateAndTime [
+	lastChange := aDateAndTime.
+	self isSubagent
+		ifTrue: [ parentSubagent parentSession recordChangeAt: aDateAndTime ]
 ]
 
 { #category : #'private - lifecycle' }

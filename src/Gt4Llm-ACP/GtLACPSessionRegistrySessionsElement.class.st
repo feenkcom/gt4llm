@@ -28,13 +28,7 @@ GtLACPSessionRegistrySessionsElement >> addSession: aSession [
 
 { #category : #building }
 GtLACPSessionRegistrySessionsElement >> contextMenuFor: aSession hostElement: anElement [
-	| menu |
-	menu := GtLACPSessionActionTarget
-			menuItemsForObject: aSession
-			hostElement: anElement.
-	menu
-		addItem: (registry removeSessionMenuItemFor: aSession hostElement: anElement).
-	^ menu
+	^ registry contextMenuForSession: aSession hostElement: anElement
 ]
 
 { #category : #updating }

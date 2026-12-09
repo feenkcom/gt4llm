@@ -73,24 +73,15 @@ GtLChatRegistryListElement >> initializeListElement [
 
 { #category : #initialization }
 GtLChatRegistryListElement >> newContextMenuModelForItemElement: itemElement chats: someChatViewModels [
-	| aGroup |
-	aGroup := GtLChatRegistryGroup withAll: (someChatViewModels collect: #chat).
-
-	^ GtLChatRegistryActionTarget
-		menuItemsForObject: aGroup
-		inContext: (GtPhlowContext new
-				at: #chatRegistry put: self registryViewModel registry;
-				yourself)
+	^ self registryViewModel registry
+		contextMenuFor: (GtLChatRegistryGroup withAll: (someChatViewModels collect: #chat))
 		hostElement: itemElement
 ]
 
 { #category : #initialization }
 GtLChatRegistryListElement >> newContextMenuModelForItemElement: itemElement object: itemChatViewModel index: itemIndex type: itemType [
-	^ GtLChatRegistryActionTarget
-		menuItemsForObject: itemChatViewModel chat
-		inContext: (GtPhlowContext new
-				at: #chatRegistry put: self registryViewModel registry;
-				yourself)
+	^ self registryViewModel registry
+		contextMenuFor: itemChatViewModel chat
 		hostElement: itemElement
 ]
 
