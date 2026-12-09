@@ -425,7 +425,7 @@ GtLMessageStyler >> styleAutoHidingFrom: firstPosition to: lastPosition [
 { #category : #accessing }
 GtLMessageStyler >> styleBold: aBoldNode [
 	(self text from: aBoldNode startPosition to: aBoldNode stopPosition)
-		attributes: {BlFontWeightAttribute bold}.
+		attributes: {BlFontWeightAttribute semiBold}.
 	self
 		styleAutoHiding:
 			(aBoldNode leftStars first startPosition to: aBoldNode leftStars last stopPosition)

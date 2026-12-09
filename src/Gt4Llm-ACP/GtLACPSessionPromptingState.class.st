@@ -39,7 +39,7 @@ GtLACPSessionPromptingState >> promptSucceeded: result turn: aTurn [
 	| reason |
 	session currentTurn == aTurn ifFalse: [ ^ session ].
 	reason := result at: 'stopReason'.
-	(reason = 'end_turn' and: [ aTurn hasClaudeBackgroundWork ])
+	(reason = 'end_turn' and: [ aTurn requiresWaitingForBackgroundWork ])
 		ifTrue: [ ^ session waitForBackgroundWorkFor: aTurn stopReason: reason ].
 	aTurn complete: reason.
 	session state: GtLACPSessionReadyState new
