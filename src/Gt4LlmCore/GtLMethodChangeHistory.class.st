@@ -37,6 +37,24 @@ GtLMethodChangeHistory >> currentMethodSourceCode [
 		ifFalse: ['']
 ]
 
+{ #category : #private }
+GtLMethodChangeHistory >> diffFrom: beforeSource to: afterSource fromLabel: beforeLabel toLabel: afterLabel [
+	| behavior |
+	behavior := self methodReference
+			ifNil: [ UndefinedObject ]
+			ifNotNil: [ :reference | 
+				reference
+					behaviorIfPresent: [ :aClass | aClass ]
+					ifMissing: [ :error | UndefinedObject ] ].
+	^ (GtMethodDiffElement
+		forClass: behavior
+		from: beforeSource
+		to: afterSource
+		using: GtCharacterGroupDiffSplitter words ignoreWhitespace)
+		asScrollableDiffFromLabel: beforeLabel
+		toLabel: afterLabel
+]
+
 { #category : #'gt-extensions' }
 GtLMethodChangeHistory >> gtActionBrowseEntryFor: anAction [
 	<gtAction>
@@ -69,43 +87,27 @@ GtLMethodChangeHistory >> gtClassCoderViewFor: aView [
 { #category : #'gt - extensions' }
 GtLMethodChangeHistory >> gtDiffFor: aView [
 	<gtView>
-	^ aView diff
+	^ aView explicit
 		title: 'Diff';
 		priority: 5;
-		from: [ self initialChange changeResult oldStateMethodSourceCode ];
-		to: [ self latestChange changeResult newStateMethodSourceCode ];
-		fromLabel: 'Initial version';
-		toLabel: 'Changed version';
-		styler: [ :aSource | 
-			| aBehavior aCoder |
-			aBehavior := self methodReference
-					ifNil: [ UndefinedObject ]
-					ifNotNil: [ :aReference | 
-						aReference
-							behaviorIfPresent: [ :aClass | aClass ]
-							ifMissing: [ :anError | UndefinedObject ] ].
-			aCoder := GtPharoMethodCoder new
-					behavior: aBehavior;
-					sourceCodeSynchronously: (GtCoderExplicitStringSource new source: aSource);
-					yourself.
-			GtPharoStyler new
-				coderViewModel: aCoder asCoderViewModel;
-				yourself ]
+		stencil: [ self
+				diffFrom: self initialChange changeResult oldStateMethodSourceCode
+				to: self latestChange changeResult newStateMethodSourceCode
+				fromLabel: 'Initial version'
+				toLabel: 'Changed version' ]
 ]
 
 { #category : #'gt - extensions' }
 GtLMethodChangeHistory >> gtDiffWithCurrentVersionFor: aView [
 	<gtView>
-	^ aView diff
+	^ aView explicit
 		title: 'Diff (with current)';
 		priority: 10;
-		from: [ 
-			self currentMethodSourceCode ];
-		to: [ 
-			self latestChange changeResult newStateMethodSourceCode ];
-		fromLabel: 'Image content:';
-		toLabel: 'Change content:';
-		styler: GtCodeDiffRBTextStyler new
+		stencil: [ self
+				diffFrom: self currentMethodSourceCode
+				to: self latestChange changeResult newStateMethodSourceCode
+				fromLabel: 'Image content:'
+				toLabel: 'Change content:' ]
 ]
 
 { #category : #printing }

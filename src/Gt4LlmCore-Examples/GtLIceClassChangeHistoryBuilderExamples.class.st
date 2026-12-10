@@ -4,6 +4,44 @@ Class {
 	#category : #'Gt4LlmCore-Examples-Summarizers'
 }
 
+{ #category : #fixtures }
+GtLIceClassChangeHistoryBuilderExamples class >> diffFixture [
+	^ self diffTarget
+]
+
+{ #category : #fixtures }
+GtLIceClassChangeHistoryBuilderExamples class >> diffTarget [
+	^ 1
+]
+
+{ #category : #'private - assertions' }
+GtLIceClassChangeHistoryBuilderExamples >> assertDiffPane: anEditorId shows: aSource in: aScripter [
+	aScripter
+		checkStep: [ :step | 
+			step
+				// GtMethodDiffElement;
+				// anEditorId;
+				do: [ :editor | self assert: editor text asString equals: aSource ] ]
+]
+
+{ #category : #'private - assertions' }
+GtLIceClassChangeHistoryBuilderExamples >> assertDiffTargetIn: anEditorId in: aScripter [
+	aScripter
+		clickStep: [ :step | 
+			step
+				// anEditorId;
+				// (GtPharoMethodExpanderId indexed: 1) ].
+	aScripter
+		checkStep: [ :step | 
+			step
+				// anEditorId;
+				// (GtPharoEmbeddedMethodId indexed: 1);
+				do: [ :coderElement | 
+					self
+						assert: coderElement textualCoderViewModel coder compiledMethod
+								== (self class class >> #diffTarget) ] ]
+]
+
 { #category : #'private - assertions' }
 GtLIceClassChangeHistoryBuilderExamples >> assertMixedHistory: aHistory [
 	| classChange originalClass updatedClass instanceMethod classMethod addedMethod removedMethod |
@@ -194,6 +232,20 @@ GtLIceClassChangeHistoryBuilderExamples >> iceClassDiff [
 	^ diff
 ]
 
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> iceClassDiffUsesPlainDiff [
+	<gtExample>
+	| node view diff |
+	node := self instanceClassNodeIn: self iceClassDiff.
+	view := node gtViewTwoPanesDiffFor: GtPhlowView empty.
+	view
+		asElementDo: [ :element | diff := (element query // GtDiffElement) anyOne ].
+	self assert: diff class equals: GtDiffElement.
+	self assert: diff fromLabel equals: 'Repository:'.
+	self assert: diff toLabel equals: 'Working Copy (local):'.
+	^ diff
+]
+
 { #category : #'private - fixtures' }
 GtLIceClassChangeHistoryBuilderExamples >> iceDiffFrom: originalDefinitions to: updatedDefinitions [
 	^ IceDiff new
@@ -201,9 +253,101 @@ GtLIceClassChangeHistoryBuilderExamples >> iceDiffFrom: originalDefinitions to: 
 		with: (self packageNodeWithDefinitions: originalDefinitions)
 ]
 
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> iceMethodDiffUsesClassSideContext [
+	<gtExample>
+	| node view scripter |
+	node := self methodDiffFixtureNode.
+	view := node gtViewTwoPanesDiffFor: GtPhlowView empty.
+	scripter := self
+			scripterForDiffView: view
+			fromLabel: 'Repository:'
+			toLabel: 'Working Copy (local):'.
+	self
+		assertDiffPane: GtDiffOldTextId
+		shows: node value rightContents
+		in: scripter.
+	self
+		assertDiffPane: GtDiffNewTextId
+		shows: node value leftContents
+		in: scripter.
+	self assertDiffTargetIn: GtDiffNewTextId in: scripter.
+	^ scripter
+]
+
 { #category : #'private - fixtures' }
 GtLIceClassChangeHistoryBuilderExamples >> instanceClassNodeIn: aPackageNode [
 	^ aPackageNode / self targetClassName
+]
+
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> methodChangeHistoryDiffForAnAddition [
+	<gtExample>
+	| classHistory history view scripter |
+	classHistory := GtLIceClassChangeHistoryBuilder
+			historyFor: (self instanceClassNodeIn: self iceClassDiff).
+	history := self
+			methodHistoryNamed: #addedMethod
+			classSide: false
+			in: classHistory.
+	view := history gtDiffFor: GtPhlowView empty.
+	scripter := self
+			scripterForDiffView: view
+			fromLabel: 'Initial version'
+			toLabel: 'Changed version'.
+	self
+		assertDiffPane: GtDiffOldTextId
+		shows: ''
+		in: scripter.
+	self
+		assertDiffPane: GtDiffNewTextId
+		shows: 'addedMethod ^ addedSlot'
+		in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> methodChangeHistoryDiffUsesClassSideContext [
+	<gtExample>
+	| history view scripter |
+	history := self methodDiffFixtureHistory.
+	view := history gtDiffFor: GtPhlowView empty.
+	scripter := self
+			scripterForDiffView: view
+			fromLabel: 'Initial version'
+			toLabel: 'Changed version'.
+	self
+		assertDiffPane: GtDiffOldTextId
+		shows: 'diffFixture ^ self diffTarget + 1'
+		in: scripter.
+	self
+		assertDiffPane: GtDiffNewTextId
+		shows: 'diffFixture ^ self diffTarget + 2'
+		in: scripter.
+	self assertDiffTargetIn: GtDiffOldTextId in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> methodChangeHistoryDiffWithCurrentUsesClassSideContext [
+	<gtExample>
+	| history view scripter |
+	history := self methodDiffFixtureHistory.
+	view := history gtDiffWithCurrentVersionFor: GtPhlowView empty.
+	scripter := self
+			scripterForDiffView: view
+			fromLabel: 'Image content:'
+			toLabel: 'Change content:'.
+	self
+		assertDiffPane: GtDiffOldTextId
+		shows: (self class class >> #diffFixture) sourceCode
+		in: scripter.
+	self
+		assertDiffPane: GtDiffNewTextId
+		shows: 'diffFixture ^ self diffTarget + 2'
+		in: scripter.
+	self assertDiffTargetIn: GtDiffOldTextId in: scripter.
+	^ scripter
 ]
 
 { #category : #'private - fixtures' }
@@ -215,6 +359,32 @@ GtLIceClassChangeHistoryBuilderExamples >> methodDefinitionNamed: aSelector clas
 		category: 'accessing'
 		timeStamp: ''
 		source: aSource
+]
+
+{ #category : #'private - fixtures' }
+GtLIceClassChangeHistoryBuilderExamples >> methodDiffFixtureHistory [
+	^ GtLIceClassChangeHistoryBuilder new
+		methodHistoryFor: self methodDiffFixtureNode value
+		previousClass: nil
+		updatedClass: nil
+]
+
+{ #category : #'private - fixtures' }
+GtLIceClassChangeHistoryBuilderExamples >> methodDiffFixtureNode [
+	| before after |
+	before := IceMethodDefinition
+			className: self class name
+			classIsMeta: true
+			protocol: 'fixtures'
+			name: #diffFixture
+			sourceCode: 'diffFixture ^ self diffTarget + 1'.
+	after := IceMethodDefinition
+			className: self class name
+			classIsMeta: true
+			protocol: 'fixtures'
+			name: #diffFixture
+			sourceCode: 'diffFixture ^ self diffTarget + 2'.
+	^ IceNode value: (IceModification left: after right: before)
 ]
 
 { #category : #'private - assertions' }
@@ -267,6 +437,22 @@ GtLIceClassChangeHistoryBuilderExamples >> packageNodeWithDefinitions: someDefin
 			yourself.
 	someDefinitions do: [ :each | each accept: importer ].
 	^ node
+]
+
+{ #category : #'private - assertions' }
+GtLIceClassChangeHistoryBuilderExamples >> scripterForDiffView: aView fromLabel: beforeLabel toLabel: afterLabel [
+	| scripter |
+	scripter := BlScripter new.
+	scripter extent: 900 @ 400.
+	aView asElementDo: [ :element | scripter element: element ].
+	scripter
+		checkStep: [ :step | 
+			step
+				// GtMethodDiffElement;
+				do: [ :diff | 
+					self assert: diff fromLabel equals: beforeLabel.
+					self assert: diff toLabel equals: afterLabel ] ].
+	^ scripter
 ]
 
 { #category : #'private - fixtures' }
