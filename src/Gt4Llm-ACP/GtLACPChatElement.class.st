@@ -64,7 +64,7 @@ GtLACPChatElement >> buildComposer [
 			yourself.
 	composer := BrVerticalPane new
 			hMatchParent;
-			vFitContent;
+			vFitContentLimited;
 			geometry: (BlRoundedRectangleGeometry cornerRadius: 4);
 			padding: (BlInsets all: 5);
 			margin: (BlInsets
@@ -78,6 +78,17 @@ GtLACPChatElement >> buildComposer [
 	composer
 		addChild: inputElement;
 		addChild: toolbar.
+	self
+		when: BlElementExtentChangedEvent
+		do: [ :event | 
+			event target == self
+				ifTrue: [ | availableHeight editorHeightLimit |
+					availableHeight := self height - self insets height
+							- composer outsets height.
+					editorHeightLimit := availableHeight * 3 / 4 - composer insets height
+							- toolbar measuredHeight max: 0.
+					inputElement
+						constraintsDo: [ :constraints | constraints maxHeight: editorHeightLimit ] ] ].
 	^ composer
 ]
 

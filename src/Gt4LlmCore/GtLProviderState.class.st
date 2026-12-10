@@ -70,6 +70,14 @@ GtLProviderState >> ifCanStop: aCanBlock ifStopping: aStoppingBlock ifIdle: anId
 	^ anIdleBlock value
 ]
 
+{ #category : #testing }
+GtLProviderState >> isActive [
+	^ self
+		ifCanStop: [ true ]
+		ifStopping: [ true ]
+		ifIdle: [ false ]
+]
+
 { #category : #'api - accessing' }
 GtLProviderState >> label [
 	"Return a simple short string identifying the state"

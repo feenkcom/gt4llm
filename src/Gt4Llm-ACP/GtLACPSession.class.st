@@ -23,7 +23,8 @@ Class {
 		'conversationTitle',
 		'availableCommands',
 		'chatViewModel',
-		'systemPrompt'
+		'systemPrompt',
+		'lastChange'
 	],
 	#classVars : [
 		'McpServer'
@@ -86,6 +87,7 @@ GtLACPSession >> announceConversationTreeChanged [
 
 { #category : #announcing }
 GtLACPSession >> announceMessageChanged: aMessage [
+	self recordChangeAt: DateAndTime now.
 	self pendingInteractions do: #publishInputNeededNotification.
 	self announceChatMessageChanged: aMessage.
 	self announceConversationTreeChanged
@@ -107,32 +109,8 @@ GtLACPSession >> announcer [
 ]
 
 { #category : #updating }
-GtLACPSession >> applySubagentWorkState: aSnapshot [
-	| work turn reason |
-	aSnapshot
-		ifNil: [ self state: GtLACPSessionObservingState new.
-			self currentTurn ifNotNil: [ :aTurn | aTurn observe ].
-			^ self announceChanged ].
-	work := aSnapshot at: 'state' ifAbsent: [ 'unknown' ].
-	turn := self currentTurn.
-	(#('running' 'requires_action') includes: work)
-		ifTrue: [ self state: GtLACPSessionPromptingState new.
-			(turn isNil or: [ turn isActive not and: [ turn isObserved not ] ])
-				ifTrue: [ turn := self newObservedTurn ].
-			turn start ].
-	work = 'unknown'
-		ifTrue: [ self state: GtLACPSessionObservingState new.
-			turn ifNotNil: [ :aTurn | aTurn observe ] ].
-	work = 'idle'
-		ifTrue: [ self state: GtLACPSessionReadyState new.
-			(turn notNil and: [ turn isActive or: [ turn isObserved ] ])
-				ifTrue: [ reason := aSnapshot at: 'stopReason' ifAbsent: [ nil ].
-					reason
-						ifNil: [ turn finishIdle ]
-						ifNotNil: [ reason = 'error'
-								ifTrue: [ turn fail: 'Subagent reported an error' ]
-								ifFalse: [ turn complete: reason ] ] ].
-			self updateToolSummarizers ].
+GtLACPSession >> applySubagentWorkState: aWorkState [
+	aWorkState applyTo: self.
 	self announceChanged
 ]
 
@@ -296,7 +274,7 @@ GtLACPSession >> contextWindow [
 { #category : #accessing }
 GtLACPSession >> conversationState [
 	^ self isSubagent
-		ifTrue: [ parentSubagent workState ]
+		ifTrue: [ parentSubagent workState name ]
 		ifFalse: [ self stateName ]
 ]
 
@@ -647,7 +625,8 @@ GtLACPSession >> initialize [
 	updates := OrderedCollection new.
 	modes := Dictionary new.
 	configOptions := #().
-	promptText := ''
+	promptText := ''.
+	lastChange := DateAndTime now
 ]
 
 { #category : #accessing }
@@ -743,6 +722,19 @@ GtLACPSession >> isUnknown [
 { #category : #testing }
 GtLACPSession >> isWaitingForBackgroundWork [
 	^ self state isWaitingForBackgroundWork
+]
+
+{ #category : #accessing }
+GtLACPSession >> lastChange [
+	| dates |
+	lastChange ifNotNil: [ ^ lastChange ].
+	dates := {updates
+				ifEmpty: [ nil ]
+				ifNotEmpty: [ :someUpdates | someUpdates last timestamp ].
+			self currentTurn
+				ifNotNil: [ :aTurn | aTurn finishedAt ifNil: [ aTurn startedAt ] ]}
+			, (self childSessions collect: #lastChange).
+	^ (dates reject: #isNil) ifEmpty: [ nil ] ifNotEmpty: #max
 ]
 
 { #category : #accessing }
@@ -1153,7 +1145,10 @@ GtLACPSession >> receiveSubagentUpdate: aDictionary [
 	owner := child currentTurn
 			ifNil: [ self currentTurn ]
 			ifNotNil: [ :turn | turn parentTurn ].
-	owner ifNotNil: [ owner registerDelegatedSession: child ].
+	owner
+		ifNotNil: [ owner registerDelegatedSession: child.
+			((aDictionary includesKey: 'state') and: [ child isReplaying not ])
+				ifTrue: [ owner delegatedWorkChanged ] ].
 	child announceChanged.
 	self announceConversationTreeChanged.
 	^ association
@@ -1207,6 +1202,13 @@ GtLACPSession >> receiveUpdate: aDictionary [
 			ifTrue: [ turn userMessages ifEmpty: [ nil ] ifNotEmpty: #last ]
 			ifFalse: [ turn assistantMessage ] ]
 		ensure: [ self announceMessageChanged: changedMessage ]
+]
+
+{ #category : #private }
+GtLACPSession >> recordChangeAt: aDateAndTime [
+	lastChange := aDateAndTime.
+	self isSubagent
+		ifTrue: [ parentSubagent parentSession recordChangeAt: aDateAndTime ]
 ]
 
 { #category : #'private - lifecycle' }

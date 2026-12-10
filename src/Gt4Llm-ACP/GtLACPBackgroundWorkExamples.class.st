@@ -386,6 +386,94 @@ GtLACPBackgroundWorkExamples >> silentTaskRemovalCompletesAfterHandoff [
 ]
 
 { #category : #examples }
+GtLACPBackgroundWorkExamples >> taskFinishedDuringAFollowUpRunCanGetItsOwnRun [
+	<gtExample>
+	| session turn |
+	session := self taskFinishedDuringAFollowUpRunKeepsWaiting.
+	turn := session currentTurn.
+	self
+		sendReply: 'The second command has finished.'
+		id: 'second'
+		to: session.
+	self assertWaiting: turn.
+	self
+		sendFollowUpResult: 1
+		forTask: 'second'
+		to: session.
+	self sendState: 'idle' to: session.
+	turn waitForSeconds: 3.
+	self assert: session isReady.
+	self assert: turn isCompleted.
+	self assert: turn finalMessage text equals: 'The second command has finished.'.
+	self assert: (self hasFinalReplyIn: turn).
+	^ session
+]
+
+{ #category : #examples }
+GtLACPBackgroundWorkExamples >> taskFinishedDuringAFollowUpRunCompletesWhenIdle [
+	<gtExample>
+	| session turn |
+	session := self taskFinishedDuringAFollowUpRunKeepsWaiting.
+	turn := session currentTurn.
+	self sendState: 'idle' to: session.
+	turn waitForSeconds: 3.
+	self assert: session isReady.
+	self assert: turn isCompleted.
+	self assert: turn finalMessage text equals: 'The first command has finished.'.
+	self assert: (self hasFinalReplyIn: turn).
+	^ session
+]
+
+{ #category : #examples }
+GtLACPBackgroundWorkExamples >> taskFinishedDuringAFollowUpRunKeepsWaiting [
+	<gtExample>
+	| session turn |
+	session := self sessionWaitingForBackgroundWork.
+	turn := session currentTurn.
+	self sendState: 'idle' to: session.
+	self sendTaskNotification: 'first' to: session.
+	self sendTasks: #('second') to: session.
+	self sendState: 'running' to: session.
+	self sendTaskNotification: 'second' to: session.
+	self sendTasks: #() to: session.
+	self
+		sendReply: 'The first command has finished.'
+		id: 'first'
+		to: session.
+	self
+		sendFollowUpResult: 1
+		forTask: 'first'
+		to: session.
+	(Delay forMilliseconds: 950) wait.
+	self assertWaiting: turn.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPBackgroundWorkExamples >> taskFinishedDuringTheTurnCompletesOnEndTurn [
+	<gtExample>
+	| session turn |
+	session := self session.
+	turn := session prompt: 'Run a command and wait for it.'.
+	self sendState: 'running' to: session.
+	self sendTasks: #('task') to: session.
+	self sendTaskNotification: 'task' to: session.
+	self sendTasks: #() to: session.
+	self
+		sendReply: 'The command has finished.'
+		id: 'answer'
+		to: session.
+	self sendState: 'idle' to: session.
+	self endPrompt: turn.
+	self assert: session isReady.
+	self assert: session canPrompt.
+	self assert: turn isCompleted.
+	self assert: turn finalMessage text equals: 'The command has finished.'.
+	self assert: (self hasFinalReplyIn: turn).
+	^ session
+]
+
+{ #category : #examples }
 GtLACPBackgroundWorkExamples >> waitingTurnFailsOnConnectionLoss [
 	<gtExample>
 	| session turn |

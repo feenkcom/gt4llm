@@ -18,7 +18,7 @@ Class {
 GtLACPSubagent >> canCancel [
 	^ session connection isReady
 		and: [ (currentCapabilities at: 'cancel' ifAbsent: [ nil ]) isDictionary
-				and: [ #(running requires_action) includes: self workState ] ]
+				and: [ self workState isActive ] ]
 ]
 
 { #category : #accessing }
@@ -73,6 +73,13 @@ GtLACPSubagent >> parentSession: aSession [
 ]
 
 { #category : #accessing }
+GtLACPSubagent >> reportedWorkState [
+	(currentWorkState isKindOf: GtLACPSubagentWorkState)
+		ifFalse: [ currentWorkState := GtLACPSubagentWorkState fromSnapshot: currentWorkState ].
+	^ currentWorkState
+]
+
+{ #category : #accessing }
 GtLACPSubagent >> session [
  ^ session
 ]
@@ -89,22 +96,25 @@ GtLACPSubagent >> title [
 
 { #category : #updating }
 GtLACPSubagent >> updateFrom: aDictionary [
- aDictionary keysAndValuesDo: [ :key :value |
-  value ifNil: [ data removeKey: key ifAbsent: [ ] ]
-   ifNotNil: [ data at: key put: value deepCopy ] ].
- session isReplaying ifFalse: [
-  (aDictionary includesKey: 'capabilities') ifTrue: [
-   currentCapabilities := (aDictionary at: 'capabilities') ifNil: [ Dictionary new ] ].
-  (aDictionary includesKey: 'state') ifTrue: [
-   currentWorkState := aDictionary at: 'state'.
-   session applySubagentWorkState: currentWorkState ] ]
+	aDictionary
+		keysAndValuesDo: [ :key :value | 
+			value
+				ifNil: [ data removeKey: key ifAbsent: [  ] ]
+				ifNotNil: [ data at: key put: value deepCopy ] ].
+	session isReplaying
+		ifFalse: [ (aDictionary includesKey: 'capabilities')
+				ifTrue: [ currentCapabilities := (aDictionary at: 'capabilities')
+							ifNil: [ Dictionary new ] ].
+			(aDictionary includesKey: 'state')
+				ifTrue: [ currentWorkState := GtLACPSubagentWorkState
+							fromSnapshot: (aDictionary at: 'state').
+					session applySubagentWorkState: currentWorkState ] ]
 ]
 
 { #category : #accessing }
 GtLACPSubagent >> workState [
-	session isClosed ifTrue: [ ^ #closed ].
-	session connection isReady ifFalse: [ ^ #disconnected ].
-	^ currentWorkState
-		ifNil: [ #unconfirmed ]
-		ifNotNil: [ (currentWorkState at: 'state' ifAbsent: [ 'unknown' ]) asSymbol ]
+	session isClosed ifTrue: [ ^ GtLACPSubagentClosedWorkState new ].
+	session connection isReady
+		ifFalse: [ ^ GtLACPSubagentDisconnectedWorkState new ].
+	^ self reportedWorkState
 ]

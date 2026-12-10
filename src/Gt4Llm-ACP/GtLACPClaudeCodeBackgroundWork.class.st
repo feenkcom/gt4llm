@@ -100,7 +100,8 @@ GtLACPClaudeCodeBackgroundWork >> receiveTaskNotification: aDictionary [
 GtLACPClaudeCodeBackgroundWork >> updateForegroundState: aString [
 	foregroundState := aString.
 	aString = 'idle'
-		ifTrue: [ hasFollowUpOutput := false ]
+		ifTrue: [ hasFollowUpOutput := false.
+			followUpRuns removeAll ]
 		ifFalse: [ finishingFollowUp := false ]
 ]
 

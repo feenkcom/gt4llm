@@ -11,7 +11,8 @@ Class {
 		'contentPane',
 		'workSummaryElement',
 		'workSummaryUpdater',
-		'agentElements'
+		'agentElements',
+		'toolElements'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -65,11 +66,15 @@ GtLACPAssistantWorkElement >> build [
 
 { #category : #building }
 GtLACPAssistantWorkElement >> buildContent [
-	| elements message |
+	| elements message activity |
 	message := messageViewModel message.
+	activity := message localActivityItems.
 	elements := OrderedCollection new.
-	message localActivityItems
-		do: [ :item | item addWorkElementsTo: elements in: self ].
+	activity do: [ :item | item addWorkElementsTo: elements in: self ].
+	toolElements
+		ifNotNil: [ toolElements keys
+				select: [ :tool | (activity identityIncludes: tool) not ]
+				thenDo: [ :tool | toolElements removeKey: tool ] ].
 	message turn elicitationRequests
 		select: [ :each | each toolCall isNil ]
 		thenDo: [ :each | elements add: each asElement ].
@@ -136,6 +141,7 @@ GtLACPAssistantWorkElement >> messageViewModel [
 
 { #category : #accessing }
 GtLACPAssistantWorkElement >> messageViewModel: aViewModel [
+	messageViewModel == aViewModel ifFalse: [ toolElements := nil ].
 	messageViewModel := aViewModel.
 	self build
 ]
@@ -170,22 +176,29 @@ GtLACPAssistantWorkElement >> onSessionChanged: anAnnouncement [
 
 { #category : #updating }
 GtLACPAssistantWorkElement >> rebuild [
-	contentPane ifNotNil: [ self buildContent ].
-	self refresh
+	contentPane ifNotNil: [ self buildContent ]
 ]
 
 { #category : #updating }
 GtLACPAssistantWorkElement >> refresh [
 	expander expanded: messageViewModel isWorkExpanded.
+	toolElements ifNotNil: [ toolElements valuesDo: #refresh ].
 	self agentElements do: [ :element | element refresh ].
 	self updateWorkSummary
 ]
 
 { #category : #building }
 GtLACPAssistantWorkElement >> toolElementFor: aTool [
-	^ GtLACPToolCallElement new
-		toolCall: aTool;
-		yourself
+	^ self toolElements
+		at: aTool
+		ifAbsentPut: [ GtLACPToolCallElement new
+				toolCall: aTool;
+				yourself ]
+]
+
+{ #category : #accessing }
+GtLACPAssistantWorkElement >> toolElements [
+	^ toolElements ifNil: [ toolElements := IdentityDictionary new ]
 ]
 
 { #category : #updating }
@@ -201,27 +214,45 @@ GtLACPAssistantWorkElement >> updateContentChildren: elements in: content [
 
 { #category : #updating }
 GtLACPAssistantWorkElement >> updateWorkSummary [
+	| elements detailId detailText details attentionId |
 	workSummaryElement ifNil: [ ^ self ].
-	workSummaryElement removeChildren.
+	elements := OrderedCollection new.
 	messageViewModel message workSummaryCountLabels
 		withIndexDo: [ :text :index | 
-			workSummaryElement
-				addChild: (self workBadge: text id: (messageViewModel workSummaryCountIdAt: index)) ].
-	workSummaryElement
-		addChild: (BrLabel new
-				id: messageViewModel workSummaryTextId;
-				aptitude: BrGlamorousLabelAptitude;
-				hMatchParent;
-				text: messageViewModel message workSummaryDetails;
-				constraintsDo: [ :c | c linear vertical alignCenter ];
-				yourself).
+			| badgeId badge |
+			badgeId := messageViewModel workSummaryCountIdAt: index.
+			badge := workSummaryElement
+					childNamed: badgeId
+					ifFound: #yourself
+					ifNone: [ self workBadge: text id: badgeId ].
+			badge text asString = text ifFalse: [ badge text: text ].
+			elements add: badge ].
+	detailId := messageViewModel workSummaryTextId.
+	detailText := messageViewModel message workSummaryDetails.
+	details := workSummaryElement
+			childNamed: detailId
+			ifFound: #yourself
+			ifNone: [ BrLabel new
+					id: detailId;
+					aptitude: BrGlamorousLabelAptitude;
+					hMatchParent;
+					text: detailText;
+					constraintsDo: [ :c | c linear vertical alignCenter ];
+					yourself ].
+	details text asString = detailText ifFalse: [ details text: detailText ].
+	elements add: details.
 	messageViewModel hasPendingInteraction
-		ifTrue: [ workSummaryElement
-				addChild: (GtLACPInputNeededElement new
-						id: ('acp-work-input-needed-' , messageViewModel turn identityHash asString)
-								asSymbol;
-						forTurn: messageViewModel turn;
-						yourself) ]
+		ifTrue: [ attentionId := ('acp-work-input-needed-'
+					, messageViewModel turn identityHash asString) asSymbol.
+			elements
+				add: (workSummaryElement
+						childNamed: attentionId
+						ifFound: #yourself
+						ifNone: [ GtLACPInputNeededElement new
+								id: attentionId;
+								forTurn: messageViewModel turn;
+								yourself ]) ].
+	self updateContentChildren: elements in: workSummaryElement
 ]
 
 { #category : #building }

@@ -5,7 +5,9 @@ Class {
 	#name : #GtLACPToolCallElement,
 	#superclass : #BrVerticalPane,
 	#instVars : [
-		'toolCall'
+		'toolCall',
+		'summaryButton',
+		'interactionSnapshot'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -13,6 +15,8 @@ Class {
 { #category : #building }
 GtLACPToolCallElement >> build [
 	self removeChildren.
+	summaryButton := nil.
+	interactionSnapshot := self interactionSnapshot.
 	self id: ('acp-tool-' , toolCall id asString) asSymbol.
 	toolCall elicitationRequests
 		ifEmpty: [ self buildToolContent ]
@@ -37,12 +41,12 @@ GtLACPToolCallElement >> buildQuestions [
 
 { #category : #building }
 GtLACPToolCallElement >> buildToolContent [
-	| line kind summary |
+	| line kind |
 	kind := GtLACPWorkBadgeElement new
 			id: ('acp-tool-kind-' , toolCall id asString) asSymbol;
 			text: 'tool';
 			yourself.
-	summary := BrButton new
+	summaryButton := BrButton new
 			id: ('acp-tool-summary-' , toolCall id asString) asSymbol;
 			aptitude: BrGlamorousButtonWithLabelAptitude - BrGlamorousButtonExteriorAptitude;
 			hMatchParent;
@@ -56,7 +60,7 @@ GtLACPToolCallElement >> buildToolContent [
 			hMatchParent;
 			vFitContent;
 			addChild: kind;
-			addChild: summary;
+			addChild: summaryButton;
 			yourself.
 	toolCall permissionRequests
 		ifNotEmpty: [ line
@@ -90,6 +94,29 @@ GtLACPToolCallElement >> initialize [
 	self
 		hMatchParent;
 		vFitContent
+]
+
+{ #category : #private }
+GtLACPToolCallElement >> interactionSnapshot [
+	| requests |
+	requests := toolCall elicitationRequests
+			ifEmpty: [ toolCall permissionRequests ].
+	^ requests
+		collect: [ :request | 
+			{request.
+				request state} ]
+		as: Array
+]
+
+{ #category : #updating }
+GtLACPToolCallElement >> refresh [
+	| summary |
+	toolCall ifNil: [ ^ self ].
+	self interactionSnapshot = interactionSnapshot ifFalse: [ ^ self build ].
+	summaryButton ifNil: [ ^ self ].
+	summary := toolCall summary.
+	summaryButton label asString = summary
+		ifFalse: [ summaryButton label: summary ]
 ]
 
 { #category : #accessing }

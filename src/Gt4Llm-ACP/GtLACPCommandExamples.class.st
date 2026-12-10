@@ -244,6 +244,103 @@ GtLACPCommandExamples >> chatWithCommands [
 ]
 
 { #category : #examples }
+GtLACPCommandExamples >> chatWithLargeDraft [
+	<gtExample>
+	| scripter chat input draft |
+	scripter := self chatWithCommands.
+	chat := scripter element.
+	input := chat inputElement.
+	draft := String
+			streamContents: [ :stream | 
+				(1 to: 100)
+					do: [ :line | 
+						stream
+							nextPutAll: 'Draft line ';
+							print: line ]
+					separatedBy: [ stream lf ] ].
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ | session turn |
+					session := scripter model.
+					turn := session prompt: 'Hello'.
+					GtLACPExamples new
+						sendUpdate: {'sessionUpdate' -> 'agent_message_chunk'.
+								'content'
+									-> {'type' -> 'text'.
+											'text' -> 'Hello! How can I help?'} asDictionary} asDictionary
+						to: session.
+					session connection transport
+						receive: {'jsonrpc' -> '2.0'.
+								'id' -> turn request id.
+								'result' -> {'stopReason' -> 'end_turn'} asDictionary} asDictionary.
+					chat updateMessages ] ].
+	scripter requestFocus
+		id: #'acp-input';
+		play.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ input inserter
+						atCursor;
+						string: draft;
+						insert ] ].
+	scripter pulseUntilReady.
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'The large draft leaves room for the conversation';
+				satisfies: [ :element | element messageViewport height >= 50 ] ].
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ scripter extent: 750 @ 320.
+					input scrollToFirst ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'A conversation message remains visible in the smaller pane';
+				satisfies: [ :element | 
+					| viewport viewportBounds |
+					viewport := element messageViewport.
+					viewportBounds := viewport bounds inSpace bounds asRectangle.
+					viewport height >= 50
+						and: [ viewport children
+								anySatisfy: [ :row | 
+									row id ~= #'acp-stream-end'
+										and: [ row bounds inSpace bounds asRectangle intersects: viewportBounds ] ] ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-action';
+				satisfies: [ :button | button isVisibleInSpace and: [ button isEnabled ] ] ].
+	scripter mouseWheel
+		downBy: 2000;
+		// #'acp-input';
+		play.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-input';
+				satisfies: [ :editor | 
+					editor firstVisibleSegment index > 1
+						and: [ editor lastVisibleSegment index = 100 ] ] ].
+	scripter mouseWheel
+		upBy: 2000;
+		// #'acp-input';
+		play.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-input';
+				satisfies: [ :editor | 
+					editor firstVisibleSegment index = 1
+						and: [ editor lastVisibleSegment index < 100 ] ] ].
+	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPCommandExamples >> claudeCommands [
 	<gtExample>
 	| client session command |

@@ -248,20 +248,19 @@ GtLClassChangeBlueprint >> createLayerWithNodes: nodes [
 
 { #category : #rendering }
 GtLClassChangeBlueprint >> dependencyLineFrom: aSource to: aTarget status: aStatus [
-	| line statusTheme |
+	| line |
 	line := aSource == aTarget
 			ifTrue: [ self recursiveLineOn: aSource ]
 			ifFalse: [ BlParabollaArcElement new
 					curvatureFraction: 0.05;
 					fromAnchor: (BlElementCenterRightAnchor referenceElement: aSource relatedTo: aTarget);
 					toAnchor: (BlElementCenterLeftAnchor referenceElement: aTarget relatedTo: aSource) ].
-	statusTheme := line theme status.
 	line
 		zIndex: -1;
 		constraintsDo: [ :constraints | constraints ignoreByLayout ];
 		border: (aStatus = #unchanged
-				ifTrue: [ statusTheme neutralBackgroundColor ]
-				ifFalse: [ self borderColorForStatus: aStatus in: statusTheme ]).
+				ifTrue: [ line theme status neutralBackgroundColor ]
+				ifFalse: [ self backgroundColorForStatus: aStatus in: line theme status ]).
 	line userData at: #blueprintStatus put: aStatus.
 	^ line
 ]

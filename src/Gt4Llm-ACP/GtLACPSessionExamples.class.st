@@ -226,6 +226,68 @@ GtLACPSessionExamples >> assistantSectionsCollapseIndependently [
  ^ scripter
 ]
 
+{ #category : #examples }
+GtLACPSessionExamples >> assistantStructureCapturesPresentationChanges [
+	<gtExample>
+	| examples session turn assistant tool initial updated withWork completed |
+	examples := GtLACPExamples new.
+	session := examples session.
+	turn := session prompt: 'Inspect the directory'.
+	examples
+		sendUpdate: {'sessionUpdate' -> 'tool_call'.
+				'toolCallId' -> 'structure-tool'.
+				'kind' -> 'read'.
+				'status' -> 'pending'.
+				'title' -> 'Inspect directory'} asDictionary
+		to: session.
+	tool := turn toolCalls first.
+	assistant := turn assistantMessage asElement.
+	initial := assistant presentationStructure.
+	self assert: initial class name equals: #GtLACPAssistantMessageStructure.
+	self assert: initial activityItems asArray equals: {tool}.
+	self assert: initial replyMessages isEmpty.
+	self assert: initial delegatedMessages isEmpty.
+	self assert: initial standaloneQuestions isEmpty.
+	self assert: initial finalReplyTools isEmpty.
+	self assert: initial error isNil.
+
+	examples
+		sendUpdate: {'sessionUpdate' -> 'tool_call_update'.
+				'toolCallId' -> 'structure-tool'.
+				'status' -> 'in_progress'.
+				'title' -> 'Inspect project files'} asDictionary
+		to: session.
+	updated := assistant presentationStructure.
+	self assert: tool summary equals: 'Inspect project files · working'.
+	self assert: updated ~~ initial.
+	self assert: updated equals: initial.
+	self assert: updated hash equals: initial hash.
+
+	examples
+		sendUpdate: {'sessionUpdate' -> 'agent_message_chunk'.
+				'messageId' -> 'structure-reply'.
+				'content'
+					-> {'type' -> 'text'.
+							'text' -> 'Directory inspected.'} asDictionary} asDictionary
+		to: session.
+	withWork := assistant presentationStructure.
+	self assert: withWork ~= updated.
+	self assert: initial activityItems size equals: 1.
+	self assert: withWork activityItems size equals: 2.
+	self assert: withWork activityItems last == turn messages last.
+	self assert: withWork replyMessages isEmpty.
+
+	session connection transport
+		replyTo: turn request asDictionary
+		result: {'stopReason' -> 'end_turn'} asDictionary.
+	completed := assistant presentationStructure.
+	self assert: completed ~= withWork.
+	self assert: completed activityItems asArray equals: {tool}.
+	self assert: completed replyMessages first == turn finalMessage.
+	self assert: completed finalReplyTools size equals: 1.
+	^ completed
+]
+
 { #category : #'examples - expansion' }
 GtLACPSessionExamples >> chatViewModelsAreSessionScoped [
 	<gtExample>
@@ -2485,6 +2547,154 @@ GtLACPSessionExamples >> toolCallsShownAsLines [
 			step
 				id: #'acp-permission-allow';
 				exists ].
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> toolDeltasKeepAssistantChildrenAttached [
+	<gtExample>
+	| scripter chat session examples position row capture before detachments top |
+	scripter := self longStreamingChat.
+	chat := scripter element.
+	session := scripter model.
+	examples := GtLACPExamples new.
+	position := chat viewModel messageViewModels size.
+	chat viewModel messageViewModels last workExpanded: true.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ examples
+						sendUpdate: {'sessionUpdate' -> 'tool_call'.
+								'toolCallId' -> 'streaming-tool'.
+								'kind' -> 'read'.
+								'status' -> 'in_progress'.
+								'title' -> 'Read line A'} asDictionary
+						to: session.
+					chat updateMessages ] ].
+	scripter pulseUntilReady.
+	row := chat messageViewport layout childAtPosition: position.
+	capture := [ :aRow | 
+		{aRow.
+			aRow childNamed: #'acp-message-header'.
+			aRow workElement.
+			(aRow query // #'acp-work-content') anyOne.
+			(aRow query // #'acp-tool-streaming-tool') anyOne.
+			(aRow query // #'acp-tool-summary-streaming-tool') anyOne} ].
+	before := capture value: row.
+	self assert: before last label asString equals: 'Read line A · working'.
+	self assert: chat isAtStreamEnd.
+	self assert: row workElement expander isExpanded.
+	top := row bounds inParent top.
+	detachments := 0.
+	before
+		do: [ :child | 
+			child
+				when: BlElementRemovedFromParentEvent
+				do: [ detachments := detachments + 1 ] ].
+
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ examples
+						sendUpdate: {'sessionUpdate' -> 'tool_call_update'.
+								'toolCallId' -> 'streaming-tool'.
+								'title' -> 'Read line B'} asDictionary
+						to: session.
+					chat updateMessages ] ].
+	scripter pulseUntilReady.
+	row := chat messageViewport layout childAtPosition: position.
+	(capture value: row)
+		withIndexDo: [ :child :index | self assert: child == (before at: index) ].
+	self assert: before last label asString equals: 'Read line B · working'.
+	self assert: row bounds inParent top equals: top.
+	self assert: chat isAtStreamEnd.
+	self assert: row workElement expander isExpanded.
+	self assert: (row query // #'acp-final-section') isEmpty.
+	self assert: detachments equals: 0.
+
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ examples
+						sendUpdate: {'sessionUpdate' -> 'tool_call_update'.
+								'toolCallId' -> 'streaming-tool'.
+								'status' -> 'completed'} asDictionary
+						to: session.
+					chat updateMessages ] ].
+	scripter pulseUntilReady.
+	row := chat messageViewport layout childAtPosition: position.
+	(capture value: row)
+		withIndexDo: [ :child :index | self assert: child == (before at: index) ].
+	self assert: before last label asString equals: 'Read line B'.
+	self assert: chat isAtStreamEnd.
+	self assert: row workElement expander isExpanded.
+	self assert: (row query // #'acp-final-section') isEmpty.
+	self assert: detachments equals: 0.
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> toolDeltasKeepCollapsedWorkSummaryAttached [
+	<gtExample>
+	| scripter chat session examples position row summary countBadge details detachments currentRow |
+	scripter := self longStreamingChat.
+	chat := scripter element.
+	session := scripter model.
+	examples := GtLACPExamples new.
+	position := chat viewModel messageViewModels size.
+	chat viewModel messageViewModels last workExpanded: false.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ examples
+						sendUpdate: {'sessionUpdate' -> 'tool_call'.
+								'toolCallId' -> 'first-read'.
+								'kind' -> 'read'.
+								'status' -> 'in_progress'.
+								'title' -> 'Read the first file'} asDictionary
+						to: session.
+					chat updateMessages ] ].
+	scripter pulseUntilReady.
+	row := chat messageViewport layout childAtPosition: position.
+	summary := (row query // #'acp-work-summary') anyOne.
+	countBadge := summary childNamed: #'acp-work-summary-count-1'.
+	details := summary childNamed: #'acp-work-summary-text'.
+	self assert: countBadge text asString equals: '1 tool'.
+	self assert: details text asString equals: 'Read the first file'.
+	detachments := 0.
+	{summary.
+		countBadge.
+		details}
+		do: [ :child | 
+			child
+				when: BlElementRemovedFromParentEvent
+				do: [ detachments := detachments + 1 ] ].
+
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ examples
+						sendUpdate: {'sessionUpdate' -> 'tool_call'.
+								'toolCallId' -> 'second-read'.
+								'kind' -> 'read'.
+								'status' -> 'in_progress'.
+								'title' -> 'Read the second file'} asDictionary
+						to: session.
+					chat updateMessages ] ].
+	scripter pulseUntilReady.
+	currentRow := chat messageViewport layout childAtPosition: position.
+	self assert: currentRow == row.
+	self assert: (currentRow query // #'acp-work-summary') anyOne == summary.
+	self assert: (summary childNamed: #'acp-work-summary-count-1') == countBadge.
+	self assert: (summary childNamed: #'acp-work-summary-text') == details.
+	self assert: countBadge text asString equals: '2 tools'.
+	self assert: details text asString equals: 'Read the second file'.
+	self assert: chat isAtStreamEnd.
+	self assert: row workElement expander isCollapsed.
+	self assert: (row query // #'acp-final-section') isEmpty.
+	self assert: detachments equals: 0.
 	self assertNoRenderingErrorsIn: scripter.
 	^ scripter
 ]
