@@ -277,6 +277,48 @@ GtLACPConversationOverviewSourceExamples >> homeCreationOpensNormalPaneAfterCard
 ]
 
 { #category : #examples }
+GtLACPConversationOverviewSourceExamples >> homeReusesExistingSessionPane [
+	<gtExample>
+	| scripter world card host session tab pager tool |
+	scripter := self
+			worldWithHomeOverviewOn: GtLACPAttentionExamples new nestedContext.
+	world := scripter element.
+	card := (world query // #'home-conversation-overview') anyOne.
+	host := card navigationHost.
+	session := scripter model at: 'session'.
+	self openSessionFromHomeIn: scripter.
+	self assert: world tabs tabs size equals: 2.
+	tab := world tabs tabs second.
+	pager := tab model root children first.
+	tool := (pager query // GtLACPSessionToolElement) anyOne.
+	self assert: tool chat == session.
+	GtPagerSettings isTreePager
+		ifTrue: [ self
+				assert: (pager query // GtTreePagerPaneElement // GtTreePagerPaneContentElement) anyOne
+						notNil.
+			self assert: (pager query // #'tree-pager--maximized-toolbar') anyOne isNil ]
+		ifFalse: [ self
+				assert: (pager query // GtPagerMaximizedPageElementId) anyOne isNil ].
+	scripter doStep: [ :step | step block: [ world tabs tabs first select ] ].
+	self assert: world tabs tabs first isSelected.
+	self openSessionFromHomeIn: scripter.
+	self assert: world tabs tabs size equals: 2.
+	self assert: tab isSelected.
+	self assert: (pager query // GtLACPSessionToolElement) anyOne == tool.
+	self assert: card isAttachedToSceneGraph not.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ host
+						enqueueTask: (BlTaskAction new action: [ host phlow spawnObject: session ]) ] ].
+	scripter pulseUntilReady.
+	self assert: world tabs tabs size equals: 2.
+	self assert: tab isSelected.
+	self assert: (pager query // GtLACPSessionToolElement) anyOne == tool.
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPConversationOverviewSourceExamples >> lastChangeIncludesNestedActivity [
 	<gtExample>
 	| context registry source session child old lastChanges |
@@ -349,6 +391,16 @@ GtLACPConversationOverviewSourceExamples >> lastChangeUsesRecordedEvidenceForExi
 	^ session
 ]
 
+{ #category : #support }
+GtLACPConversationOverviewSourceExamples >> openSessionFromHomeIn: aScripter [
+	aScripter doubleClick
+		// #'home-conversation-overview';
+		// #'conversation-overview-list';
+		// BrLabel;
+		@ [ :aLabel | aLabel text asString = 'Fixture ACP session' ];
+		play
+]
+
 { #category : #examples }
 GtLACPConversationOverviewSourceExamples >> sessionActions [
 	<gtExample>
@@ -389,4 +441,28 @@ GtLACPConversationOverviewSourceExamples >> sourceWithInputNeeded [
 		assert: (statusCell query // #'acp-session-state-label') anyOne text asString
 		equals: 'input needed'.
 	^ source
+]
+
+{ #category : #support }
+GtLACPConversationOverviewSourceExamples >> worldWithHomeOverviewOn: aContext [
+	| registry source chats card world scripter |
+	registry := GtLACPSessionRegistry new.
+	registry
+		registerSession: ((aContext at: 'session') conversationTitle: 'Fixture ACP session').
+	source := GtLACPConversationOverviewSource new registry: registry.
+	chats := GtLChatRegistry new.
+	card := (GtHomeMultiCardGetStartedSection new
+			conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: chats additionalSources: {source} ])
+			asElement.
+	world := GtWorldElement new llmChatRegistry: chats.
+	world home
+		removeChildren;
+		addChild: card.
+	scripter := BlScripter new
+			extent: 1400 @ 900;
+			model: aContext;
+			element: world;
+			yourself.
+	scripter pulseUntilReady.
+	^ scripter
 ]
