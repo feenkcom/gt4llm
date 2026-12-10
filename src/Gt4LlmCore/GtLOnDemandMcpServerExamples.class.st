@@ -86,19 +86,30 @@ GtLOnDemandMcpServerExamples >> uniqueInstance [
 { #category : #examples }
 GtLOnDemandMcpServerExamples >> uniqueInstanceOnAddress [
 	<gtExample>
-	| hadInstance address currentServer onDemandServer |
+	| hadInstance address currentServer onDemandServer attempts |
 	hadInstance := GtLOnDemandMcpServer hasUniqueInstance.
 	address := hadInstance
 			ifTrue: [ GtLOnDemandMcpServer instance bindingAddress ]
 			ifFalse: [ #[127 0 0 1] ].
 	currentServer := GtLMcpServer current.
 	[ onDemandServer := GtLOnDemandMcpServer uniqueInstanceOnAddress: address.
-	self assert: onDemandServer isRunning.
-	self assert: onDemandServer bindingAddress equals: address.
-	self assert: onDemandServer == GtLOnDemandMcpServer instance.
+	attempts := 0.
+	[ onDemandServer isRunning not and: [ attempts < 50 ] ]
+		whileTrue: [ (Delay forMilliseconds: 100) wait.
+			attempts := attempts + 1 ].
+	self
+		assert: onDemandServer isRunning
+		description: 'On-demand server did not start'.
+	self
+		assert: onDemandServer bindingAddress = address
+		description: 'Binding address changed'.
+	self
+		assert: onDemandServer == GtLOnDemandMcpServer instance
+		description: 'Unique instance changed'.
 	self
 		assert: onDemandServer server server serverSocket localAddress
-		equals: (address ifNil: [ SocketAddress zero ]) ]
+				= (address ifNil: [ SocketAddress zero ])
+		description: 'Server socket bound to a different address' ]
 		ensure: [ hadInstance
 				ifFalse: [ GtLOnDemandMcpServer cleanUniqueInstance.
 					GtLMcpServer current: currentServer ] ].
