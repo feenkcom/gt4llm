@@ -224,6 +224,33 @@ GtLChatMessage >> gtInspectorTargetModels [
 	^ #()
 ]
 
+{ #category : #'gt - extensions' }
+GtLChatMessage >> gtMessageActionsDropdownFor: anAction [
+	<gtLlmAction>
+	(GtLChatMessageActionTarget actionsForObject: self)
+		ifEmpty: [ ^ anAction noAction ].
+	^ anAction dropdown
+		tooltip: 'Message actions';
+		icon: BrGlamorousVectorIcons hamburger;
+		id: #'chat--message-actions';
+		priority: 100;
+		menuItemsForObject: self fromTarget: GtLChatMessageActionTarget
+]
+
+{ #category : #'gt - extensions' }
+GtLChatMessage >> gtSummarizeFromMessageFor: anAction [
+	<gtAction>
+	self chat ifNil: [ ^ anAction noAction ].
+	^ anAction button
+		id: #'chat--message-summarize-from';
+		label: 'Summarize from this message';
+		tooltip: 'Summarize this message and all the messages below it';
+		icon: BrGlamorousVectorIcons inspect;
+		priority: 10;
+		target: GtLChatMessageActionTarget;
+		action: [ :anElement | anElement phlow spawnObject: (self chat summaryFromMessage: self) ]
+]
+
 { #category : #ui }
 GtLChatMessage >> gtViewSchemaDescriptionsFor: aView [
 	<gtView>
