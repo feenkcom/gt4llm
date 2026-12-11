@@ -23,6 +23,11 @@ GtLACPSessionTool >> asElementDo: aBlock [
 	^ aBlock cull: element cull: self
 ]
 
+{ #category : #testing }
+GtLACPSessionTool >> hasPendingInteractionToReveal [
+	^ interactionToReveal notNil and: [ interactionToReveal state = #pending ]
+]
+
 { #category : #converting }
 GtLACPSessionTool >> icon [
 	^ BrGlamorousVectorIcons chat
@@ -46,6 +51,30 @@ GtLACPSessionTool >> object [
 { #category : #accessing }
 GtLACPSessionTool >> object: aSession [
 	self session: aSession
+]
+
+{ #category : #ui }
+GtLACPSessionTool >> revealInteractionInPane: aPane [
+	aPane
+		toolElementDo: [ :anElement | self revealInteractionInToolElement: anElement ]
+]
+
+{ #category : #private }
+GtLACPSessionTool >> revealInteractionInToolElement: anElement [
+	self hasPendingInteractionToReveal ifFalse: [ ^ self ].
+	(anElement isKindOf: GtLACPSessionToolElement)
+		ifTrue: [ anElement chat == self session
+				ifTrue: [ anElement revealInteraction: interactionToReveal ].
+			^ self ].
+	(anElement isKindOf: BrTabGroup) ifFalse: [ ^ self ].
+	anElement tabs
+		detect: [ :aTab | 
+			| context |
+			context := aTab widget phlow.
+			context isToolLabel and: [ self session isConversationTool: context entity ] ]
+		ifFound: [ :aTab | 
+			aTab select.
+			self revealInteractionInToolElement: aTab contentElement ]
 ]
 
 { #category : #accessing }

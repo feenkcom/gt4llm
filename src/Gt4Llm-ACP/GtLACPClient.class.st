@@ -157,14 +157,13 @@ GtLACPClient >> newSessionDirectorySelectorFor: aDropdown registry: aRegistry [
 		fileFilterBlock: [ :aFile | aFile isDirectory ];
 		okAction: [ :aDirectory :anOkButton | 
 			anOkButton fireEvent: BrDropdownHideWish new.
-			[ | aSession |
-			aRegistry
+			[ aRegistry
 				newSessionWithClient: self
 				in: aDirectory
 				onCreated: [ :aNewSession | 
-					aSession := aNewSession.
 					aDropdown
-						enqueueTask: (BlTaskAction new action: [ aDropdown phlow spawnObject: aSession ]) ] ]
+						enqueueTask: (BlTaskAction new
+								action: [ self spawnCreatedSession: aNewSession from: aDropdown ]) ] ]
 				fork ]
 ]
 
@@ -215,6 +214,16 @@ GtLACPClient >> sessions [
 { #category : #accessing }
 GtLACPClient >> sessions: anObject [
  sessions := anObject
+]
+
+{ #category : #'private - ui' }
+GtLACPClient >> spawnCreatedSession: aSession from: anElement [
+	anElement
+		fireEvent: (GtPhlowObjectToSpawn new
+				tool: aSession gtDefaultInspectorTool;
+				sourceElement: anElement;
+				propertyAt: #gtACPNewSessionSpawn put: true;
+				yourself)
 ]
 
 { #category : #sessions }
