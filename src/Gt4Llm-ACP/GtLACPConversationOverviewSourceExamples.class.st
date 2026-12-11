@@ -63,6 +63,22 @@ GtLACPConversationOverviewSourceExamples >> activityTransitions [
 	^ source
 ]
 
+{ #category : #support }
+GtLACPConversationOverviewSourceExamples >> assertConversationPager: aPager maximized: anExpectedFlag [
+	| isTreePager maximizedElementId |
+	isTreePager := aPager isKindOf: GtTreePager.
+	maximizedElementId := isTreePager
+			ifTrue: [ #'tree-pager--maximized-toolbar' ]
+			ifFalse: [ GtPagerMaximizedPageElementId ].
+	self
+		assert: (aPager query // maximizedElementId) anyOne notNil
+		equals: anExpectedFlag.
+	(isTreePager and: [ anExpectedFlag not ])
+		ifTrue: [ self
+				assert: (aPager query // GtTreePagerPaneElement // GtTreePagerPaneContentElement) anyOne
+						notNil ]
+]
+
 { #category : #examples }
 GtLACPConversationOverviewSourceExamples >> badgeOpensNestedRequest [
 	<gtExample>
@@ -155,6 +171,45 @@ GtLACPConversationOverviewSourceExamples >> creationMenu [
 		assert: (item submenu items collect: #id) asArray
 		equals: (registry sessionClients collect: #id) asArray.
 	^ item
+]
+
+{ #category : #examples }
+GtLACPConversationOverviewSourceExamples >> homeBadgeRestoresPaneAndRevealsRequest [
+	<gtExample>
+	| scripter world tab pager composite tool |
+	scripter := self homeReusesExistingSessionPane.
+	world := scripter element.
+	tab := world tabs tabs second.
+	pager := tab model root children first.
+	composite := (pager query // BrTabGroup) all
+			detect: [ :aGroup | 
+				aGroup viewModel tabs
+					anySatisfy: [ :aTab | aTab tabLabel text asString = 'ACP Session' ] ].
+	tool := (pager query // GtLACPSessionToolElement) anyOne.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ composite viewModel tabs second select.
+					pager maximized ] ].
+	scripter pulseUntilReady.
+	self assert: composite viewModel tabs second isSelected.
+	self assertConversationPager: pager maximized: true.
+	scripter doStep: [ :step | step block: [ world tabs tabs first select ] ].
+	self assertConversationPager: pager maximized: true.
+	scripter click
+		// #'home-conversation-overview';
+		// #'acp-session-state-marker';
+		play.
+	self assert: world tabs tabs size equals: 2.
+	self assert: tab isSelected.
+	self assert: tab model root children first == pager.
+	self assertConversationPager: pager maximized: false.
+	self assert: composite viewModel tabs first isSelected.
+	self assert: (pager query // GtLACPSessionToolElement) anyOne == tool.
+	GtLACPAttentionScripterExamples new
+		assertInteraction: (scripter model at: 'request')
+		visibleIn: scripter.
+	^ scripter
 ]
 
 { #category : #examples }
@@ -292,18 +347,18 @@ GtLACPConversationOverviewSourceExamples >> homeReusesExistingSessionPane [
 	pager := tab model root children first.
 	tool := (pager query // GtLACPSessionToolElement) anyOne.
 	self assert: tool chat == session.
-	GtPagerSettings isTreePager
-		ifTrue: [ self
-				assert: (pager query // GtTreePagerPaneElement // GtTreePagerPaneContentElement) anyOne
-						notNil.
-			self assert: (pager query // #'tree-pager--maximized-toolbar') anyOne isNil ]
-		ifFalse: [ self
-				assert: (pager query // GtPagerMaximizedPageElementId) anyOne isNil ].
+	self assertConversationPager: pager maximized: false.
+	scripter doStep: [ :step | step block: [ pager maximized ] ].
+	scripter pulseUntilReady.
+	self assertConversationPager: pager maximized: true.
 	scripter doStep: [ :step | step block: [ world tabs tabs first select ] ].
+	self assertConversationPager: pager maximized: true.
 	self assert: world tabs tabs first isSelected.
 	self openSessionFromHomeIn: scripter.
 	self assert: world tabs tabs size equals: 2.
 	self assert: tab isSelected.
+	self assert: tab model root children first == pager.
+	self assertConversationPager: pager maximized: false.
 	self assert: (pager query // GtLACPSessionToolElement) anyOne == tool.
 	self assert: card isAttachedToSceneGraph not.
 	scripter
@@ -441,6 +496,49 @@ GtLACPConversationOverviewSourceExamples >> sourceWithInputNeeded [
 		assert: (statusCell query // #'acp-session-state-label') anyOne text asString
 		equals: 'input needed'.
 	^ source
+]
+
+{ #category : #examples }
+GtLACPConversationOverviewSourceExamples >> worldCreationOpensNormalPane [
+	<gtExample>
+	| scripter world dropdown registry picker session tab pager |
+	scripter := GtLWorldConversationOverviewDropdownExamples new openedDropdown.
+	world := scripter element.
+	dropdown := (world query // GtLWorldConversationOverviewDropdown) anyOne.
+	registry := GtLACPConversationOverviewSessionRegistryForExamples new.
+	dropdown overview
+		additionalSources: {GtLACPConversationOverviewSource new registry: registry}.
+	scripter model: registry.
+	scripter menuStep
+		openDropdownWithId: #'conversation-overview-new';
+		onPopover;
+		play.
+	scripter menuStep
+		hoverMenuItemWithId: #'conversation-overview-new-acp-session';
+		onPopover;
+		play.
+	picker := GtLACPSessionRegistryScripterExamples new.
+	picker
+		directoryPickerIn: scripter clientClass: GtLACPClaudeCodeClient;
+		selectDirectoryIn: scripter;
+		startSessionInRegistryDropdown: scripter.
+	session := registry lastSession.
+	self assert: session client class equals: GtLACPClaudeCodeClient.
+	scripter assert
+		// GtLACPSessionToolElement;
+		satisfies: [ :aTool | aTool chat == session ];
+		play.
+	self assert: world tabs tabs size equals: 2.
+	tab := world tabs tabs second.
+	self assert: tab isSelected.
+	pager := tab model root children first.
+	self assertConversationPager: pager maximized: false.
+	scripter assert
+		onSpaceRoot;
+		// BrMenuSteppedElement;
+		notExists;
+		play.
+	^ scripter
 ]
 
 { #category : #support }

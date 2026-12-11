@@ -46,8 +46,8 @@ GtLHomeConversationNavigationElement >> selectExistingConversationForTool: aTool
 			paneForObject: aConversation
 			matchingTool: [ :anExistingTool | aConversation isConversationTool: anExistingTool ].
 	aPane ifNil: [ ^ false ].
-	aPane select.
-	aConversation revealInteractionFromTool: aTool inPane: aPane.
+	aPane
+		selectAtNormalSizeThenDo: [ aConversation revealInteractionFromTool: aTool inPane: aPane ].
 	^ true
 ]
 
