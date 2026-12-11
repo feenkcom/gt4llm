@@ -82,6 +82,5 @@ GtLHomeConversationOverviewElement >> onWorldChatRegistryChanged: anAnnouncement
 
 { #category : #private }
 GtLHomeConversationOverviewElement >> syncWorldRegistry [
-	self overview
-		ifNotNil: [ :anOverview | anOverview chatRegistry: worldElement llmChatRegistry ]
+	self overview chatRegistry: worldElement llmChatRegistry
 ]

@@ -108,6 +108,11 @@ GtLConversationOverview >> creationMenuFor: aHost [
 
 { #category : #accessing }
 GtLConversationOverview >> entries [
+	^ self entriesIncluding: nil
+]
+
+{ #category : #accessing }
+GtLConversationOverview >> entriesIncluding: aLocalEntry [
 	| entries |
 	entries := OrderedCollection new.
 	self sources
@@ -118,6 +123,10 @@ GtLConversationOverview >> entries [
 						add: (GtLConversationOverviewEntry new
 								source: aSource conversation: aConversation;
 								yourself) ] ].
+	aLocalEntry
+		ifNotNil: [ (entries
+				anySatisfy: [ :anEntry | anEntry conversation == aLocalEntry conversation ])
+				ifFalse: [ entries add: aLocalEntry ] ].
 	^ entries
 		sorted: [ :a :b | 
 			| aDate bDate |

@@ -47,7 +47,7 @@ GtLConversationOverviewExamples >> lastChangeRefreshesWhenAChatAddsAMessage [
 	chat lastUpdate: oldTimestamp.
 	olderChat := overview chatRegistry newChatWithProvider: GtLProvider new.
 	olderChat lastUpdate: nil.
-	element := GtLConversationOverviewElement new overview: overview.
+	element := GtLConversationOverviewElement forOverview: overview.
 	scripter := BlScripter new
 			extent: 500 @ 400;
 			model: overview;
@@ -89,9 +89,8 @@ GtLConversationOverviewExamples >> listPreservesSelectionByConversation [
 	newerChat lastUpdate: recentTime.
 	olderChat := overview chatRegistry newChatWithProvider: GtLProvider new.
 	olderChat lastUpdate: recentTime - 1 minute.
-	element := GtLConversationOverviewElement new
+	element := (GtLConversationOverviewElement forOverview: overview)
 			background: Color white;
-			overview: overview;
 			yourself.
 	scripter := BlScripter new
 			extent: 480 @ 400;
@@ -195,9 +194,8 @@ GtLConversationOverviewExamples >> rowOpensOneConversation [
 	overview := self emptyOverview.
 	chat := overview chatRegistry newChatWithProvider: GtLProvider new.
 	opened := OrderedCollection new.
-	element := GtLConversationOverviewElement new
+	element := (GtLConversationOverviewElement forOverview: overview)
 			background: Color white;
-			overview: overview;
 			when: GtPhlowObjectToSpawn
 				do: [ :anEvent | 
 					opened add: anEvent object.
@@ -225,9 +223,7 @@ GtLConversationOverviewExamples >> selectedInternalChatsRetainGroupActions [
 	overview := self emptyOverview.
 	overview chatRegistry newChatWithProvider: GtLProvider new.
 	overview chatRegistry newChatWithProvider: GtLProvider new.
-	element := GtLConversationOverviewElement new
-			overview: overview;
-			yourself.
+	element := GtLConversationOverviewElement forOverview: overview.
 	scripter := BlScripter new
 			extent: 350 @ 400;
 			model: overview;

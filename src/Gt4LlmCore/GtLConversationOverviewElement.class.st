@@ -11,6 +11,33 @@ Class {
 	#category : #'Gt4LlmCore-UI - Registry'
 }
 
+{ #category : #navigation }
+GtLConversationOverviewElement class >> existingPaneForConversationTool: aTool inWorld: aWorldElement ifFound: aBlock [
+	| matchedTool pane |
+	pane := (GtWorldPreviewerModel new worldElement: aWorldElement)
+			paneMatchingTool: [ :anExistingTool | 
+				matchedTool := aTool matchingConversationToolIn: anExistingTool.
+				matchedTool notNil ].
+	^ pane ifNotNil: [ aBlock value: pane value: matchedTool ]
+]
+
+{ #category : #'instance creation' }
+GtLConversationOverviewElement class >> forOverview: anOverview [
+	| result |
+	self
+		assert: [ anOverview notNil ]
+		description: [ 'A conversation overview is required' ].
+	result := self basicNew.
+	result overview: anOverview.
+	result initialize.
+	^ result
+]
+
+{ #category : #'instance creation' }
+GtLConversationOverviewElement class >> new [
+	^ self error: 'Use #forOverview: to supply a conversation overview'
+]
+
 { #category : #building }
 GtLConversationOverviewElement >> contextMenuFor: anEntry hostElement: anElement [
 	| selected |
@@ -26,9 +53,12 @@ GtLConversationOverviewElement >> contextMenuFor: anEntry hostElement: anElement
 
 { #category : #building }
 GtLConversationOverviewElement >> creationMenu [
-	^ overview
-		ifNil: [ BrMenuItems new ]
-		ifNotNil: [ overview creationMenuFor: self navigationHost ]
+	^ overview creationMenuFor: self navigationHost
+]
+
+{ #category : #'private - accessing' }
+GtLConversationOverviewElement >> displayedEntries [
+	^ overview entries
 ]
 
 { #category : #initialization }
@@ -115,12 +145,7 @@ GtLConversationOverviewElement >> newList [
 						cellSpacing: anElement cellSpacing);
 				contextMenuStencil: [ :aHost :anEntry :anIndex :anItemType | self contextMenuFor: anEntry hostElement: aHost ]);
 		when: BrSelectionDoubleClicked
-			do: [ :anEvent | 
-				anEvent selection
-					ifNotEmpty: [ :selectedIndices | 
-						| anEntry |
-						anEntry := anElement items at: selectedIndices first.
-						self navigationHost phlow spawnOrShowObject: anEntry conversation ] ].
+			do: [ :anEvent | self openConversationForDoubleClick: anEvent in: anElement ].
 	anElement viewModel
 		itemTypeStencil: [ :aTypeFactory :anEntry | aTypeFactory named: anEntry source class name ].
 	anElement column
@@ -168,24 +193,30 @@ GtLConversationOverviewElement >> onRemovedFromSceneGraph [
 	super onRemovedFromSceneGraph
 ]
 
+{ #category : #'private - event handling' }
+GtLConversationOverviewElement >> openConversationForDoubleClick: anEvent in: aList [
+	anEvent selection
+		ifNotEmpty: [ :selectedIndices | 
+			| anEntry |
+			anEntry := aList items at: selectedIndices first.
+			self navigationHost phlow spawnOrShowObject: anEntry conversation ]
+]
+
 { #category : #accessing }
 GtLConversationOverviewElement >> overview [
 	^ overview
 ]
 
 { #category : #accessing }
-GtLConversationOverviewElement >> overview: anOverview [
-	overview == anOverview ifTrue: [ ^ self ].
-	self unsubscribeFromOverview.
-	overview := anOverview.
-	self isAttachedToSceneGraph ifTrue: [ self subscribeToOverview ].
-	self refresh
+GtLConversationOverviewElement >> overview: anObject [
+
+	overview := anObject
 ]
 
 { #category : #updating }
 GtLConversationOverviewElement >> refresh [
 	| entries selected indices |
-	entries := overview ifNil: [ #() ] ifNotNil: [ overview entries ].
+	entries := self displayedEntries.
 	selected := IdentitySet withAll: (list selectedItems collect: #conversation).
 	list items: entries.
 	selected
@@ -205,15 +236,14 @@ GtLConversationOverviewElement >> refresh [
 
 { #category : #announcements }
 GtLConversationOverviewElement >> subscribeToOverview [
-	overview
-		ifNotNil: [ overview announcer unsubscribe: self.
-			overview announcer weak
-				when: GtLConversationOverviewChanged
-				send: #onOverviewChanged:
-				to: self ]
+	self unsubscribeFromOverview.
+	overview announcer weak
+		when: GtLConversationOverviewChanged
+		send: #onOverviewChanged:
+		to: self
 ]
 
 { #category : #announcements }
 GtLConversationOverviewElement >> unsubscribeFromOverview [
-	overview ifNotNil: [ overview announcer unsubscribe: self ]
+	overview announcer unsubscribe: self
 ]

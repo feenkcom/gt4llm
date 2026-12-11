@@ -1174,6 +1174,24 @@ GtLACPSessionExamples >> openRenameFormIn: aScripter [
 ]
 
 { #category : #examples }
+GtLACPSessionExamples >> pendingToolAppearance [
+	<gtExample>
+	| session bareTool compositeTool |
+	session := GtLACPSession new.
+	bareTool := GtLACPSessionTool forSession: session.
+	compositeTool := session gtDefaultInspectorTool.
+	self assert: session isNew.
+	self assert: bareTool title equals: 'ACP session'.
+	self assert: bareTool name equals: 'ACP Session'.
+	self assert: compositeTool title equals: bareTool title.
+	self
+		assert: bareTool icon valuable method == BrGlamorousVectorIcons chat valuable method.
+	self
+		assert: compositeTool icon valuable method == bareTool icon valuable method.
+	^ compositeTool
+]
+
+{ #category : #examples }
 GtLACPSessionExamples >> permissionButtons [
  <gtExample>
  | element scripter permission |
@@ -2380,6 +2398,24 @@ GtLACPSessionExamples >> streamingUpdatesVisibleText [
  scripter assertStep: [ :step |
   step id: #'acp-action'; satisfies: [ :button | button isEnabled not ] ].
  ^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> switchingBareToolKeepsPendingRequestInItsOwnSession [
+	<gtExample>
+	| context replacement request tool element |
+	context := GtLACPAttentionExamples new nestedContext.
+	request := context at: 'request'.
+	tool := request navigationTool.
+	element := tool asToolElementDo: [ :aToolElement | aToolElement ].
+	replacement := GtLACPExamples new session.
+	self assert: tool hasPendingInteractionToReveal.
+	element switchToSession: replacement.
+	self assert: element chat == replacement.
+	self assert: tool object == replacement.
+	self assert: tool hasPendingInteractionToReveal not.
+	self assert: request state equals: #pending.
+	^ element
 ]
 
 { #category : #examples }

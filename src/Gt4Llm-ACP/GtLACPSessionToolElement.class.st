@@ -9,7 +9,10 @@ Class {
 		'titleLabel',
 		'toolbarElement',
 		'headerUpdater',
-		'interactionToReveal'
+		'interactionToReveal',
+		'titleNotifier',
+		'titleSpaceReference',
+		'conversationsIndexHost'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -108,7 +111,8 @@ GtLACPSessionToolElement >> chat: aSession [
 				send: #onSessionChanged:
 				to: self ].
 	self stateElement session: aSession.
-	self updateHeader
+	self updateHeader.
+	self syncConversationsIndexSelection
 ]
 
 { #category : #updating }
@@ -148,15 +152,24 @@ GtLACPSessionToolElement >> gtInspectorTargetModels [
  ^ { self chat }, self chat gtInspectorTargetModels
 ]
 
+{ #category : #private }
+GtLACPSessionToolElement >> headerTitle [
+	^ chat ifNil: [ '' ] ifNotNil: [ :aChat | aChat header ]
+]
+
+{ #category : #'private - updating' }
+GtLACPSessionToolElement >> hideConversationsIndex [
+	conversationsIndexHost visibility: BlVisibility gone
+]
+
 { #category : #initialization }
 GtLACPSessionToolElement >> initialize [
 	super initialize.
-	self layout: BlLinearLayout vertical.
+	self layout: BlLinearLayout horizontal.
 	self
 		constraintsDo: [ :c | 
 			c horizontal matchParent.
-			c vertical matchParent ].
-	self padding: (BlInsets all: 5).
+			c vertical matchParent ].	"	self padding: (BlInsets all: 5)."
 	self initializeContent.
 	headerUpdater := BrElementUpdater new
 			element: self selector: #updateHeader;
@@ -177,9 +190,27 @@ GtLACPSessionToolElement >> initialize [
 
 { #category : #building }
 GtLACPSessionToolElement >> initializeContent [
-	self addChild: self buildHeaderElement as: #header.
-	self addChild: self buildViewsContainerElement as: #viewsContainer.
-	self addChild: self buildPlaygroundPageElement as: #playgroundPage
+	conversationsIndexHost := BrHorizontalPane new
+			hFitContent;
+			vMatchParent;
+			visibility: BlVisibility gone;
+			yourself.
+	self addChild: conversationsIndexHost as: #'acp-conversations-index-host'.
+	self
+		addChild: (BrVerticalPane new
+				matchParent;
+				padding: (BlInsets all: 5);
+				addChild: self buildHeaderElement as: #header;
+				addChild: self buildViewsContainerElement as: #viewsContainer;
+				addChild: self buildPlaygroundPageElement as: #playgroundPage;
+				yourself)
+		as: #'acp-session-content'.
+	self
+		addAptitude: (GtPhlowToolDetailAptitude new
+				leftDetailed: [ :aStyle | 
+					aStyle
+						do: [ :anElement | anElement showConversationsIndex ]
+						after: [ :anElement | anElement hideConversationsIndex ] ])
 ]
 
 { #category : #building }
@@ -200,9 +231,35 @@ GtLACPSessionToolElement >> interactionToReveal: aRequest [
 	interactionToReveal := aRequest
 ]
 
+{ #category : #'private - building' }
+GtLACPSessionToolElement >> newConversationsIndex [
+	^ GtPhlowHorizontalSidebarElement new
+		id: #'acp-conversations-index';
+		beExact: 500;
+		beLeft;
+		expand;
+		contentStencil: [ (GtLACPConversationIndexElement
+				forOverview: (GtLConversationOverview forChatRegistry: GtL registry))
+				navigationHost: self ];
+		yourself
+]
+
+{ #category : #hooks }
+GtLACPSessionToolElement >> onAddedToSceneGraph [
+	super onAddedToSceneGraph.
+	self space
+		ifNotNil: [ :aSpace | titleSpaceReference := aSpace asWeakReference ].
+	self titleNotifier
+]
+
 { #category : #events }
 GtLACPSessionToolElement >> onSessionChanged: anAnnouncement [
-	BlTaskAction enqueueElement: self action: [ headerUpdater requestUpdate ]
+	BlTaskAction enqueueElement: self action: [ headerUpdater requestUpdate ].
+	(self isAttachedToSceneGraph or: [ self hasParent not ]) ifTrue: [ ^ self ].
+	titleSpaceReference ifNil: [ ^ self ].
+	titleLabel text asString = self headerTitle ifTrue: [ ^ self ].
+	(titleSpaceReference at: 1)
+		ifNotNil: [ :aSpace | aSpace enqueueTask: (BlTaskAction new action: [ self updateTitle ]) ]
 ]
 
 { #category : #accessing }
@@ -223,9 +280,48 @@ GtLACPSessionToolElement >> revealInteraction: aRequest [
 			chatElement revealInteraction: aRequest ]
 ]
 
+{ #category : #'private - updating' }
+GtLACPSessionToolElement >> showConversationsIndex [
+	conversationsIndexHost children
+		ifEmpty: [ conversationsIndexHost addChild: self newConversationsIndex ].
+	conversationsIndexHost visibility: BlVisibility visible
+]
+
 { #category : #accessing }
 GtLACPSessionToolElement >> stateElement [
 	^ self childNamed: #sessionState
+]
+
+{ #category : #accessing }
+GtLACPSessionToolElement >> switchToSession: aSession [
+	| tool |
+	chat == aSession ifTrue: [ ^ self ].
+	interactionToReveal := nil.
+	tool := self phlow entity.
+	(tool isKindOf: GtLACPSessionTool)
+		ifTrue: [ tool
+				session: aSession;
+				interactionToReveal: nil ].
+	self chat: aSession.
+	self fireEvent: (GtPhlowToolObjectChangeWish new object: aSession)
+]
+
+{ #category : #'private - updating' }
+GtLACPSessionToolElement >> syncConversationsIndexSelection [
+	conversationsIndexHost
+		childWithId: #'acp-conversations-index'
+		ifFound: [ :aSidebar | aSidebar contentElement refresh ]
+		ifNone: [  ]
+]
+
+{ #category : #private }
+GtLACPSessionToolElement >> titleNotifier [
+	^ titleNotifier
+		ifNil: [ titleNotifier := GtPhlowTitleIconAndLabelNotifier new
+					longLabel: [ self headerTitle ];
+					icon: [ GtLACPSessionTool icon ].
+			self addEventHandler: titleNotifier.
+			titleNotifier ]
 ]
 
 { #category : #private }
@@ -261,8 +357,11 @@ GtLACPSessionToolElement >> updatePlayground [
 
 { #category : #updating }
 GtLACPSessionToolElement >> updateTitle [
-	titleLabel
-		text: (chat ifNil: [ '' ] ifNotNil: [ :aChat | aChat header ]) asRopedText
+	| newTitle |
+	newTitle := self headerTitle.
+	titleLabel text asString = newTitle ifTrue: [ ^ self ].
+	titleLabel text: newTitle asRopedText.
+	self hasParent ifTrue: [ self titleNotifier notify ]
 ]
 
 { #category : #updating }
