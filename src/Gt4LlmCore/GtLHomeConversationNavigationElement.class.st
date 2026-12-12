@@ -37,18 +37,17 @@ GtLHomeConversationNavigationElement >> onGtPhlowObjectToSpawn: anEvent [
 
 { #category : #'event handling' }
 GtLHomeConversationNavigationElement >> selectExistingConversationForTool: aTool [
-	| aConversation aPreviewer aPane |
-	aConversation := aTool object.
-	((aConversation respondsTo: #isConversationTool:)
-		and: [ aConversation isConversationTool: aTool ]) ifFalse: [ ^ false ].
-	aPreviewer := GtWorldPreviewerModel new worldElement: worldElement.
-	aPane := aPreviewer
-			paneForObject: aConversation
-			matchingTool: [ :anExistingTool | aConversation isConversationTool: anExistingTool ].
-	aPane ifNil: [ ^ false ].
-	aPane
-		selectAtNormalSizeThenDo: [ aConversation revealInteractionFromTool: aTool inPane: aPane ].
-	^ true
+	| aConversationTool |
+	aConversationTool := aTool conversationTool.
+	aConversationTool ifNil: [ ^ false ].
+	GtLConversationOverviewElement
+		existingPaneForConversationTool: aConversationTool
+		inWorld: worldElement
+		ifFound: [ :aPane :aMatchedTool | 
+			aPane
+				selectAtNormalSizeThenDo: [ aConversationTool revealInteractionInPane: aPane matchedTool: aMatchedTool ].
+			^ true ].
+	^ false
 ]
 
 { #category : #accessing }

@@ -13,6 +13,11 @@ GtLACPSessionTool class >> forSession: aSession [
 	^ self new session: aSession
 ]
 
+{ #category : #accessing }
+GtLACPSessionTool class >> icon [
+	^ BrGlamorousVectorIcons chat
+]
+
 { #category : #converting }
 GtLACPSessionTool >> asElementDo: aBlock [
 	| element |
@@ -23,6 +28,50 @@ GtLACPSessionTool >> asElementDo: aBlock [
 	^ aBlock cull: element cull: self
 ]
 
+{ #category : #private }
+GtLACPSessionTool >> conversationToolElementIn: anElement matchingTool: aMatchedTool [
+	^ aMatchedTool
+		ifNotNil: [ self
+				conversationToolElementIn: anElement
+				resolvingTool: [ :aTool | 
+					aTool
+						ifNotNil: [ aTool conversationToolMatching: [ :aCandidate | aCandidate == aMatchedTool ] ] ] ]
+]
+
+{ #category : #private }
+GtLACPSessionTool >> conversationToolElementIn: anElement resolvingTool: aBlock [
+	(anElement isKindOf: GtLACPSessionToolElement)
+		ifTrue: [ | tool |
+			tool := anElement phlow entity.
+			^ (tool notNil and: [ (aBlock value: tool) == tool ])
+				ifTrue: [ anElement ]
+				ifFalse: [ nil ] ].
+	(anElement isKindOf: BrTabGroup) ifFalse: [ ^ nil ].
+	anElement tabs
+		do: [ :aTab | 
+			| toolElement |
+			toolElement := aTab
+					cachedContentElementDo: [ :anExistingElement | self conversationToolElementIn: anExistingElement resolvingTool: aBlock ]
+					ifAbsent: [ | context |
+						context := aTab widget phlow.
+						context isToolLabel
+							ifTrue: [ (aBlock value: context entity)
+									ifNotNil: [ :aMatch | 
+										aTab select.
+										self
+											conversationToolElementIn: aTab contentElement
+											matchingTool: aMatch ] ] ].
+			toolElement
+				ifNotNil: [ aTab select.
+					^ toolElement ] ].
+	^ nil
+]
+
+{ #category : #accessing }
+GtLACPSessionTool >> conversationToolMatching: aBlock [
+	^ (aBlock value: self) ifTrue: [ self ] ifFalse: [ nil ]
+]
+
 { #category : #testing }
 GtLACPSessionTool >> hasPendingInteractionToReveal [
 	^ interactionToReveal notNil and: [ interactionToReveal state = #pending ]
@@ -30,12 +79,24 @@ GtLACPSessionTool >> hasPendingInteractionToReveal [
 
 { #category : #converting }
 GtLACPSessionTool >> icon [
-	^ BrGlamorousVectorIcons chat
+	^ self class icon
 ]
 
 { #category : #accessing }
 GtLACPSessionTool >> interactionToReveal: aRequest [
 	interactionToReveal := aRequest
+]
+
+{ #category : #testing }
+GtLACPSessionTool >> matchesConversationTool: aTool [
+	^ self class == aTool class and: [ self session == aTool session ]
+]
+
+{ #category : #testing }
+GtLACPSessionTool >> matchingConversationToolIn: aTool [
+	^ aTool
+		ifNotNil: [ aTool
+				conversationToolMatching: [ :aCandidate | self matchesConversationTool: aCandidate ] ]
 ]
 
 { #category : #accessing }
@@ -54,27 +115,30 @@ GtLACPSessionTool >> object: aSession [
 ]
 
 { #category : #ui }
-GtLACPSessionTool >> revealInteractionInPane: aPane [
+GtLACPSessionTool >> revealInteractionInPane: aPane matchedTool: aMatchedTool [
+	self hasPendingInteractionToReveal ifFalse: [ ^ self ].
 	aPane
-		toolElementDo: [ :anElement | self revealInteractionInToolElement: anElement ]
+		toolElementDo: [ :anElement | self revealInteractionInToolElement: anElement matchedTool: aMatchedTool ]
 ]
 
 { #category : #private }
-GtLACPSessionTool >> revealInteractionInToolElement: anElement [
-	self hasPendingInteractionToReveal ifFalse: [ ^ self ].
-	(anElement isKindOf: GtLACPSessionToolElement)
-		ifTrue: [ anElement chat == self session
-				ifTrue: [ anElement revealInteraction: interactionToReveal ].
-			^ self ].
-	(anElement isKindOf: BrTabGroup) ifFalse: [ ^ self ].
-	anElement tabs
-		detect: [ :aTab | 
-			| context |
-			context := aTab widget phlow.
-			context isToolLabel and: [ self session isConversationTool: context entity ] ]
-		ifFound: [ :aTab | 
-			aTab select.
-			self revealInteractionInToolElement: aTab contentElement ]
+GtLACPSessionTool >> revealInteractionInToolElement: anElement matchedTool: aMatchedTool [
+	| request toolElement |
+	request := interactionToReveal.
+	(request isNil or: [ request state ~= #pending ]) ifTrue: [ ^ self ].
+	toolElement := self
+			conversationToolElementIn: anElement
+			matchingTool: aMatchedTool.
+	toolElement
+		ifNil: [ toolElement := self
+					conversationToolElementIn: anElement
+					resolvingTool: [ :aTool | self matchingConversationToolIn: aTool ] ].
+	toolElement
+		ifNotNil: [ BlTaskAction
+				enqueueElement: toolElement
+				action: [ (request state = #pending
+						and: [ toolElement chat == request session rootSession ])
+						ifTrue: [ toolElement revealInteraction: request ] ] ]
 ]
 
 { #category : #accessing }
@@ -90,4 +154,11 @@ GtLACPSessionTool >> session: aSession [
 { #category : #converting }
 GtLACPSessionTool >> tabLook [
 	^ BrGlamorousTabSwitcherWithIconAptitude
+]
+
+{ #category : #accessing }
+GtLACPSessionTool >> title [
+	^ self session
+		ifNil: [ self name ]
+		ifNotNil: [ :aSession | aSession conversationTitle ]
 ]

@@ -43,8 +43,9 @@ GtLHomeConversationOverviewExamples >> cardFollowsWorldRegistry [
 { #category : #support }
 GtLHomeConversationOverviewExamples >> cardFor: aRegistry [
 	^ (GtHomeMultiCardGetStartedSection new
-		conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: aRegistry additionalSources: #() ])
-		asElement
+		conversationOverviewCardFor: [ GtLConversationOverview
+				forChatRegistry: aRegistry
+				acpRegistry: GtLACPSessionRegistry new ]) asElement
 ]
 
 { #category : #examples }
@@ -140,49 +141,4 @@ GtLHomeConversationOverviewExamples >> mountedCardOpensChatInNormalPane [
 		ifFalse: [ self
 				assert: (pager query // GtPagerMaximizedPageElementId) anyOne isNil ].
 	^ scripter
-]
-
-{ #category : #examples }
-GtLHomeConversationOverviewExamples >> navigationMethodCoderHeader [
-	<gtExample>
-	<return: #GtPharoMethodCoderHeaderElement>
-	| aCoder |
-	aCoder := GtPharoMethodCoder
-			forMethod: GtLHomeConversationNavigationElement >> #onGtPhlowObjectToSpawn:.
-	^ GtPharoMethodCoderHeaderElement new
-		textualCoderViewModel: aCoder asCoderViewModel;
-		yourself
-]
-
-{ #category : #examples }
-GtLHomeConversationOverviewExamples >> navigationMethodCoderWithHoveredBreadcrumbs [
-	<gtExample>
-	| aScripter |
-	aScripter := BlScripter new
-			extent: 540 @ 100;
-			element: self navigationMethodCoderHeader;
-			yourself.
-	{GtPharoHeaderPackageId.
-		GtPharoHeaderMethodReceiverBehaviorId}
-		do: [ :anId | 
-			aScripter
-				checkStep: [ :aStep | 
-					aStep
-						label: 'Check the breadcrumb before hover';
-						// anId;
-						value: [ :aButton | aButton border width ] equals: 0 ].
-			aScripter
-				mouseMoveOverStep: [ :aStep | 
-					aStep
-						label: 'Hover the breadcrumb';
-						// anId ].
-			aScripter
-				checkStep: [ :aStep | 
-					aStep
-						label: 'Check the breadcrumb hover border';
-						// anId;
-						satisfies: [ :aButton | 
-							(aButton border paint color blocResolveColorForTheme: aButton theme)
-								= (aButton theme button hoveredBorderColor blocResolveColorForTheme: aButton theme) ] ] ].
-	^ aScripter
 ]

@@ -573,15 +573,19 @@ GtLMcpServerExamples >> serverRespondsToServerDiscoverRequest [
 	| server request response json result capabilities meta |
 	server := self simpleServer.
 	request := self
-		serverRequestWithEntity: {'jsonrpc' -> '2.0'.
-				'id' -> 1.
-				'method' -> 'server/discover'} asDictionary.
+			serverRequestWithEntity: {'jsonrpc' -> '2.0'.
+					'id' -> 1.
+					'method' -> 'server/discover'} asDictionary.
 	response := server handleRequest: request.
 	self assert: response statusLine code equals: 200.
 	json := STONJSON fromString: response entity contents.
 	result := json at: 'result'.
 	self assert: (result at: 'resultType') equals: 'complete'.
-	self assert: (result at: 'supportedVersions') equals: #('2025-11-25' '2025-06-18').
+	self assert: (result at: 'ttlMs') equals: 0.
+	self assert: (result at: 'cacheScope') equals: 'private'.
+	self
+		assert: (result at: 'supportedVersions')
+		equals: #('2025-11-25' '2025-06-18').
 	capabilities := result at: 'capabilities'.
 	self assert: (capabilities includesKey: 'completions').
 	meta := (result at: '_meta') at: 'io.modelcontextprotocol/serverInfo'.

@@ -272,6 +272,16 @@ GtLACPSession >> contextWindow [
 ]
 
 { #category : #accessing }
+GtLACPSession >> conversationOverviewActivity [
+	| aState |
+	aState := self presentationState.
+	aState isInputNeeded ifTrue: [ ^ #inputNeeded ].
+	(#(new starting loading reopening prompting waitingForBackgroundWork)
+		includes: aState name) ifTrue: [ ^ #active ].
+	^ aState isReady ifTrue: [ #ready ] ifFalse: [ #idle ]
+]
+
+{ #category : #accessing }
 GtLACPSession >> conversationState [
 	^ self isSubagent
 		ifTrue: [ parentSubagent workState name ]
@@ -290,21 +300,6 @@ GtLACPSession >> conversationTitle: aString [
 	self requireRootSession.
 	conversationTitle := aString.
 	self announceMessageChanged: nil
-]
-
-{ #category : #private }
-GtLACPSession >> conversationToolIn: aTool satisfying: aBlock [
-	aTool ifNil: [ ^ nil ].
-	(aTool isKindOf: GtLACPSessionTool)
-		ifTrue: [ ^ (aTool session == self and: [ aBlock value: aTool ])
-				ifTrue: [ aTool ]
-				ifFalse: [ nil ] ].
-	aTool isCompositeTool
-		ifTrue: [ aTool tools
-				do: [ :each | 
-					(self conversationToolIn: each satisfying: aBlock)
-						ifNotNil: [ :aMatch | ^ aMatch ] ] ].
-	^ nil
 ]
 
 { #category : #lifecycle }
@@ -672,11 +667,6 @@ GtLACPSession >> invokeCommandNamed: aName arguments: arguments [
 { #category : #testing }
 GtLACPSession >> isClosed [
 	^ self state isClosed
-]
-
-{ #category : #testing }
-GtLACPSession >> isConversationTool: aTool [
-	^ (self conversationToolIn: aTool satisfying: [ :anAcpTool | true ]) notNil
 ]
 
 { #category : #testing }
@@ -1260,12 +1250,6 @@ GtLACPSession >> reopen [
 GtLACPSession >> requireRootSession [
 	self isSubagent
 		ifTrue: [ self error: 'This conversation is owned by its parent agent' ]
-]
-
-{ #category : #'ui - actions' }
-GtLACPSession >> revealInteractionFromTool: aTool inPane: aPane [
-	(self conversationToolIn: aTool satisfying: #hasPendingInteractionToReveal)
-		ifNotNil: [ :anAcpTool | anAcpTool revealInteractionInPane: aPane ]
 ]
 
 { #category : #accessing }

@@ -2,15 +2,20 @@ Class {
 	#name : #GtLConversationOverviewEntry,
 	#superclass : #Object,
 	#instVars : [
-		'source',
 		'conversation',
 		'title',
 		'sourceLabel',
 		'activity',
-		'lastChange'
+		'lastChange',
+		'registry'
 	],
 	#category : #'Gt4LlmCore-UI - Registry'
 }
+
+{ #category : #building }
+GtLConversationOverviewEntry class >> newStatusCell [
+	^ self subclassResponsibility
+]
 
 { #category : #accessing }
 GtLConversationOverviewEntry >> activity [
@@ -19,12 +24,12 @@ GtLConversationOverviewEntry >> activity [
 
 { #category : #building }
 GtLConversationOverviewEntry >> bindStatusCell: anElement [
-	source bindStatusCell: anElement for: conversation
+	self subclassResponsibility
 ]
 
 { #category : #building }
-GtLConversationOverviewEntry >> contextMenuFor: anElement [
-	^ source contextMenuFor: conversation hostElement: anElement
+GtLConversationOverviewEntry >> contextMenuForSelection: someEntries hostElement: anElement [
+	^ self subclassResponsibility
 ]
 
 { #category : #accessing }
@@ -33,23 +38,22 @@ GtLConversationOverviewEntry >> conversation [
 ]
 
 { #category : #accessing }
+GtLConversationOverviewEntry >> conversation: aConversation title: aTitle sourceLabel: aLabel activity: anActivity lastChange: aTimestamp [
+	conversation := aConversation.
+	title := aTitle.
+	sourceLabel := aLabel.
+	activity := anActivity.
+	lastChange := aTimestamp
+]
+
+{ #category : #accessing }
 GtLConversationOverviewEntry >> lastChange [
 	^ lastChange
 ]
 
-{ #category : #accessing }
-GtLConversationOverviewEntry >> source [
-	^ source
-]
-
-{ #category : #accessing }
-GtLConversationOverviewEntry >> source: aSource conversation: aConversation [
-	source := aSource.
-	conversation := aConversation.
-	title := source titleFor: conversation.
-	sourceLabel := source sourceLabelFor: conversation.
-	activity := source activityFor: conversation.
-	lastChange := source lastChangeFor: conversation
+{ #category : #initialization }
+GtLConversationOverviewEntry >> registry: aRegistry [
+	registry := aRegistry
 ]
 
 { #category : #accessing }
