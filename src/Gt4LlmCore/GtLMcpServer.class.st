@@ -984,7 +984,11 @@ GtLMcpServer >> handleServerDiscover: aJsonRpc [
 	^ {'resultType' -> 'complete'.
 		'supportedVersions' -> self supportedProtocolVersions.
 		'capabilities' -> self getCapabilities.
-		'_meta' -> {'io.modelcontextprotocol/serverInfo' -> self serverInfoForDiscovery} asDictionary.
+		'ttlMs' -> 0.
+		'cacheScope' -> 'private'.
+		'_meta'
+			-> {'io.modelcontextprotocol/serverInfo' -> self serverInfoForDiscovery}
+					asDictionary.
 		'instructions' -> ''} asDictionary
 ]
 
