@@ -691,13 +691,15 @@ GtLChat >> messagesFrom: aMessage [
 				streamContents: [ :aStream | 
 					| isStarted |
 					isStarted := false.
-					self messages
+					self messages items copy
 						do: [ :eachTopMessage | 
 							eachTopMessage == aMessage ifTrue: [ isStarted := true ].
-							eachTopMessage
-								messagesDo: [ :each | 
-									each == aMessage ifTrue: [ isStarted := true ].
-									isStarted ifTrue: [ aStream nextPut: each ] ] ] ])
+							isStarted
+								ifTrue: [ aStream nextPut: eachTopMessage ]
+								ifFalse: [ eachTopMessage
+										messagesDo: [ :each | 
+											each == aMessage ifTrue: [ isStarted := true ].
+											isStarted ifTrue: [ aStream nextPut: each ] ] ] ] ])
 ]
 
 { #category : #accessing }
@@ -989,9 +991,10 @@ GtLChat >> summaryFromMessage: aMessage [
 	| selectedMessages |
 	selectedMessages := self messagesFrom: aMessage.
 	^ GtLMessagesSummary new
-		startMessage: aMessage;
+		startItem: aMessage;
 		messages: selectedMessages;
 		summarizers: (summarizersRegistry copy summarizersForMessages: selectedMessages);
+		objectStorage: objectStorage;
 		yourself
 ]
 

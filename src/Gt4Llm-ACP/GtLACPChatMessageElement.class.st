@@ -24,6 +24,23 @@ GtLACPChatMessageElement >> build [
 ]
 
 { #category : #ui }
+GtLACPChatMessageElement >> buildActionsButton [
+	| button |
+	(GtPhlowAction noAction dropdown
+		icon: BrGlamorousVectorIcons hamburger;
+		tooltip: 'Message actions';
+		id: #'acp-message-actions';
+		menuItemsForObject: viewModel turn fromTarget: GtLACPChatMessageActionTarget)
+		asElement: [ :anElement | button := anElement ]
+		withHostElement: self.
+	^ button
+		beSmallSize;
+		margin: (BlInsets left: 4);
+		visibility: BlVisibility hidden;
+		yourself
+]
+
+{ #category : #ui }
 GtLACPChatMessageElement >> buildContent [
  self subclassResponsibility
 ]
@@ -68,15 +85,22 @@ GtLACPChatMessageElement >> buildHeader [
 				vExact: 0;
 				yourself).
 	header addChild: inspect.
+	(GtLACPChatMessageActionTarget actionsForObject: viewModel turn)
+		ifNotEmpty: [ header addChild: self buildActionsButton ].
 	^ header
 ]
 
 { #category : #ui }
 GtLACPChatMessageElement >> hideHoverDetails [
- | header |
- header := self childNamed: #'acp-message-header'.
- (header childNamed: #'acp-timestamp') visibility: BlVisibility hidden.
- (header childNamed: #'acp-inspect') visibility: BlVisibility hidden
+	self hoverDetailsVisibility: BlVisibility hidden
+]
+
+{ #category : #ui }
+GtLACPChatMessageElement >> hoverDetailsVisibility: aVisibility [
+	| header |
+	header := self childNamed: #'acp-message-header'.
+	#(#'acp-timestamp' #'acp-inspect' #'acp-message-actions')
+		do: [ :each | header childNamed: each ifFound: [ :aChild | aChild visibility: aVisibility ] ]
 ]
 
 { #category : #ui }
@@ -116,10 +140,7 @@ GtLACPChatMessageElement >> replyPreviewText [
 
 { #category : #ui }
 GtLACPChatMessageElement >> showHoverDetails [
- | header |
- header := self childNamed: #'acp-message-header'.
- (header childNamed: #'acp-timestamp') visibility: BlVisibility visible.
- (header childNamed: #'acp-inspect') visibility: BlVisibility visible
+	self hoverDetailsVisibility: BlVisibility visible
 ]
 
 { #category : #building }

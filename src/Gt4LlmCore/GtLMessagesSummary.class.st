@@ -1,13 +1,14 @@
 "
-I hold the messages of a chat starting from a given message, including it, together with the tool call summarizers built for them.
+I hold the messages from a starting item on (a chat message, or an ACP turn, message or tool call), including it, together with the tool call summarizers built for them. For a chat they are the chat messages (user, reply and nested tool messages); for an ACP session they are the MCP tool messages of its tool calls. I show the views of the relevant summarizers, like GtLReplyMessage. See GtLChat>>#summaryFromMessage: and GtLACPSession>>#summaryFromTurn:item:.
 "
 Class {
 	#name : #GtLMessagesSummary,
 	#superclass : #Object,
 	#instVars : [
-		'startMessage',
+		'startItem',
 		'messages',
-		'summarizers'
+		'summarizers',
+		'objectStorage'
 	],
 	#category : #'Gt4LlmCore-Summaries'
 }
@@ -24,7 +25,7 @@ GtLMessagesSummary >> gtMessagesFor: aView [
 	messages ifNil: [ ^ aView empty ].
 	^ aView columnedList
 		title: 'Messages';
-		priority: 20;
+		priority: 50;
 		items: [ messages ];
 		column: 'Role'
 			text: [ :each | each roleLabel ]
@@ -39,20 +40,19 @@ GtLMessagesSummary >> gtMessagesFor: aView [
 GtLMessagesSummary >> gtSummarizersFor: aView [
 	<gtView>
 	summarizers ifNil: [ ^ aView empty ].
-	^ aView columnedList
+	^ aView forward
 		title: 'Summarizers';
-		priority: 30;
-		items: [ summarizers ];
-		column: 'Summary' text: [ :each | each title ];
-		column: 'Details' text: [ :each | each summaryText ];
-		column: 'Has data'
-			text: [ :each | each hasSummaryData ifTrue: [ 'yes' ] ifFalse: [ 'no' ] ]
-			width: 100
+		priority: 55;
+		object: [ summarizers ];
+		view: #gItemsFor:
 ]
 
 { #category : #'gt - extensions' }
 GtLMessagesSummary >> gtViewsInContext: aPhlowContext [
-	| collectedViews |
+	| collectedViews summarizersContext |
+	summarizersContext := objectStorage
+			ifNil: [ aPhlowContext ]
+			ifNotNil: [ GtPhlowContext new objectRegistry: objectStorage ].
 	collectedViews := Array
 			streamContents: [ :aStream | 
 				aStream nextPutAll: (super gtViewsInContext: aPhlowContext).
@@ -62,7 +62,7 @@ GtLMessagesSummary >> gtViewsInContext: aPhlowContext [
 							nextPutAll: (GtPhlowViewsCollector new
 									fromObject: eachTargetModel;
 									pragmaNames: GtLSettings messageViewPragmaNames;
-									context: aPhlowContext;
+									context: summarizersContext;
 									collect) ] ].
 	GtPhlowUtility sortByPriority: collectedViews.
 	^ collectedViews
@@ -78,6 +78,16 @@ GtLMessagesSummary >> messages: aMessagesGroup [
 	messages := aMessagesGroup
 ]
 
+{ #category : #accessing }
+GtLMessagesSummary >> objectStorage [
+	^ objectStorage
+]
+
+{ #category : #accessing }
+GtLMessagesSummary >> objectStorage: anObjectStorage [
+	objectStorage := anObjectStorage
+]
+
 { #category : #printing }
 GtLMessagesSummary >> printOn: aStream [
 	super printOn: aStream.
@@ -89,13 +99,13 @@ GtLMessagesSummary >> printOn: aStream [
 ]
 
 { #category : #accessing }
-GtLMessagesSummary >> startMessage [
-	^ startMessage
+GtLMessagesSummary >> startItem [
+	^ startItem
 ]
 
 { #category : #accessing }
-GtLMessagesSummary >> startMessage: aMessage [
-	startMessage := aMessage
+GtLMessagesSummary >> startItem: anObject [
+	startItem := anObject
 ]
 
 { #category : #accessing }

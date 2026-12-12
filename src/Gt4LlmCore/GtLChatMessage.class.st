@@ -248,6 +248,7 @@ GtLChatMessage >> gtSummarizeFromMessageFor: anAction [
 		icon: BrGlamorousVectorIcons inspect;
 		priority: 10;
 		target: GtLChatMessageActionTarget;
+		menuItemGroup: BrMenuItemGroupConfiguration inspection;
 		action: [ :anElement | anElement phlow spawnObject: (self chat summaryFromMessage: self) ]
 ]
 
