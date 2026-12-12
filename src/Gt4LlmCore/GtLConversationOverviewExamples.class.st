@@ -10,7 +10,7 @@ GtLConversationOverviewExamples >> emptyOverview [
 	| overview |
 	overview := GtLConversationOverview
 			forChatRegistry: GtLChatRegistry new
-			additionalSources: #().
+			acpRegistry: GtLACPSessionRegistry new.
 	self assert: overview entries isEmpty.
 	self assert: overview activitySummary isEmpty.
 	self assert: overview activityTooltip equals: 'Conversations'.

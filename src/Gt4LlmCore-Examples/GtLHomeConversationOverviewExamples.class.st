@@ -43,8 +43,9 @@ GtLHomeConversationOverviewExamples >> cardFollowsWorldRegistry [
 { #category : #support }
 GtLHomeConversationOverviewExamples >> cardFor: aRegistry [
 	^ (GtHomeMultiCardGetStartedSection new
-		conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: aRegistry additionalSources: #() ])
-		asElement
+		conversationOverviewCardFor: [ GtLConversationOverview
+				forChatRegistry: aRegistry
+				acpRegistry: GtLACPSessionRegistry new ]) asElement
 ]
 
 { #category : #examples }

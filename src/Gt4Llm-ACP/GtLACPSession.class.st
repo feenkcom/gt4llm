@@ -272,6 +272,16 @@ GtLACPSession >> contextWindow [
 ]
 
 { #category : #accessing }
+GtLACPSession >> conversationOverviewActivity [
+	| aState |
+	aState := self presentationState.
+	aState isInputNeeded ifTrue: [ ^ #inputNeeded ].
+	(#(new starting loading reopening prompting waitingForBackgroundWork)
+		includes: aState name) ifTrue: [ ^ #active ].
+	^ aState isReady ifTrue: [ #ready ] ifFalse: [ #idle ]
+]
+
+{ #category : #accessing }
 GtLACPSession >> conversationState [
 	^ self isSubagent
 		ifTrue: [ parentSubagent workState name ]
