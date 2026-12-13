@@ -76,7 +76,7 @@ GtLACPInputNeededElement >> initialize [
 			background: accent;
 			border: (BlBorder paint: accent width: 1);
 			addChild: label;
-			constraintsDo: [ :constraints | constraints linear vertical alignCenter ];
+			constraintsDo: [ :c | c linear vertical alignCenter ];
 			yourself.
 	self addChild: marker.
 	self addAptitude: (BrGlamorousWithExplicitTooltipAptitude text: 'Input needed').
