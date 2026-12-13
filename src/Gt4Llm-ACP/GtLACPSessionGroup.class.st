@@ -48,6 +48,9 @@ GtLACPSessionGroup >> gtConversationTreeFor: aView [
 						decorate: [ :decorations | decorations normalizedBar maximum: [ 100 ] ] ];
 			column: 'Directory' text: #directory;
 			send: #object;
+			contextItemLabel: 'Summarize from here'
+				action: [ :anElement :aNode | anElement phlow spawnObject: aNode summaryFromHere ]
+				if: [ :aNode | aNode canSummarizeFromHere ];
 			expandUpTo: 1;
 			actionUpdateButtonTooltip: 'Refresh conversation tree'.
 	self items

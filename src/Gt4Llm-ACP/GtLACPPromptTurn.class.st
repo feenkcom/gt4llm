@@ -156,6 +156,13 @@ GtLACPPromptTurn >> conversationTreeItems [
   (inputs includes: message) or: [ activityItems includes: message ] ])
 ]
 
+{ #category : #summaries }
+GtLACPPromptTurn >> coversWholeTurn: anItem [
+	^ anItem isNil
+		or: [ anItem == self assistantMessage
+				or: [ self inputMessages anySatisfy: [ :each | each == anItem ] ] ]
+]
+
 { #category : #accessing }
 GtLACPPromptTurn >> delegatedSessions [
  ^ delegatedSessions ifNil: [ delegatedSessions := IdentitySet new ]
@@ -284,6 +291,21 @@ GtLACPPromptTurn >> gtOutcomeFor: aView [
 GtLACPPromptTurn >> gtPermissionsFor: aView [
  <gtView>
  ^ aView list title: 'Permissions'; priority: 20; items: [ permissionRequests copy ]; itemText: #yourself; actionUpdateButtonTooltip: 'Refresh permissions'
+]
+
+{ #category : #'gt - actions' }
+GtLACPPromptTurn >> gtSummarizeFromTurnFor: anAction [
+	<gtAction>
+	session ifNil: [ ^ anAction noAction ].
+	^ anAction button
+		id: #'acp-summarize-from-turn';
+		label: 'Summarize from this message';
+		tooltip: 'Summarize the MCP tool calls of this turn and of all later turns';
+		icon: BrGlamorousVectorIcons inspect;
+		priority: 10;
+		target: GtLACPChatMessageActionTarget;
+		menuItemGroup: BrMenuItemGroupConfiguration inspection;
+		action: [ :anElement | anElement phlow spawnObject: (self summaryFrom: nil) ]
 ]
 
 { #category : #views }
@@ -728,6 +750,11 @@ GtLACPPromptTurn >> stopReason: anObject [
  stopReason := anObject
 ]
 
+{ #category : #summaries }
+GtLACPPromptTurn >> summaryFrom: anItem [
+	^ session summaryFromTurn: self item: anItem
+]
+
 { #category : #accessing }
 GtLACPPromptTurn >> toolCalls [
  ^ toolCalls
@@ -736,6 +763,22 @@ GtLACPPromptTurn >> toolCalls [
 { #category : #accessing }
 GtLACPPromptTurn >> toolCalls: anObject [
  toolCalls := anObject
+]
+
+{ #category : #summaries }
+GtLACPPromptTurn >> toolCallsFrom: anItem [
+	"A call without a recorded position (a turn restored without work updates, or a call just being added) is kept: its place is unknown."
+
+	| calls updates startIndex |
+	calls := self allToolCalls copy.
+	(self coversWholeTurn: anItem) ifTrue: [ ^ calls ].
+	updates := self workUpdates copy.
+	startIndex := self workUpdatesIndexOf: anItem in: updates.
+	^ calls
+		select: [ :each | 
+			| index |
+			index := updates identityIndexOf: each.
+			index = 0 or: [ index >= startIndex ] ]
 ]
 
 { #category : #accessing }
@@ -796,4 +839,33 @@ GtLACPPromptTurn >> workActivity [
 { #category : #accessing }
 GtLACPPromptTurn >> workUpdates [
  ^ workUpdates ifNil: [ workUpdates := self activity copy ]
+]
+
+{ #category : #summaries }
+GtLACPPromptTurn >> workUpdatesIndexAfter: someItems in: aCollectionOfUpdates [
+	someItems
+		reverseDo: [ :each | 
+			| index |
+			index := aCollectionOfUpdates identityIndexOf: each.
+			index > 0 ifTrue: [ ^ index + 1 ] ].
+	^ 1
+]
+
+{ #category : #summaries }
+GtLACPPromptTurn >> workUpdatesIndexOf: anItem in: aCollectionOfUpdates [
+	"Inter-session messages are not work updates. They start right after the last work update that precedes them in the activity (outgoing ones) or in the messages (incoming ones); child work between that update and the message is included."
+
+	| index |
+	index := aCollectionOfUpdates identityIndexOf: anItem.
+	index > 0 ifTrue: [ ^ index ].
+	{self activity copy.
+		self messages copy}
+		do: [ :someItems | 
+			| position |
+			position := someItems identityIndexOf: anItem.
+			position > 0
+				ifTrue: [ ^ self
+						workUpdatesIndexAfter: (someItems first: position - 1)
+						in: aCollectionOfUpdates ] ].
+	^ aCollectionOfUpdates size + 1
 ]

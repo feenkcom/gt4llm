@@ -472,7 +472,9 @@ GtLChat >> gtMessagesFor: aView [
 				action: [ :anElement :aNode | 
 					anElement phlow
 						spawnObject: (self forkAtMessage: aNode value);
-						fireViewUpdateWish ].
+						fireViewUpdateWish ];
+			contextItemLabel: 'Summarize from this message'
+				action: [ :anElement :aNode | anElement phlow spawnObject: (self summaryFromMessage: aNode value) ].
 	self
 		gtDo: [ messagesView
 				contextItemLabel: 'Browse forks'
@@ -680,6 +682,24 @@ GtLChat >> messages: anObject [
 	messages := anObject.
 
 	messages do: [ :aMessage | aMessage chat: self ]
+]
+
+{ #category : #actions }
+GtLChat >> messagesFrom: aMessage [
+	^ GtLMessagesGroup
+		withAll: (Array
+				streamContents: [ :aStream | 
+					| isStarted |
+					isStarted := false.
+					self messages items copy
+						do: [ :eachTopMessage | 
+							eachTopMessage == aMessage ifTrue: [ isStarted := true ].
+							isStarted
+								ifTrue: [ aStream nextPut: eachTopMessage ]
+								ifFalse: [ eachTopMessage
+										messagesDo: [ :each | 
+											each == aMessage ifTrue: [ isStarted := true ].
+											isStarted ifTrue: [ aStream nextPut: each ] ] ] ] ])
 ]
 
 { #category : #accessing }
@@ -964,6 +984,18 @@ GtLChat >> summarizersRegistry [
 { #category : #accessing }
 GtLChat >> summarizersRegistry: aRegistry [
 	summarizersRegistry := aRegistry
+]
+
+{ #category : #actions }
+GtLChat >> summaryFromMessage: aMessage [
+	| selectedMessages |
+	selectedMessages := self messagesFrom: aMessage.
+	^ GtLMessagesSummary new
+		startItem: aMessage;
+		messages: selectedMessages;
+		summarizers: (summarizersRegistry copy summarizersForMessages: selectedMessages);
+		objectStorage: objectStorage;
+		yourself
 ]
 
 { #category : #accessing }

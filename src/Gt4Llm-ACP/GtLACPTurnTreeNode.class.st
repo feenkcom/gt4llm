@@ -7,6 +7,11 @@ Class {
 	#category : #'Gt4Llm-ACP-UI'
 }
 
+{ #category : #summaries }
+GtLACPTurnTreeNode >> canSummarizeFromHere [
+	^ object session notNil
+]
+
 { #category : #accessing }
 GtLACPTurnTreeNode >> childrenIn: aCache [
 	^ object conversationTreeItems
@@ -53,4 +58,9 @@ GtLACPTurnTreeNode >> messageCount [
 { #category : #accessing }
 GtLACPTurnTreeNode >> state [
 	^ object stateName
+]
+
+{ #category : #summaries }
+GtLACPTurnTreeNode >> summaryFromHere [
+	^ object summaryFrom: nil
 ]

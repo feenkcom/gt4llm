@@ -1346,6 +1346,19 @@ GtLACPSession >> summarizersRegistry: aRegistry [
  summarizersRegistry := aRegistry
 ]
 
+{ #category : #summaries }
+GtLACPSession >> summaryFromTurn: aTurn item: anItem [
+	| messages |
+	messages := self
+			mcpToolMessagesFor: (self toolCallsFromTurn: aTurn item: anItem).
+	^ GtLMessagesSummary new
+		startItem: (anItem ifNil: [ aTurn ]);
+		messages: messages;
+		summarizers: (self summarizersRegistry copy summarizersForMessages: messages);
+		objectStorage: self objectStorage;
+		yourself
+]
+
 { #category : #accessing }
 GtLACPSession >> systemPrompt [
 	^ systemPrompt ifNil: [ systemPrompt := GtLACPSystemPrompt new ]
@@ -1356,6 +1369,17 @@ GtLACPSession >> systemPrompt: aSystemPrompt [
 	systemPrompt := aSystemPrompt
 			ifNil: [ GtLACPSystemPrompt new ]
 			ifNotNil: [ aSystemPrompt copy ]
+]
+
+{ #category : #summaries }
+GtLACPSession >> toolCallsFromTurn: aTurn item: anItem [
+	| allTurns turnIndex |
+	allTurns := turns copy.
+	turnIndex := allTurns identityIndexOf: aTurn.
+	turnIndex = 0 ifTrue: [ ^ #() ].
+	^ (aTurn toolCallsFrom: anItem)
+		, ((allTurns allButFirst: turnIndex)
+				flatCollect: [ :each | each allToolCalls copy ])
 ]
 
 { #category : #accessing }
