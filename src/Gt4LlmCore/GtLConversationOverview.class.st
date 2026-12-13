@@ -162,6 +162,7 @@ GtLConversationOverview >> gtNewInternalAgentFor: anAction [
 		id: #'conversation-overview-new-internal-chat';
 		icon: BrGlamorousVectorIcons add;
 		label: 'Internal';
+		tooltip: 'Create a conversation with the internal agent';
 		priority: 2;
 		content: [ :anActionElement :aHostElement | self internalChatCreationElementFor: aHostElement navigationHost ]
 ]
