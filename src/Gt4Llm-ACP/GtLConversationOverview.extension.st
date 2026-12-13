@@ -38,6 +38,7 @@ GtLConversationOverview >> gtNewExternalAgentFor: anAction [
 		id: #'conversation-overview-new-acp-session';
 		icon: BrGlamorousVectorIcons add;
 		label: 'External';
+		tooltip: 'Create a conversation with an external agent';
 		priority: 1;
 		menu: [ :anActionElement :aHostElement | 
 			| registry |
@@ -56,7 +57,7 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 		stencil: [ :aHost | 
 			GtSpotterDropdownButtonStencil new
 				label: 'Conversations';
-				tooltip: 'Search stored sessions';
+				tooltip: 'Search stored conversations';
 				valuable: [ self beginStoredSessionSearch.
 					self ];
 				actOn: [ :anAnnouncement :anItem :aButton | 
