@@ -55,7 +55,7 @@ GtLACPChatMessageElement >> buildHeader [
 	sender := BrLabel new
 			aptitude: BrGlamorousLabelAptitude;
 			text: viewModel label;
-			background: self theme default backdropBackground;
+			background: self theme button fadedBackgroundColor;
 			geometry: (BlRoundedRectangleGeometry cornerRadius: 2);
 			padding: (BlInsets left: 2 right: 2);
 			constraintsDo: [ :c | c linear vertical alignTop ];
