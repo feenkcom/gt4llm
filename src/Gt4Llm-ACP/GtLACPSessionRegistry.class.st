@@ -12,7 +12,8 @@ Class {
 	#superclass : #GtLACPObject,
 	#instVars : [
 		'announcer',
-		'sessions'
+		'sessions',
+		'storedSessionLoadLock'
 	],
 	#classVars : [
 		'Current'
@@ -208,6 +209,26 @@ GtLACPSessionRegistry >> lastSession [
 		lock: [ :theSessions | theSessions isEmpty ifTrue: [ nil ] ifFalse: [ theSessions last ] ]
 ]
 
+{ #category : #private }
+GtLACPSessionRegistry >> liveSessionForStoredSession: aStoredSession [
+	| directory provider sessionId |
+	directory := aStoredSession directory ifNil: [ ^ nil ].
+	directory := directory asFileReference asAbsolute.
+	provider := aStoredSession agentName.
+	sessionId := aStoredSession sessionId.
+	^ self sessions
+		detect: [ :aSession | 
+			(aSession remoteSessionId = sessionId and: [ aSession directory = directory ])
+				and: [ (aSession isClosed not and: [ aSession isFailed not ])
+						and: [ (aSession connection
+								ifNil: [ false ]
+								ifNotNil: [ :aConnection | aConnection isReady ])
+								and: [ aSession client
+										ifNil: [ false ]
+										ifNotNil: [ :aClient | aClient displayName = provider ] ] ] ] ]
+		ifNone: [ nil ]
+]
+
 { #category : #'instance creation' }
 GtLACPSessionRegistry >> newClaudeCodeSessionIn: aDirectory [
 	^ self newSessionWithClient: GtLACPClaudeCodeClient new in: aDirectory
@@ -278,6 +299,11 @@ GtLACPSessionRegistry >> newSessionWithClient: aClient in: aDirectory onCreated:
 				connection: aSession connection;
 				sessions: {aSession}).
 	^ aSession
+]
+
+{ #category : #private }
+GtLACPSessionRegistry >> newStoredSessionStoreOfClass: aStoreClass [
+	^ aStoreClass new
 ]
 
 { #category : #announcing }
@@ -355,6 +381,13 @@ GtLACPSessionRegistry >> sessionClients [
 		sorted: [ :first :second | first name <= second name ]
 ]
 
+{ #category : #loading }
+GtLACPSessionRegistry >> sessionForStoredSession: aStoredSession [
+	^ self storedSessionLoadLock
+		critical: [ (self liveSessionForStoredSession: aStoredSession)
+				ifNil: [ self registerSession: aStoredSession load ] ]
+]
+
 { #category : #accessing }
 GtLACPSessionRegistry >> sessions [
 	^ sessions lock: [ :theSessions | theSessions copy ]
@@ -373,10 +406,25 @@ GtLACPSessionRegistry >> sessionsByState [
 ]
 
 { #category : #private }
+GtLACPSessionRegistry >> storedSessionLoadLock [
+	^ storedSessionLoadLock
+		ifNil: [ sessions
+				lock: [ :theSessions | storedSessionLoadLock ifNil: [ storedSessionLoadLock := Mutex new ] ] ]
+]
+
+{ #category : #private }
 GtLACPSessionRegistry >> subscribeToConnectionOf: aSession [
 	(aSession connection announcer hasSubscriber: self) ifTrue: [ ^ self ].
 	aSession connection announcer
 		when: GtLACPConversationTreeChanged
 		send: #onConversationTreeChanged:
 		to: self
+]
+
+{ #category : #announcer }
+GtLACPSessionRegistry >> subscribeToConversationOverview: anOverview [
+	self announcer weak
+		when: GtLACPSessionRegistryAnnouncement
+		send: #onRegistryChanged:
+		to: anOverview
 ]

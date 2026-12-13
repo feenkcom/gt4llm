@@ -43,8 +43,9 @@ GtLHomeConversationOverviewExamples >> cardFollowsWorldRegistry [
 { #category : #support }
 GtLHomeConversationOverviewExamples >> cardFor: aRegistry [
 	^ (GtHomeMultiCardGetStartedSection new
-		conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: aRegistry additionalSources: #() ])
-		asElement
+		conversationOverviewCardFor: [ GtLConversationOverview
+				forChatRegistry: aRegistry
+				acpRegistry: GtLACPSessionRegistry new ]) asElement
 ]
 
 { #category : #examples }
@@ -72,7 +73,7 @@ GtLHomeConversationOverviewExamples >> cardShowsConversationAndOpensNativeTool [
 	self assert: list items size equals: 1.
 	self assert: list items first conversation == chat.
 	scripter assert
-		// #'conversation-overview-new';
+		// #'conversation-overview-new-internal-chat';
 		exists;
 		play.
 	scripter click

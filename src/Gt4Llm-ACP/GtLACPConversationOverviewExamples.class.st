@@ -2,20 +2,19 @@
 I exercise the ACP contribution to the conversation overview with private registries and in-memory sessions.
 "
 Class {
-	#name : #GtLACPConversationOverviewSourceExamples,
+	#name : #GtLACPConversationOverviewExamples,
 	#superclass : #Object,
 	#category : #'Gt4Llm-ACP-Examples'
 }
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> activitySummaryFollowsRegistry [
+GtLACPConversationOverviewExamples >> activitySummaryFollowsRegistry [
 	<gtExample>
-	| registry source overview changes readySession context session secondSession |
+	| registry overview changes readySession context session secondSession |
 	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	overview := GtLConversationOverview
 			forChatRegistry: GtLChatRegistry new
-			additionalSources: {source}.
+			acpRegistry: registry.
 	changes := OrderedCollection new.
 	overview announcer
 		when: GtLConversationOverviewChanged
@@ -42,29 +41,28 @@ GtLACPConversationOverviewSourceExamples >> activitySummaryFollowsRegistry [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> activityTransitions [
+GtLACPConversationOverviewExamples >> activityTransitions [
 	<gtExample>
-	| registry source session |
+	| registry session |
 	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	session := GtLACPSessionRegistryExamples new newSessionIn: registry.
-	self assert: (source activityFor: session) equals: #ready.
+	self assert: session conversationOverviewActivity equals: #ready.
 	session prompt: 'Show the running state'.
-	self assert: (source activityFor: session) equals: #active.
+	self assert: session conversationOverviewActivity equals: #active.
 	session close.
 	self assert: session isClosed.
-	self assert: source items asArray equals: {session}.
-	self assert: (source activityFor: session) equals: #idle.
+	self assert: registry sessions asArray equals: {session}.
+	self assert: session conversationOverviewActivity equals: #idle.
 	session := GtLACPBackgroundWorkExamples new sessionWaitingForBackgroundWork.
 	registry registerSession: session.
-	self assert: (source activityFor: session) equals: #active.
+	self assert: session conversationOverviewActivity equals: #active.
 	session close.
-	self assert: (source activityFor: session) equals: #idle.
-	^ source
+	self assert: session conversationOverviewActivity equals: #idle.
+	^ registry
 ]
 
 { #category : #support }
-GtLACPConversationOverviewSourceExamples >> assertConversationPager: aPager maximized: anExpectedFlag [
+GtLACPConversationOverviewExamples >> assertConversationPager: aPager maximized: anExpectedFlag [
 	| isTreePager maximizedElementId |
 	isTreePager := aPager isKindOf: GtTreePager.
 	maximizedElementId := isTreePager
@@ -80,7 +78,7 @@ GtLACPConversationOverviewSourceExamples >> assertConversationPager: aPager maxi
 ]
 
 { #category : #asserting }
-GtLACPConversationOverviewSourceExamples >> assertIndexSelectionIn: aScripter session: aSession [
+GtLACPConversationOverviewExamples >> assertIndexSelectionIn: aScripter session: aSession [
 	aScripter assert
 		// #'acp-conversations-index';
 		// #'conversation-overview-list';
@@ -90,7 +88,7 @@ GtLACPConversationOverviewSourceExamples >> assertIndexSelectionIn: aScripter se
 ]
 
 { #category : #asserting }
-GtLACPConversationOverviewSourceExamples >> assertIndexSessionsIn: aScripter ordered: someSessions [
+GtLACPConversationOverviewExamples >> assertIndexSessionsIn: aScripter ordered: someSessions [
 	aScripter assert
 		// #'acp-conversations-index';
 		// #'conversation-overview-list';
@@ -102,18 +100,17 @@ GtLACPConversationOverviewSourceExamples >> assertIndexSessionsIn: aScripter ord
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> badgeOpensNestedRequest [
+GtLACPConversationOverviewExamples >> badgeOpensNestedRequest [
 	<gtExample>
-	| context registry source overview element scripter opened session request |
+	| context registry overview element scripter opened session request |
 	context := GtLACPAttentionExamples new nestedContext.
 	session := context at: 'session'.
 	request := context at: 'request'.
 	registry := GtLACPSessionRegistry new.
 	registry registerSession: session.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	overview := GtLConversationOverview
 			forChatRegistry: GtLChatRegistry new
-			additionalSources: {source}.
+			acpRegistry: registry.
 	opened := OrderedCollection new.
 	element := (GtLConversationOverviewElement forOverview: overview)
 			when: GtPhlowObjectToSpawn do: [ :anEvent | opened add: anEvent tool ];
@@ -136,66 +133,62 @@ GtLACPConversationOverviewSourceExamples >> badgeOpensNestedRequest [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> closingRemovesNestedInputActivity [
+GtLACPConversationOverviewExamples >> closingRemovesNestedInputActivity [
 	<gtExample>
-	| source session |
-	source := self sourceWithInputNeeded.
-	session := source items first.
+	| registry session |
+	registry := self registryWithInputNeeded.
+	session := registry sessions first.
 	session close.
 	self assert: session isClosed.
-	self assert: source items asArray equals: {session}.
-	self assert: (source activityFor: session) equals: #idle.
-	^ source
+	self assert: registry sessions asArray equals: {session}.
+	self assert: session conversationOverviewActivity equals: #idle.
+	^ registry
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> creationDirectoryPicker [
+GtLACPConversationOverviewExamples >> creationDirectoryPicker [
 	<gtExample>
-	| registry source overview scripter |
+	| scripter |
+	scripter := self creationMenu.
+	GtLACPSessionRegistryScripterExamples new
+		directoryPickerIn: scripter
+		clientClass: GtLACPCodexClient.
+	self assert: scripter model acpRegistry sessions isEmpty.
+	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPConversationOverviewExamples >> creationMenu [
+	<gtExample>
+	| registry overview scripter |
 	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	overview := GtLConversationOverview
 			forChatRegistry: GtLChatRegistry new
-			additionalSources: {source}.
+			acpRegistry: registry.
 	scripter := BlScripter new
 			extent: 1000 @ 800;
 			model: overview;
 			element: (GtLConversationOverviewElement forOverview: overview);
 			yourself.
 	scripter menuStep
-		openDropdownWithId: #'conversation-overview-new';
+		openDropdownWithId: #'conversation-overview-new-acp-session';
 		assertMenuContainerExist;
 		play.
-	scripter menuStep
-		hoverMenuItemWithId: #'conversation-overview-new-acp-session';
-		onPopover;
-		play.
-	GtLACPSessionRegistryScripterExamples new
-		directoryPickerIn: scripter
-		clientClass: GtLACPCodexClient.
+	self assert: registry sessionClients notEmpty.
+	registry sessionClients
+		do: [ :aClient | 
+			scripter assert
+				onPopover;
+				// aClient id;
+				exists;
+				play ].
 	self assert: registry sessions isEmpty.
-	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
 	^ scripter
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> creationMenu [
-	<gtExample>
-	| registry source item |
-	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
-	self assert: source items isEmpty.
-	self assert: source canCreate.
-	item := source creationMenuItemFor: BlElement new.
-	self assert: item labelModel text asString equals: 'ACP session'.
-	self
-		assert: (item submenu items collect: #id) asArray
-		equals: (registry sessionClients collect: #id) asArray.
-	^ item
-]
-
-{ #category : #examples }
-GtLACPConversationOverviewSourceExamples >> homeBadgeRestoresPaneAndRevealsRequest [
+GtLACPConversationOverviewExamples >> homeBadgeRestoresPaneAndRevealsRequest [
 	<gtExample>
 	| scripter world tab pager composite tool |
 	scripter := self homeReusesExistingSessionPane.
@@ -234,23 +227,14 @@ GtLACPConversationOverviewSourceExamples >> homeBadgeRestoresPaneAndRevealsReque
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> homeCardOffersConnectionSetup [
+GtLACPConversationOverviewExamples >> homeCardOffersConnectionSetup [
 	<gtExample>
 	| scripter |
 	scripter := self homeCardWithoutInternalConnections.
 	scripter doStep: [ :aStep | aStep block: [ scripter extent: 800 @ 600 ] ].
 	scripter menuStep
-		openDropdownWithId: #'conversation-overview-new';
+		openDropdownWithId: #'conversation-overview-new-internal-chat';
 		assertMenuContainerExist;
-		play.
-	scripter assert
-		onPopover;
-		// #'conversation-overview-new-acp-session';
-		exists;
-		play.
-	scripter menuStep
-		hoverMenuItemWithId: #'conversation-overview-new-internal-chat';
-		onPopover;
 		play.
 	scripter assert
 		onSpaceRoot;
@@ -269,7 +253,7 @@ GtLACPConversationOverviewSourceExamples >> homeCardOffersConnectionSetup [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> homeCardWithoutInternalConnections [
+GtLACPConversationOverviewExamples >> homeCardWithoutInternalConnections [
 	<gtExample>
 	| connections acpRegistry overview card scripter |
 	connections := GtLConnectionRegistry new.
@@ -277,10 +261,8 @@ GtLACPConversationOverviewSourceExamples >> homeCardWithoutInternalConnections [
 	acpRegistry := GtLACPSessionRegistry new.
 	overview := GtLConversationOverview
 			forChatRegistry: GtLChatRegistry new
-			additionalSources: {GtLACPConversationOverviewSource new
-						registry: acpRegistry;
-						yourself}.
-	overview sources first connectionRegistry: connections.
+			acpRegistry: acpRegistry.
+	overview connectionRegistry: connections.
 	card := (GtHomeMultiCardGetStartedSection new
 			conversationOverviewCardFor: [ overview ]) asElement.
 	scripter := BlScripter new
@@ -298,24 +280,25 @@ GtLACPConversationOverviewSourceExamples >> homeCardWithoutInternalConnections [
 			equals: {true.
 					'No conversations yet'};
 		play.
-	scripter assert
-		// #'conversation-overview-new';
-		exists;
-		play.
+	{#'conversation-overview-new-internal-chat'.
+		#'conversation-overview-new-acp-session'}
+		do: [ :anId | 
+			scripter assert
+				// anId;
+				exists;
+				play ].
 	^ scripter
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> homeCreationOpensNormalPaneAfterCardDetaches [
+GtLACPConversationOverviewExamples >> homeCreationOpensNormalPaneAfterCardDetaches [
 	<gtExample>
-	| registry source chatRegistry card world scripter host session pager |
+	| registry chatRegistry card world scripter host session pager |
 	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	chatRegistry := GtLChatRegistry new.
 	card := (GtHomeMultiCardGetStartedSection new
-			conversationOverviewCardFor: [ GtLConversationOverview
-					forChatRegistry: chatRegistry
-					additionalSources: {source} ]) asElement.
+			conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: chatRegistry acpRegistry: registry ])
+			asElement.
 	world := GtWorldElement new llmChatRegistry: chatRegistry.
 	world home
 		removeChildren;
@@ -353,7 +336,7 @@ GtLACPConversationOverviewSourceExamples >> homeCreationOpensNormalPaneAfterCard
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> homeReusesExistingSessionPane [
+GtLACPConversationOverviewExamples >> homeReusesExistingSessionPane [
 	<gtExample>
 	| scripter world card host session tab pager tool |
 	scripter := self
@@ -395,44 +378,42 @@ GtLACPConversationOverviewSourceExamples >> homeReusesExistingSessionPane [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> lastChangeIncludesNestedActivity [
+GtLACPConversationOverviewExamples >> lastChangeIncludesNestedActivity [
 	<gtExample>
-	| context registry source session child old lastChanges |
+	| context registry session child old lastChanges |
 	context := GtLACPAttentionExamples new nestedContext.
 	session := context at: 'session'.
 	child := context at: 'grandchild'.
 	registry := GtLACPSessionRegistry new.
 	registry registerSession: session.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	old := DateAndTime now - 1 hour.
 	child recordChangeAt: old.
 	lastChanges := OrderedCollection new.
 	registry announcer
 		when: GtLACPSessionRegistryChanged
-		do: [ lastChanges add: (source lastChangeFor: session) ]
+		do: [ lastChanges add: session lastChange ]
 		for: self.
 	(context at: 'request') decline.
 	self assert: lastChanges first > old.
-	self assert: (source lastChangeFor: session) equals: child lastChange.
-	^ source
+	self assert: session lastChange equals: child lastChange.
+	^ registry
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> lastChangeTracksSessionChanges [
+GtLACPConversationOverviewExamples >> lastChangeTracksSessionChanges [
 	<gtExample>
-	| registry source session old |
+	| registry session old |
 	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
 	session := registry
 			newSessionWithClient: GtLACPSessionRegistryExamples new claudeClient
 			in: FileLocator temp
 			onCreated: [ :aSession | 
 				self assert: aSession isNew.
-				self assert: (source lastChangeFor: aSession) notNil ].
+				self assert: aSession lastChange notNil ].
 	old := DateAndTime now - 1 hour.
 	session recordChangeAt: old.
 	session prompt: 'Start the fixture work'.
-	self assert: (source lastChangeFor: session) > old.
+	self assert: session lastChange > old.
 	session recordChangeAt: old.
 	GtLACPExamples new
 		sendUpdate: {'sessionUpdate' -> 'agent_message_chunk'.
@@ -440,15 +421,15 @@ GtLACPConversationOverviewSourceExamples >> lastChangeTracksSessionChanges [
 					-> {'type' -> 'text'.
 							'text' -> 'Working'} asDictionary} asDictionary
 		to: session.
-	self assert: (source lastChangeFor: session) >= session updates last timestamp.
+	self assert: session lastChange >= session updates last timestamp.
 	session recordChangeAt: old.
 	session close.
-	self assert: (source lastChangeFor: session) > old.
-	^ source
+	self assert: session lastChange > old.
+	^ registry
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> lastChangeUsesRecordedEvidenceForExistingSession [
+GtLACPConversationOverviewExamples >> lastChangeUsesRecordedEvidenceForExistingSession [
 	<gtExample>
 	| session timestamp turn |
 	session := GtLACPSession new.
@@ -468,7 +449,7 @@ GtLACPConversationOverviewSourceExamples >> lastChangeUsesRecordedEvidenceForExi
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> nativeSessionIndexShowsAndOpensConversations [
+GtLACPConversationOverviewExamples >> nativeSessionIndexShowsAndOpensConversations [
 	<gtExample>
 	| scripter world acpRegistry session chat pager host sidebar titleContainer index list entry |
 	scripter := self worldCreationOpensNormalPane.
@@ -516,10 +497,7 @@ GtLACPConversationOverviewSourceExamples >> nativeSessionIndexShowsAndOpensConve
 			// GtLConversationOverviewElement) anyOne.
 	self assert: index overview chatRegistry == world llmChatRegistry.
 	scripter
-		doStep: [ :step | 
-			step
-				block: [ index overview
-						additionalSources: {GtLACPConversationOverviewSource new registry: acpRegistry} ] ].
+		doStep: [ :step | step block: [ index overview acpRegistry: acpRegistry ] ].
 	scripter assert
 		// #'acp-conversations-index';
 		// #'conversation-overview-list';
@@ -553,7 +531,7 @@ GtLACPConversationOverviewSourceExamples >> nativeSessionIndexShowsAndOpensConve
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> nativeSessionIndexSwitchesSessionInPlace [
+GtLACPConversationOverviewExamples >> nativeSessionIndexSwitchesSessionInPlace [
 	<gtExample>
 	| scripter world registry original alternative referenceTime tab pager pane nativeTool host sidebar index spawnEvents composite |
 	scripter := self worldCreationOpensNormalPane.
@@ -582,10 +560,7 @@ GtLACPConversationOverviewSourceExamples >> nativeSessionIndexSwitchesSessionInP
 	index := (world query // #'acp-conversations-index'
 			// GtLConversationOverviewElement) anyOne.
 	scripter
-		doStep: [ :step | 
-			step
-				block: [ index overview
-						additionalSources: {GtLACPConversationOverviewSource new registry: registry} ] ].
+		doStep: [ :step | step block: [ index overview acpRegistry: registry ] ].
 	self
 		assertIndexSessionsIn: scripter
 		ordered: {alternative.
@@ -690,7 +665,7 @@ GtLACPConversationOverviewSourceExamples >> nativeSessionIndexSwitchesSessionInP
 ]
 
 { #category : #support }
-GtLACPConversationOverviewSourceExamples >> openSessionFromHomeIn: aScripter [
+GtLACPConversationOverviewExamples >> openSessionFromHomeIn: aScripter [
 	aScripter doubleClick
 		// #'home-conversation-overview';
 		// #'conversation-overview-list';
@@ -700,7 +675,7 @@ GtLACPConversationOverviewSourceExamples >> openSessionFromHomeIn: aScripter [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> pendingRevealSelectsMatchedAcpTab [
+GtLACPConversationOverviewExamples >> pendingRevealSelectsMatchedAcpTab [
 	<gtExample>
 	| context session request incomingTool matchedTool unrelatedTool inspectorTool nestedTool compositeTool pager scripter world tab outerGroup innerGroup foundPane foundTool |
 	context := GtLACPAttentionExamples new nestedContext.
@@ -763,17 +738,39 @@ GtLACPConversationOverviewSourceExamples >> pendingRevealSelectsMatchedAcpTab [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> sessionActions [
+GtLACPConversationOverviewExamples >> registryWithInputNeeded [
 	<gtExample>
-	| registry source session menu |
+	| context registry session entry statusCell |
+	context := GtLACPAttentionExamples new nestedContext.
+	session := context at: 'session'.
 	registry := GtLACPSessionRegistry new.
-	source := GtLACPConversationOverviewSource new registry: registry.
+	registry registerSession: session.
+	self assert: registry sessions asArray equals: {session}.
+	entry := GtLACPSessionOverviewEntry forSession: session registry: registry.
+	self assert: entry conversation == session.
+	self assert: entry title equals: session conversationTitle.
+	self assert: entry sourceLabel equals: session client displayName.
+	self assert: entry activity equals: #inputNeeded.
+	self assert: entry lastChange equals: session lastChange.
+	statusCell := entry class newStatusCell.
+	entry bindStatusCell: statusCell.
+	self
+		assert: (statusCell query // #'acp-session-state-label') anyOne text asString
+		equals: 'input needed'.
+	^ registry
+]
+
+{ #category : #examples }
+GtLACPConversationOverviewExamples >> sessionActions [
+	<gtExample>
+	| registry session menu |
+	registry := GtLACPSessionRegistry new.
 	session := GtLACPSessionRegistryExamples new newSessionIn: registry.
-	menu := source contextMenuFor: session hostElement: BlElement new.
+	menu := registry contextMenuForSession: session hostElement: BlElement new.
 	self
 		assert: (menu items anySatisfy: [ :each | each id = #'acp-close-session' ]).
 	session close.
-	menu := source contextMenuFor: session hostElement: BlElement new.
+	menu := registry contextMenuForSession: session hostElement: BlElement new.
 	self
 		assert: (menu items anySatisfy: [ :each | each id = #'acp-reopen-session' ]).
 	self
@@ -782,45 +779,36 @@ GtLACPConversationOverviewSourceExamples >> sessionActions [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> sourceWithInputNeeded [
+GtLACPConversationOverviewExamples >> sessionRowContextMenu [
 	<gtExample>
-	| context registry source session statusCell |
-	context := GtLACPAttentionExamples new nestedContext.
-	session := context at: 'session'.
+	| registry session overview element menu |
 	registry := GtLACPSessionRegistry new.
-	registry registerSession: session.
-	source := GtLACPConversationOverviewSource new registry: registry.
-	self assert: source items asArray equals: {session}.
-	self assert: (source titleFor: session) equals: session conversationTitle.
+	session := GtLACPSessionRegistryExamples new newSessionIn: registry.
+	session close.
+	overview := GtLConversationOverview
+			forChatRegistry: GtLChatRegistry new
+			acpRegistry: registry.
+	element := GtLConversationOverviewElement forOverview: overview.
+	menu := element contextMenuFor: overview entries first hostElement: element.
 	self
-		assert: (source sourceLabelFor: session)
-		equals: session client displayName.
-	self assert: (source activityFor: session) equals: #inputNeeded.
-	statusCell := source class newStatusCell.
-	source bindStatusCell: statusCell for: session.
+		assert: (menu items anySatisfy: [ :each | each id = #'acp-reopen-session' ]).
 	self
-		assert: (statusCell query // #'acp-session-state-label') anyOne text asString
-		equals: 'input needed'.
-	^ source
+		assert: (menu items anySatisfy: [ :each | each id = #'acp-remove-session' ]).
+	^ menu
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> worldCreationOpensNormalPane [
+GtLACPConversationOverviewExamples >> worldCreationOpensNormalPane [
 	<gtExample>
 	| scripter world dropdown registry picker session tab pager |
 	scripter := GtLWorldConversationOverviewDropdownExamples new openedDropdown.
 	world := scripter element.
 	dropdown := (world query // GtLWorldConversationOverviewDropdown) anyOne.
 	registry := GtLACPConversationOverviewSessionRegistryForExamples new.
-	dropdown overview
-		additionalSources: {GtLACPConversationOverviewSource new registry: registry}.
+	dropdown overview acpRegistry: registry.
 	scripter model: registry.
 	scripter menuStep
-		openDropdownWithId: #'conversation-overview-new';
-		onPopover;
-		play.
-	scripter menuStep
-		hoverMenuItemWithId: #'conversation-overview-new-acp-session';
+		openDropdownWithId: #'conversation-overview-new-acp-session';
 		onPopover;
 		play.
 	picker := GtLACPSessionRegistryScripterExamples new.
@@ -848,7 +836,7 @@ GtLACPConversationOverviewSourceExamples >> worldCreationOpensNormalPane [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> worldDropdownBadgeReusesPaneAndRevealsRequest [
+GtLACPConversationOverviewExamples >> worldDropdownBadgeReusesPaneAndRevealsRequest [
 	<gtExample>
 	| context session registry scripter world tab pager pane tool composite |
 	context := GtLACPAttentionExamples new nestedContext.
@@ -918,7 +906,7 @@ GtLACPConversationOverviewSourceExamples >> worldDropdownBadgeReusesPaneAndRevea
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> worldDropdownReusesBareAcpPane [
+GtLACPConversationOverviewExamples >> worldDropdownReusesBareAcpPane [
 	<gtExample>
 	| session registry scripter world bareSpace inspectorSpace bareTab |
 	session := GtLACPExamples new session.
@@ -964,7 +952,7 @@ GtLACPConversationOverviewSourceExamples >> worldDropdownReusesBareAcpPane [
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> worldDropdownReusesExistingSessionPane [
+GtLACPConversationOverviewExamples >> worldDropdownReusesExistingSessionPane [
 	<gtExample>
 	| scripter world registry session originalTab originalTool |
 	scripter := self worldCreationOpensNormalPane.
@@ -1006,7 +994,7 @@ GtLACPConversationOverviewSourceExamples >> worldDropdownReusesExistingSessionPa
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewSourceExamples >> worldSessionTabUsesConversationAppearance [
+GtLACPConversationOverviewExamples >> worldSessionTabUsesConversationAppearance [
 	<gtExample>
 	| scripter session tab expectedIcon assertAppearance |
 	scripter := self worldCreationOpensNormalPane.
@@ -1049,15 +1037,14 @@ GtLACPConversationOverviewSourceExamples >> worldSessionTabUsesConversationAppea
 ]
 
 { #category : #support }
-GtLACPConversationOverviewSourceExamples >> worldWithHomeOverviewOn: aContext [
-	| registry source chats card world scripter |
+GtLACPConversationOverviewExamples >> worldWithHomeOverviewOn: aContext [
+	| registry chats card world scripter |
 	registry := GtLACPSessionRegistry new.
 	registry
 		registerSession: ((aContext at: 'session') conversationTitle: 'Fixture ACP session').
-	source := GtLACPConversationOverviewSource new registry: registry.
 	chats := GtLChatRegistry new.
 	card := (GtHomeMultiCardGetStartedSection new
-			conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: chats additionalSources: {source} ])
+			conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: chats acpRegistry: registry ])
 			asElement.
 	world := GtWorldElement new llmChatRegistry: chats.
 	world home

@@ -11,6 +11,11 @@ Class {
 	#category : #'Gt4Llm-ACP-UI'
 }
 
+{ #category : #summaries }
+GtLACPConversationTreeNode >> canSummarizeFromHere [
+	^ turn notNil
+]
+
 { #category : #accessing }
 GtLACPConversationTreeNode >> childrenIn: aCache [
  ^ #()
@@ -39,6 +44,11 @@ GtLACPConversationTreeNode >> object [
 { #category : #accessing }
 GtLACPConversationTreeNode >> object: anObject [
  object := anObject
+]
+
+{ #category : #summaries }
+GtLACPConversationTreeNode >> summaryFromHere [
+	^ turn summaryFrom: object
 ]
 
 { #category : #accessing }

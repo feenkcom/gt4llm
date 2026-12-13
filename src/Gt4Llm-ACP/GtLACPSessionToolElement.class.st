@@ -238,8 +238,7 @@ GtLACPSessionToolElement >> newConversationsIndex [
 		beExact: 500;
 		beLeft;
 		expand;
-		contentStencil: [ (GtLACPConversationIndexElement
-				forOverview: (GtLConversationOverview forChatRegistry: GtL registry))
+		contentStencil: [ (GtLACPConversationIndexElement forOverview: GtLConversationOverview new)
 				navigationHost: self ];
 		yourself
 ]

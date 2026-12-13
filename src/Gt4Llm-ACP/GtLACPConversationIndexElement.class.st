@@ -27,15 +27,7 @@ GtLACPConversationIndexElement >> currentSession [
 
 { #category : #'private - accessing' }
 GtLACPConversationIndexElement >> displayedEntries [
-	| aSession aSource |
-	aSession := self currentSession ifNil: [ ^ super displayedEntries ].
-	aSource := self overview sources
-			detect: [ :anOverviewSource | anOverviewSource isKindOf: GtLACPConversationOverviewSource ]
-			ifNone: [ GtLConversationOverview acpConversationSource ].
-	^ self overview
-		entriesIncluding: (GtLConversationOverviewEntry new
-				source: aSource conversation: aSession;
-				yourself)
+	^ self overview entriesIncludingSession: self currentSession
 ]
 
 { #category : #initialization }

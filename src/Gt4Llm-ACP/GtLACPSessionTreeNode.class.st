@@ -7,6 +7,11 @@ Class {
 	#category : #'Gt4Llm-ACP-UI'
 }
 
+{ #category : #summaries }
+GtLACPSessionTreeNode >> canSummarizeFromHere [
+	^ object turns notEmpty
+]
+
 { #category : #accessing }
 GtLACPSessionTreeNode >> childrenIn: aCache [
 	^ (object childSessions
@@ -45,4 +50,9 @@ GtLACPSessionTreeNode >> messageCount [
 { #category : #accessing }
 GtLACPSessionTreeNode >> state [
  ^ object conversationState
+]
+
+{ #category : #summaries }
+GtLACPSessionTreeNode >> summaryFromHere [
+	^ object summaryFromTurn: object turns first item: nil
 ]

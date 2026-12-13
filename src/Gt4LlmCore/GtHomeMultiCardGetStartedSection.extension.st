@@ -5,6 +5,5 @@ GtHomeMultiCardGetStartedSection >> gtLlmCard [
 	<gtSectionCard>
 	<gtExample>
 	<noTest>
-	^ self
-		conversationOverviewCardFor: [ GtLConversationOverview forChatRegistry: GtL registry ]
+	^ self conversationOverviewCardFor: [ GtLConversationOverview new ]
 ]

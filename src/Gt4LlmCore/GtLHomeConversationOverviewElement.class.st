@@ -46,13 +46,24 @@ GtLHomeConversationOverviewElement >> initialize [
 		hExact: 480;
 		vExact: 400;
 		background: self theme default contentBackground;
-		padding: (BlInsets all: 10);
+		padding: (BlInsets
+				top: 10
+				left: 10
+				bottom: 5
+				right: 10);
 		addAptitude: BrShadowAptitude new.
 	self addResizeAptitude: BrGlamorousWithHorizontalResizerAptitude new beRight.
 	self addResizeAptitude: BrGlamorousWithVerticalResizerAptitude new beBottom.
 	self
 		when: GtPhlowObjectToSpawn
 		do: [ :anEvent | worldElement ifNotNil: [ self navigationHost onGtPhlowObjectToSpawn: anEvent ] ]
+]
+
+{ #category : #building }
+GtLHomeConversationOverviewElement >> newFooter [
+	^ super newFooter
+		cellSpacing: 5;
+		yourself
 ]
 
 { #category : #hooks }

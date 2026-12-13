@@ -40,20 +40,7 @@ GtLConversationOverviewElement class >> new [
 
 { #category : #building }
 GtLConversationOverviewElement >> contextMenuFor: anEntry hostElement: anElement [
-	| selected |
-	selected := list selectedItems.
-	(selected size > 1
-		and: [ (selected identityIncludes: anEntry)
-				and: [ selected allSatisfy: [ :each | each source == anEntry source ] ] ])
-		ifTrue: [ (anEntry source
-				contextMenuForConversations: (selected collect: #conversation)
-				hostElement: anElement) ifNotNil: [ :aMenu | ^ aMenu ] ].
-	^ anEntry contextMenuFor: anElement
-]
-
-{ #category : #building }
-GtLConversationOverviewElement >> creationMenu [
-	^ overview creationMenuFor: self navigationHost
+	^ anEntry contextMenuForSelection: list selectedItems hostElement: anElement
 ]
 
 { #category : #'private - accessing' }
@@ -100,20 +87,24 @@ GtLConversationOverviewElement >> newCellLabel [
 
 { #category : #building }
 GtLConversationOverviewElement >> newFooter [
-	| aButton |
-	aButton := (GtPhlowDropdownAction new
-			id: #'conversation-overview-new';
-			icon: BrGlamorousVectorIcons add;
-			label: 'New';
-			menu: [ self creationMenu ];
-			yourself) asElement: [ :anElement | anElement ] withHostElement: self.
-	^ BrHorizontalPane new
-		hMatchParent;
-		vFitContent;
-		cellSpacing: BrColumn defaultCellSpacing;
-		alignCenterLeft;
-		addChild: aButton;
-		yourself
+	| footer actions |
+	footer := BrHorizontalPane new
+			hMatchParent;
+			vFitContent;
+			cellSpacing: BrColumn defaultCellSpacing;
+			alignCenterLeft;
+			yourself.
+	actions := GtPhlowActionsCollector new
+			pragmaName: #gtToolAction;
+			fromObject: overview;
+			selectUsing: [ :anAction | (anAction isKindOf: GtPhlowNoAction) not ];
+			collect.
+	actions
+		do: [ :anAction | 
+			anAction
+				asElement: [ :anElement | footer addChild: anElement ]
+				withHostElement: self ].
+	^ footer
 ]
 
 { #category : #building }
@@ -147,7 +138,7 @@ GtLConversationOverviewElement >> newList [
 		when: BrSelectionDoubleClicked
 			do: [ :anEvent | self openConversationForDoubleClick: anEvent in: anElement ].
 	anElement viewModel
-		itemTypeStencil: [ :aTypeFactory :anEntry | aTypeFactory named: anEntry source class name ].
+		itemTypeStencil: [ :aTypeFactory :anEntry | aTypeFactory named: anEntry class ].
 	anElement column
 		title: 'Title';
 		weight: 1;
@@ -161,7 +152,7 @@ GtLConversationOverviewElement >> newList [
 	anElement column
 		title: 'Status';
 		width: 104;
-		cellStencil: [ :anItemType | (Smalltalk globals at: anItemType name) newStatusCell ];
+		cellStencil: [ :anItemType | anItemType name newStatusCell ];
 		dataBinder: [ :aCell :anEntry | anEntry bindStatusCell: aCell ].
 	anElement column
 		title: 'Last change';
