@@ -39,6 +39,17 @@ GtLConversationOverviewElement class >> new [
 ]
 
 { #category : #building }
+GtLConversationOverviewElement >> applyCardSpacing [
+	self
+		padding: (BlInsets
+				top: 10
+				left: 10
+				bottom: 5
+				right: 10).
+	(self childNamed: #footer) cellSpacing: 5
+]
+
+{ #category : #building }
 GtLConversationOverviewElement >> contextMenuFor: anEntry hostElement: anElement [
 	^ anEntry contextMenuForSelection: list selectedItems hostElement: anElement
 ]
