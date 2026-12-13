@@ -148,6 +148,19 @@ GtLACPConversationOverviewExamples >> closingRemovesNestedInputActivity [
 { #category : #examples }
 GtLACPConversationOverviewExamples >> creationDirectoryPicker [
 	<gtExample>
+	| scripter |
+	scripter := self creationMenu.
+	GtLACPSessionRegistryScripterExamples new
+		directoryPickerIn: scripter
+		clientClass: GtLACPCodexClient.
+	self assert: scripter model acpRegistry sessions isEmpty.
+	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPConversationOverviewExamples >> creationMenu [
+	<gtExample>
 	| registry overview scripter |
 	registry := GtLACPSessionRegistry new.
 	overview := GtLConversationOverview
@@ -159,34 +172,19 @@ GtLACPConversationOverviewExamples >> creationDirectoryPicker [
 			element: (GtLConversationOverviewElement forOverview: overview);
 			yourself.
 	scripter menuStep
-		openDropdownWithId: #'conversation-overview-new';
+		openDropdownWithId: #'conversation-overview-new-acp-session';
 		assertMenuContainerExist;
 		play.
-	scripter menuStep
-		hoverMenuItemWithId: #'conversation-overview-new-acp-session';
-		onPopover;
-		play.
-	GtLACPSessionRegistryScripterExamples new
-		directoryPickerIn: scripter
-		clientClass: GtLACPCodexClient.
-	self assert: registry sessions isEmpty.
-	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
-	^ scripter
-]
-
-{ #category : #examples }
-GtLACPConversationOverviewExamples >> creationMenu [
-	<gtExample>
-	| registry item |
-	registry := GtLACPSessionRegistry new.
-	self assert: registry sessions isEmpty.
 	self assert: registry sessionClients notEmpty.
-	item := registry conversationOverviewCreationMenuItemFor: BlElement new.
-	self assert: item labelModel text asString equals: 'ACP session'.
-	self
-		assert: (item submenu items collect: #id) asArray
-		equals: (registry sessionClients collect: #id) asArray.
-	^ item
+	registry sessionClients
+		do: [ :aClient | 
+			scripter assert
+				onPopover;
+				// aClient id;
+				exists;
+				play ].
+	self assert: registry sessions isEmpty.
+	^ scripter
 ]
 
 { #category : #examples }
@@ -235,17 +233,8 @@ GtLACPConversationOverviewExamples >> homeCardOffersConnectionSetup [
 	scripter := self homeCardWithoutInternalConnections.
 	scripter doStep: [ :aStep | aStep block: [ scripter extent: 800 @ 600 ] ].
 	scripter menuStep
-		openDropdownWithId: #'conversation-overview-new';
+		openDropdownWithId: #'conversation-overview-new-internal-chat';
 		assertMenuContainerExist;
-		play.
-	scripter assert
-		onPopover;
-		// #'conversation-overview-new-acp-session';
-		exists;
-		play.
-	scripter menuStep
-		hoverMenuItemWithId: #'conversation-overview-new-internal-chat';
-		onPopover;
 		play.
 	scripter assert
 		onSpaceRoot;
@@ -291,10 +280,13 @@ GtLACPConversationOverviewExamples >> homeCardWithoutInternalConnections [
 			equals: {true.
 					'No conversations yet'};
 		play.
-	scripter assert
-		// #'conversation-overview-new';
-		exists;
-		play.
+	{#'conversation-overview-new-internal-chat'.
+		#'conversation-overview-new-acp-session'}
+		do: [ :anId | 
+			scripter assert
+				// anId;
+				exists;
+				play ].
 	^ scripter
 ]
 
@@ -816,11 +808,7 @@ GtLACPConversationOverviewExamples >> worldCreationOpensNormalPane [
 	dropdown overview acpRegistry: registry.
 	scripter model: registry.
 	scripter menuStep
-		openDropdownWithId: #'conversation-overview-new';
-		onPopover;
-		play.
-	scripter menuStep
-		hoverMenuItemWithId: #'conversation-overview-new-acp-session';
+		openDropdownWithId: #'conversation-overview-new-acp-session';
 		onPopover;
 		play.
 	picker := GtLACPSessionRegistryScripterExamples new.

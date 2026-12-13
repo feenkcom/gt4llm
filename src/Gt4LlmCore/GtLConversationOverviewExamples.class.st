@@ -162,15 +162,26 @@ GtLConversationOverviewExamples >> nativeRegistryUpdatesInternalStatusBadge [
 { #category : #examples }
 GtLConversationOverviewExamples >> newButtonStaysAtBottomLeft [
 	<gtExample>
-	| scripter element heading footer button buttonBottom list |
+	| scripter element heading footer externalButton internalButton buttonBottom list |
 	scripter := self headingAlignsWithTitleColumn.
 	element := scripter element.
 	heading := ((element childNamed: #header) query // BrLabel) anyOne.
 	footer := element childNamed: #footer.
-	button := (footer query // #'conversation-overview-new') anyOne.
-	buttonBottom := button bounds inSpace bottom.
+	self
+		assert: (footer children collect: [ :aButton | aButton label asString ]) asArray
+		equals: #('External' 'Internal' 'Conversations').
+	externalButton := (footer query // #'conversation-overview-new-acp-session')
+			anyOne.
+	internalButton := (footer query // #'conversation-overview-new-internal-chat')
+			anyOne.
+	buttonBottom := externalButton bounds inSpace bottom.
+	self
+		assert: internalButton bounds inSpace left > externalButton bounds inSpace right.
+	self assert: internalButton bounds inSpace bottom equals: buttonBottom.
 	list := (element query // #'conversation-overview-list') anyOne.
-	self assert: button bounds inSpace left equals: heading bounds inSpace left.
+	self
+		assert: externalButton bounds inSpace left
+		equals: heading bounds inSpace left.
 	self
 		assert: buttonBottom
 		equals: element bounds inSpace bottom - element layout cellSpacing.
@@ -182,8 +193,10 @@ GtLConversationOverviewExamples >> newButtonStaysAtBottomLeft [
 	self
 		assert: (element childNamed: #empty) bounds inSpace left
 		equals: heading bounds inSpace left.
-	self assert: button bounds inSpace left equals: heading bounds inSpace left.
-	self assert: button bounds inSpace bottom equals: buttonBottom.
+	self
+		assert: externalButton bounds inSpace left
+		equals: heading bounds inSpace left.
+	self assert: externalButton bounds inSpace bottom equals: buttonBottom.
 	^ scripter
 ]
 

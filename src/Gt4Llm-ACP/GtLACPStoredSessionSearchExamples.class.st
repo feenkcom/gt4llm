@@ -81,7 +81,7 @@ GtLACPStoredSessionSearchExamples >> openWorldStoredSessionSearchIn: aScripter [
 		play.
 	aScripter wait
 		onPopover;
-		// #'conversation-overview-new';
+		// #'conversation-overview-search';
 		forElementCondition: [ :aButton | aButton isAttachedToSceneGraph ]
 			timeout: 5 seconds;
 		play.

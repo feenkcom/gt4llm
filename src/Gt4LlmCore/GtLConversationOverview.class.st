@@ -123,14 +123,6 @@ GtLConversationOverview >> connectionRegistry: aConnectionRegistry [
 	connectionRegistry := aConnectionRegistry
 ]
 
-{ #category : #building }
-GtLConversationOverview >> creationMenuFor: aHost [
-	^ BrMenuItems new
-		addItem: (self internalChatCreationMenuItemFor: aHost);
-		addItem: (self acpRegistry conversationOverviewCreationMenuItemFor: aHost);
-		yourself
-]
-
 { #category : #accessing }
 GtLConversationOverview >> entries [
 	^ self entriesIncludingSession: nil
@@ -164,14 +156,14 @@ GtLConversationOverview >> entriesIncludingSession: aLocalSession [
 ]
 
 { #category : #'gt - extensions' }
-GtLConversationOverview >> gtNewConversationFor: anAction [
+GtLConversationOverview >> gtNewInternalAgentFor: anAction [
 	<gtToolAction>
 	^ anAction dropdown
-		id: #'conversation-overview-new';
+		id: #'conversation-overview-new-internal-chat';
 		icon: BrGlamorousVectorIcons add;
-		label: 'New';
-		priority: 1;
-		menu: [ :anActionElement :aHostElement | self creationMenuFor: aHostElement navigationHost ]
+		label: 'Internal';
+		priority: 2;
+		content: [ :anActionElement :aHostElement | self internalChatCreationElementFor: aHostElement navigationHost ]
 ]
 
 { #category : #accessing }
@@ -206,14 +198,6 @@ GtLConversationOverview >> internalChatCreationElementFor: aHost [
 			aHost phlow spawnPreviousEvent: anEvent.
 			anElement fireEvent: BrDropdownHideWish new ].
 	^ anElement
-]
-
-{ #category : #building }
-GtLConversationOverview >> internalChatCreationMenuItemFor: aHost [
-	^ BrMenuSubmenuItem new
-		id: #'conversation-overview-new-internal-chat';
-		label: 'Internal chat';
-		submenu: (BrMenuExplicit new stencil: [ self internalChatCreationElementFor: aHost ])
 ]
 
 { #category : #announcements }

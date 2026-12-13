@@ -120,14 +120,6 @@ GtLACPSessionRegistry >> contextMenuForSession: aSession hostElement: anElement 
 	^ menu
 ]
 
-{ #category : #'ui - actions' }
-GtLACPSessionRegistry >> conversationOverviewCreationMenuItemFor: aHostElement [
-	^ BrMenuSubmenuItem new
-		id: #'conversation-overview-new-acp-session';
-		label: 'ACP session';
-		submenu: (self newSessionDropdownFor: aHostElement clients: self sessionClients)
-]
-
 { #category : #'gt - extensions' }
 GtLACPSessionRegistry >> gtDefaultInspectorTool [
 	^ GtPhlowCompositeTool new

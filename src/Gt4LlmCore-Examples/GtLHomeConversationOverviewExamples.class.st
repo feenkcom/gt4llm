@@ -73,7 +73,7 @@ GtLHomeConversationOverviewExamples >> cardShowsConversationAndOpensNativeTool [
 	self assert: list items size equals: 1.
 	self assert: list items first conversation == chat.
 	scripter assert
-		// #'conversation-overview-new';
+		// #'conversation-overview-new-internal-chat';
 		exists;
 		play.
 	scripter click

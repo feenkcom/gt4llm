@@ -32,6 +32,22 @@ GtLConversationOverview >> gtCodexStoredSessionsFor: aSearch [
 ]
 
 { #category : #'*Gt4Llm-ACP' }
+GtLConversationOverview >> gtNewExternalAgentFor: anAction [
+	<gtToolAction>
+	^ anAction dropdown
+		id: #'conversation-overview-new-acp-session';
+		icon: BrGlamorousVectorIcons add;
+		label: 'External';
+		priority: 1;
+		menu: [ :anActionElement :aHostElement | 
+			| registry |
+			registry := self acpRegistry.
+			registry
+				newSessionDropdownFor: aHostElement navigationHost
+				clients: registry sessionClients ]
+]
+
+{ #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 	<gtToolAction>
 	^ anAction explicit
@@ -39,7 +55,7 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 		priority: 10;
 		stencil: [ :aHost | 
 			GtSpotterDropdownButtonStencil new
-				label: 'Search';
+				label: 'Conversations';
 				tooltip: 'Search stored sessions';
 				valuable: [ self beginStoredSessionSearch.
 					self ];
