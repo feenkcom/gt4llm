@@ -73,11 +73,15 @@ GtLClassChangeHistory >> gtDisplayOn: aStream [
 { #category : #views }
 GtLClassChangeHistory >> gtMethodHistoriesFor: aView [
 	<gtView>
-	^(aView forward)
+	^ aView forward
 		title: 'Methods';
 		priority: 5;
-		object: [methodHistories];
-		view: #gtViewHistoriesFor:
+		object: [ methodHistories ];
+		view: #gtViewHistoriesFor:;
+		sendTool: [ :anEntry | 
+			(anEntry isKindOf: GtLMethodChangeHistory)
+				ifTrue: [ self inspectorToolForMethodHistory: anEntry ]
+				ifFalse: [ anEntry gtDefaultInspectorTool ] ]
 ]
 
 { #category : #views }
@@ -187,6 +191,15 @@ GtLClassChangeHistory >> initialBehaviourChange [
 GtLClassChangeHistory >> initialize [
 	super initialize.
 	methodHistories := GtLMethodChangeHistoriesGroup new
+]
+
+{ #category : #inspecting }
+GtLClassChangeHistory >> inspectorToolForMethodHistory: aMethodHistory [
+	^ (GtLMethodChangeHistoryInspectorTool forObject: aMethodHistory)
+		context: (GtPhlowContext new
+				at: #llmClassMethodHistories put: self methodHistories;
+				yourself);
+		yourself
 ]
 
 { #category : #testing }

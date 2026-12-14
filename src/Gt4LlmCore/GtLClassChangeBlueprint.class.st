@@ -421,7 +421,10 @@ GtLClassChangeBlueprint >> nodeElementFor: aNodeModel label: aString [
 					text: aString , ' (' , status asString , ')');
 			when: BlClickEvent
 				do: [ :event | 
-					event target phlow spawnObject: aNodeModel.
+					(aNodeModel isKindOf: GtLMethodChangeHistory)
+						ifTrue: [ event target phlow
+								spawnTool: (self classHistory inspectorToolForMethodHistory: aNodeModel) ]
+						ifFalse: [ event target phlow spawnObject: aNodeModel ].
 					event consumed: true ].
 	self style: element forStatus: status.
 	element graph
