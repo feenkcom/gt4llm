@@ -429,6 +429,17 @@ GtLACPConversationOverviewExamples >> lastChangeTracksSessionChanges [
 ]
 
 { #category : #examples }
+GtLACPConversationOverviewExamples >> lastChangeTracksSessionChangesWhenClockRunsAhead [
+	<gtExample>
+	<return: #GtLACPSessionRegistry>
+	| ahead |
+	ahead := DateAndTime now + 1 minute.
+	^ GtLACPClock
+		use: (GtLACPClock new timeSource: [ ahead ])
+		during: [ self lastChangeTracksSessionChanges ]
+]
+
+{ #category : #examples }
 GtLACPConversationOverviewExamples >> lastChangeUsesRecordedEvidenceForExistingSession [
 	<gtExample>
 	| session timestamp turn |
