@@ -1170,7 +1170,7 @@ GtLACPSession >> receiveUpdate: aDictionary [
 	[ receivedUpdate := GtLACPSessionUpdate new
 			data: aDictionary deepCopy;
 			contextUsageUpdate: self latestContextUsageUpdate;
-			timestamp: DateAndTime now;
+			timestamp: GtLACPClock now;
 			yourself.
 	updates add: receivedUpdate.
 	kind := aDictionary at: 'sessionUpdate'.
