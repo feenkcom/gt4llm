@@ -87,7 +87,7 @@ GtLACPSession >> announceConversationTreeChanged [
 
 { #category : #announcing }
 GtLACPSession >> announceMessageChanged: aMessage [
-	self recordChangeAt: DateAndTime now.
+	self recordChangeAt: GtLACPClock now.
 	self pendingInteractions do: #publishInputNeededNotification.
 	self announceChatMessageChanged: aMessage.
 	self announceConversationTreeChanged
@@ -636,7 +636,7 @@ GtLACPSession >> initialize [
 	modes := Dictionary new.
 	configOptions := #().
 	promptText := ''.
-	lastChange := DateAndTime now
+	lastChange := GtLACPClock now
 ]
 
 { #category : #accessing }
@@ -1170,7 +1170,7 @@ GtLACPSession >> receiveUpdate: aDictionary [
 	[ receivedUpdate := GtLACPSessionUpdate new
 			data: aDictionary deepCopy;
 			contextUsageUpdate: self latestContextUsageUpdate;
-			timestamp: DateAndTime now;
+			timestamp: GtLACPClock now;
 			yourself.
 	updates add: receivedUpdate.
 	kind := aDictionary at: 'sessionUpdate'.

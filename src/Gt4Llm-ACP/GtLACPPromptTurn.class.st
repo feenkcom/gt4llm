@@ -355,7 +355,7 @@ GtLACPPromptTurn >> initialize [
 	messages := OrderedCollection new.
 	toolCalls := OrderedCollection new.
 	permissionRequests := OrderedCollection new.
-	startedAt := DateAndTime now.
+	startedAt := GtLACPClock now.
 	activity := OrderedCollection new.
 	activityVersion := 2
 ]
@@ -510,14 +510,14 @@ GtLACPPromptTurn >> performCancel [
 { #category : #'private - lifecycle' }
 GtLACPPromptTurn >> performClose [
 	self state: GtLACPPromptTurnClosedState new.
-	finishedAt := DateAndTime now.
+	finishedAt := GtLACPClock now.
 	self cancelPendingInteractions
 ]
 
 { #category : #'private - lifecycle' }
 GtLACPPromptTurn >> performComplete: aReason [
 	stopReason := aReason.
-	finishedAt := DateAndTime now.
+	finishedAt := GtLACPClock now.
 	self state: (GtLACPPromptTurnState forStopReason: aReason).
 	self cancelPendingInteractions
 ]
@@ -525,7 +525,7 @@ GtLACPPromptTurn >> performComplete: aReason [
 { #category : #'private - lifecycle' }
 GtLACPPromptTurn >> performDisconnect [
 	self state: GtLACPPromptTurnDisconnectedState new.
-	finishedAt := DateAndTime now.
+	finishedAt := GtLACPClock now.
 	self abandonPendingInteractions
 ]
 
@@ -533,14 +533,14 @@ GtLACPPromptTurn >> performDisconnect [
 GtLACPPromptTurn >> performFail: aReason [
 	error := aReason.
 	self state: GtLACPPromptTurnFailedState new.
-	finishedAt := DateAndTime now.
+	finishedAt := GtLACPClock now.
 	self abandonPendingInteractions
 ]
 
 { #category : #'private - lifecycle' }
 GtLACPPromptTurn >> performFinishIdle [
 	self state: GtLACPPromptTurnIdleState new.
-	finishedAt := DateAndTime now.
+	finishedAt := GtLACPClock now.
 	self cancelPendingInteractions
 ]
 
@@ -622,7 +622,7 @@ GtLACPPromptTurn >> receiveUpdate: aDictionary [
 	^ self
 		receiveSessionUpdate: (GtLACPSessionUpdate new
 				data: aDictionary deepCopy;
-				timestamp: DateAndTime now;
+				timestamp: GtLACPClock now;
 				contextUsageUpdate: (session ifNotNil: [ session latestContextUsageUpdate ]);
 				yourself)
 ]
