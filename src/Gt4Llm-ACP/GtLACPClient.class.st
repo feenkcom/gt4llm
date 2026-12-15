@@ -10,8 +10,28 @@ Class {
 		'connections',
 		'transportFactory'
 	],
+	#classInstVars : [
+		'lastSessionDirectory'
+	],
 	#category : #'Gt4Llm-ACP-Core'
 }
+
+{ #category : #accessing }
+GtLACPClient class >> lastSessionDirectory [
+	^ lastSessionDirectory
+]
+
+{ #category : #accessing }
+GtLACPClient class >> lastSessionDirectory: aDirectory [
+	lastSessionDirectory := aDirectory
+]
+
+{ #category : #accessing }
+GtLACPClient class >> sessionPickerDirectory [
+	self lastSessionDirectory
+		ifNotNil: [ :aDirectory | aDirectory isDirectory ifTrue: [ ^ aDirectory ] ].
+	^ FileLocator imageDirectory
+]
 
 { #category : #sessions }
 GtLACPClient >> applyPreferencesTo: aSession [
@@ -147,7 +167,7 @@ GtLACPClient >> newSessionDirectorySelectorFor: aDropdown registry: aRegistry [
 	"Share the resizable directory picker between the client and registry actions."
 
 	^ BrFileSelector new
-		folder: FileLocator imageDirectory;
+		folder: self class sessionPickerDirectory;
 		hExact: 464;
 		vExact: 400;
 		addAptitude: BrGlamorousPopoverResizableAptitude new;
@@ -156,6 +176,7 @@ GtLACPClient >> newSessionDirectorySelectorFor: aDropdown registry: aRegistry [
 		buttonId: #'acp-start-session-button';
 		fileFilterBlock: [ :aFile | aFile isDirectory ];
 		okAction: [ :aDirectory :anOkButton | 
+			self class lastSessionDirectory: aDirectory.
 			anOkButton fireEvent: BrDropdownHideWish new.
 			[ aRegistry
 				newSessionWithClient: self

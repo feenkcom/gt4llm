@@ -826,7 +826,8 @@ GtLACPConversationOverviewExamples >> worldCreationOpensNormalPane [
 	picker
 		directoryPickerIn: scripter clientClass: GtLACPClaudeCodeClient;
 		selectDirectoryIn: scripter;
-		startSessionInRegistryDropdown: scripter.
+		startSessionInRegistryDropdown: scripter
+			preservingDirectoryOf: GtLACPClaudeCodeClient.
 	session := registry lastSession.
 	self assert: session client class equals: GtLACPClaudeCodeClient.
 	scripter assert
