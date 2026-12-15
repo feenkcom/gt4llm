@@ -42,6 +42,30 @@ GtLIceClassChangeHistoryBuilderExamples >> assertDiffTargetIn: anEditorId in: aS
 								== (self class class >> #diffTarget) ] ]
 ]
 
+{ #category : #asserting }
+GtLIceClassChangeHistoryBuilderExamples >> assertExpandedSource: aSource in: anEditorId saveTo: aBehavior in: aScripter [
+	aScripter
+		clickStep: [ :step | 
+			step
+				// anEditorId;
+				// (GtPharoMethodExpanderId indexed: 1) ].
+	aScripter
+		checkStep: [ :step | 
+			step
+				// anEditorId;
+				// (GtPharoEmbeddedMethodId indexed: 1);
+				do: [ :coderElement | 
+					| viewModel editor |
+					self assert: (coderElement isKindOf: GtExpandableMethodCoderElement).
+					viewModel := coderElement textualCoderViewModel.
+					editor := (coderElement query // GtSourceCoderEditorInnerId) anyOne.
+					self assert: editor text asString equals: aSource.
+					self assert: editor isReadOnly equals: aBehavior isNil.
+					self assert: viewModel isSaveEnabled equals: aBehavior notNil.
+					aBehavior
+						ifNotNil: [ self assert: viewModel defaultCompilationBehavior == aBehavior ] ] ]
+]
+
 { #category : #'private - assertions' }
 GtLIceClassChangeHistoryBuilderExamples >> assertMixedHistory: aHistory [
 	| classChange originalClass updatedClass instanceMethod classMethod addedMethod removedMethod |
@@ -161,6 +185,31 @@ GtLIceClassChangeHistoryBuilderExamples >> historyFromBothSides [
 	self assertMixedHistory: instanceHistory.
 	self assertMixedHistory: classHistory.
 	^ instanceHistory
+]
+
+{ #category : #fixtures }
+GtLIceClassChangeHistoryBuilderExamples >> historyWithRemovedSelfSend [
+	| history builder |
+	history := GtLClassChangeHistory new
+			targetClassName: self targetClassName;
+			yourself.
+	builder := GtLIceClassChangeHistoryBuilder new.
+	{#foo -> 'foo ^ self bar'.
+		#bar -> 'bar ^ 1'}
+		do: [ :entry | 
+			| definition |
+			definition := IceMethodDefinition
+					className: self targetClassName
+					classIsMeta: false
+					protocol: 'fixtures'
+					name: entry key
+					sourceCode: entry value.
+			history
+				addMethodHistory: (builder
+						methodHistoryFor: (IceRemoval definition: definition)
+						previousClass: nil
+						updatedClass: nil) ].
+	^ history
 ]
 
 { #category : #examples }
@@ -387,12 +436,131 @@ GtLIceClassChangeHistoryBuilderExamples >> methodDiffFixtureNode [
 	^ IceNode value: (IceModification left: after right: before)
 ]
 
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> methodHistoryExpandsEachPanesRecordedSource [
+	<gtExample>
+	| tool view scripter |
+	tool := self modifiedSelfSendDiffFixture.
+	view := GtPhlowView empty
+			on: tool object
+			perform: #gtDiffFor:context:
+			withContext: tool objectHolder context.
+	scripter := self
+			scripterForDiffView: view
+			fromLabel: 'Initial version'
+			toLabel: 'Changed version'.
+	self
+		assertExpandedSource: 'diffTarget ^ 2'
+		in: GtDiffOldTextId
+		saveTo: self class classSide
+		in: scripter.
+	self
+		assertExpandedSource: 'diffTarget ^ 3'
+		in: GtDiffNewTextId
+		saveTo: self class classSide
+		in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> methodHistoryExpandsLiveAndRecordedSourceWithCurrent [
+	<gtExample>
+	| tool view scripter |
+	tool := self modifiedSelfSendDiffFixture.
+	view := GtPhlowView empty
+			on: tool object
+			perform: #gtDiffWithCurrentVersionFor:context:
+			withContext: tool objectHolder context.
+	scripter := self
+			scripterForDiffView: view
+			fromLabel: 'Image content:'
+			toLabel: 'Change content:'.
+	self assertDiffTargetIn: GtDiffOldTextId in: scripter.
+	self
+		assertExpandedSource: 'diffTarget ^ 3'
+		in: GtDiffNewTextId
+		saveTo: self class classSide
+		in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLIceClassChangeHistoryBuilderExamples >> methodHistoryExpandsRemovedSelfSendFromClassInspector [
+	<gtExample>
+	| scripter history |
+	history := self historyWithRemovedSelfSend.
+	scripter := BlScripter new.
+	scripter extent: 1200 @ 500.
+	scripter
+		element: (GtPagerSettings usedPager createWrappedOn: history gtDefaultInspectorTool).
+	scripter inspectorStep
+		clickOnTabWithName: 'Methods';
+		play.
+	scripter
+		doubleClickStep: [ :step | 
+			step
+				// BrColumnedTree;
+				// GtLCodeChangesDetailsElement;
+				@ 1 ].
+	scripter inspectorStep
+		onPagerPaneWithIndex: 2;
+		assertInspectedObjectOfType: GtLMethodChangeHistory;
+		clickOnTabWithName: 'Diff';
+		play.
+	self
+		assertDiffPane: GtDiffOldTextId
+		shows: 'foo ^ self bar'
+		in: scripter.
+	self
+		assertExpandedSource: 'bar ^ 1'
+		in: GtDiffOldTextId
+		saveTo: nil
+		in: scripter.
+	^ scripter
+]
+
 { #category : #'private - assertions' }
 GtLIceClassChangeHistoryBuilderExamples >> methodHistoryNamed: aSelector classSide: isClassSide in: aClassHistory [
 	^ aClassHistory methodHistories
 		detect: [ :each | 
 			each methodReference methodName asSymbol = aSelector
 				and: [ each methodReference isClassSide = isClassSide ] ]
+]
+
+{ #category : #fixtures }
+GtLIceClassChangeHistoryBuilderExamples >> modifiedSelfSendDiffFixture [
+	| history builder caller |
+	history := GtLClassChangeHistory new
+			targetClassName: self class name;
+			yourself.
+	builder := GtLIceClassChangeHistoryBuilder new.
+	caller := self methodDiffFixtureHistory.
+	history addMethodHistory: caller.
+	#(false true)
+		do: [ :isClassSide | 
+			| before after |
+			before := IceMethodDefinition
+					className: self class name
+					classIsMeta: isClassSide
+					protocol: 'fixtures'
+					name: #diffTarget
+					sourceCode: (isClassSide
+							ifTrue: [ 'diffTarget ^ 2' ]
+							ifFalse: [ 'diffTarget ^ 4' ]).
+			after := IceMethodDefinition
+					className: self class name
+					classIsMeta: isClassSide
+					protocol: 'fixtures'
+					name: #diffTarget
+					sourceCode: (isClassSide
+							ifTrue: [ 'diffTarget ^ 3' ]
+							ifFalse: [ 'diffTarget ^ 5' ]).
+			history
+				addMethodHistory: (builder
+						methodHistoryFor: (IceModification left: after right: before)
+						previousClass: nil
+						updatedClass: nil) ].
+	^ history inspectorToolForMethodHistory: caller
 ]
 
 { #category : #'private - fixtures' }
