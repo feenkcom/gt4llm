@@ -895,7 +895,8 @@ GtLACPSession >> performPromptContent: blocks [
 	[ blocks
 		do: [ :each | 
 			(connection capabilities supportsPromptType: each type)
-				ifFalse: [ self error: 'Agent does not support this content type' ] ].
+				ifFalse: [ GtLACPUnsupportedPromptContent
+						signal: 'Agent does not support this content type' ] ].
 	turn := GtLACPPromptTurn new
 			session: self;
 			yourself.
