@@ -44,6 +44,16 @@ GtLACPSessionRegistryScripterExamples >> addedSessionIsSelectedInSortedList [
 	^ scripter
 ]
 
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> assertDirectoryPickerIn: aScripter folder: aFolder [
+	aScripter assert
+		value: [ :aSelector | aSelector folder asFileReference asAbsolute canonicalize ]
+			equals: aFolder asFileReference asAbsolute canonicalize;
+		onSpaceRoot;
+		// BrFileSelector;
+		play
+]
+
 { #category : #'private - scripter' }
 GtLACPSessionRegistryScripterExamples >> assertIn: aScripter cellExists: aString [
 	aScripter
@@ -94,6 +104,16 @@ GtLACPSessionRegistryScripterExamples >> badgeBackgroundPreservesOutline [
 			badge ]
 ]
 
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> browseToFolder: aFolder in: aScripter [
+	aScripter do
+		action: [ :aSelector | aSelector folder: aFolder ];
+		onSpaceRoot;
+		// BrFileSelector;
+		play.
+	self assertDirectoryPickerIn: aScripter folder: aFolder
+]
+
 { #category : #examples }
 GtLACPSessionRegistryScripterExamples >> confirmedSessionIsRemoved [
 	<gtExample>
@@ -114,17 +134,8 @@ GtLACPSessionRegistryScripterExamples >> confirmedSessionIsRemoved [
 
 { #category : #'private - scripter' }
 GtLACPSessionRegistryScripterExamples >> directoryPickerIn: scripter clientClass: aClass [
-	scripter click
-		onSpaceRoot;
-		// aClass name;
-		play.
-	scripter assert
-		label: 'The nested picker starts in the image directory';
-		value: [ :aSelector | aSelector folder asFileReference fullName ]
-			equals: FileLocator imageDirectory asFileReference fullName;
-		onSpaceRoot;
-		// BrFileSelector;
-		play.
+	self openDirectoryPickerIn: scripter clientClass: aClass.
+	self assertDirectoryPickerIn: scripter folder: aClass sessionPickerDirectory.
 	^ scripter
 ]
 
@@ -155,6 +166,78 @@ GtLACPSessionRegistryScripterExamples >> directoryPickerResizedHorizontally [
 
 	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
 	^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionRegistryScripterExamples >> directoryPickersRestoreTheirOwnLastConfirmedFolders [
+	<gtExample>
+	| descriptors scripter registry otherScripter root claudeFolder codexFolder previousClaudeFolder previousCodexFolder |
+	descriptors := {GtLACPClaudeCodeClient.
+			GtLACPCodexClient}
+			collect: [ :aClientClass | 
+				GtLACPClientDescriptor
+					id: aClientClass name
+					name: aClientClass new displayName
+					factory: [ aClientClass new
+							transportFactory: [ :aConfiguration :aDirectory | GtLACPExamples new transport ];
+							yourself ] ].
+	scripter := self registryDropdownWithDescriptors: descriptors.
+	registry := scripter model.
+	root := FileSystem memory root.
+	claudeFolder := root / 'Claude project'.
+	claudeFolder ensureCreateDirectory.
+	codexFolder := root / 'Codex project'.
+	codexFolder ensureCreateDirectory.
+	previousClaudeFolder := GtLACPClaudeCodeClient lastSessionDirectory.
+	previousCodexFolder := GtLACPCodexClient lastSessionDirectory.
+	[ GtLACPClaudeCodeClient lastSessionDirectory: root / 'Missing project'.
+	GtLACPCodexClient lastSessionDirectory: nil.
+	self openDirectoryPickerIn: scripter clientClass: GtLACPClaudeCodeClient.
+	self assertDirectoryPickerIn: scripter folder: FileLocator imageDirectory.
+	self selectFolder: claudeFolder in: scripter.
+	self startSessionInRegistryDropdown: scripter.
+	self assert: registry lastSession client class equals: GtLACPClaudeCodeClient.
+	self assert: registry lastSession directory equals: claudeFolder.
+	self reopenRegistryDirectoryPickerIn: scripter clientClass: GtLACPCodexClient.
+	self assertDirectoryPickerIn: scripter folder: FileLocator imageDirectory.
+	self selectFolder: codexFolder in: scripter.
+	self startSessionInRegistryDropdown: scripter.
+	self assert: registry lastSession client class equals: GtLACPCodexClient.
+	self assert: registry lastSession directory equals: codexFolder.
+	otherScripter := self registryDropdownWithDescriptors: descriptors.
+	self assert: otherScripter model ~~ registry.
+	self openDirectoryPickerIn: otherScripter clientClass: GtLACPClaudeCodeClient.
+	self assertDirectoryPickerIn: otherScripter folder: claudeFolder.
+	self browseToFolder: codexFolder in: otherScripter.
+	self dismissDirectoryPickerIn: otherScripter.
+	self assert: GtLACPClaudeCodeClient lastSessionDirectory equals: claudeFolder.
+	self assert: otherScripter model sessions isEmpty.
+	self
+		reopenRegistryDirectoryPickerIn: otherScripter
+		clientClass: GtLACPCodexClient.
+	self assertDirectoryPickerIn: otherScripter folder: codexFolder.
+	GtLACPSessionExamples new
+		assertNoRenderingErrorsIn: scripter;
+		assertNoRenderingErrorsIn: otherScripter ]
+		ensure: [ GtLACPClaudeCodeClient lastSessionDirectory: previousClaudeFolder.
+			GtLACPCodexClient lastSessionDirectory: previousCodexFolder.
+			registry sessions do: [ :aSession | aSession client stop ] ].
+	^ otherScripter
+]
+
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> dismissDirectoryPickerIn: aScripter [
+	aScripter do
+		label: 'Dismiss the picker without starting a session';
+		action: [ :aSelector | aSelector fireEvent: BrDropdownHideWish new ];
+		onSpaceRoot;
+		// BrFileSelector;
+		play.
+	aScripter assert
+		onSpaceRoot;
+		// BrFileSelector;
+		notExists;
+		play
 ]
 
 { #category : #examples }
@@ -299,72 +382,6 @@ GtLACPSessionRegistryScripterExamples >> firstSessionIsSelected [
 ]
 
 { #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newClaudeSessionDirectoryPicker [
-	<gtExample>
-	| scripter |
-	scripter := self newClaudeSessionMenu.
-	^ self directoryPickerIn: scripter clientClass: GtLACPClaudeCodeClient
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newClaudeSessionDirectorySelected [
-	<gtExample>
-	^ self selectDirectoryIn: self newClaudeSessionDirectoryPicker
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newClaudeSessionFromRegistryDropdown [
-	<gtExample>
-	| scripter |
-	scripter := self
-			startSessionInRegistryDropdown: self newClaudeSessionDirectorySelected.
-	self
-		assert: scripter model lastSession client class
-		equals: GtLACPClaudeCodeClient.
-	^ scripter
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newClaudeSessionMenu [
-	<gtExample>
-	^ self
-		registryDropdownWithClient: GtLACPSessionRegistryExamples new claudeClient
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newCodexSessionDirectoryPicker [
-	<gtExample>
-	| scripter |
-	scripter := self newCodexSessionMenu.
-	^ self directoryPickerIn: scripter clientClass: GtLACPCodexClient
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newCodexSessionDirectorySelected [
-	<gtExample>
-	^ self selectDirectoryIn: self newCodexSessionDirectoryPicker
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newCodexSessionFromRegistryDropdown [
-	<gtExample>
-	| scripter |
-	scripter := self
-			startSessionInRegistryDropdown: self newCodexSessionDirectorySelected.
-	self assert: scripter model lastSession client class equals: GtLACPCodexClient.
-	^ scripter
-]
-
-{ #category : #examples }
-GtLACPSessionRegistryScripterExamples >> newCodexSessionMenu [
-	<gtExample>
-	^ self
-		registryDropdownWithClient: (GtLACPCodexClient new
-				transportFactory: [ :aConfiguration :aDirectory | GtLACPExamples new transport ];
-				yourself)
-]
-
-{ #category : #examples }
 GtLACPSessionRegistryScripterExamples >> newSessionAction [
 	<gtExample>
 	| registry button scripter |
@@ -391,6 +408,14 @@ GtLACPSessionRegistryScripterExamples >> newSessionAction [
 				exists;
 				play ].
 	^ scripter
+]
+
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> openDirectoryPickerIn: aScripter clientClass: aClass [
+	aScripter click
+		onSpaceRoot;
+		// aClass name;
+		play
 ]
 
 { #category : #examples }
@@ -498,17 +523,13 @@ GtLACPSessionRegistryScripterExamples >> registryDirectoryPicker [
 	^ scripter
 ]
 
-{ #category : #'private - scripter' }
-GtLACPSessionRegistryScripterExamples >> registryDropdownWithClient: aClient [
-	| registry descriptor button scripter |
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> registryDropdownWithDescriptors: aCollection [
+	| registry button scripter |
 	registry := GtLACPSessionRegistryExamples new emptyRegistry.
-	descriptor := GtLACPClientDescriptor
-			id: aClient class name
-			name: aClient displayName
-			factory: [ aClient ].
 	button := (GtPhlowAction noAction dropdown
 			label: 'New session';
-			menu: [ :aDropdown | registry newSessionDropdownFor: aDropdown clients: {descriptor} ])
+			menu: [ :aDropdown | registry newSessionDropdownFor: aDropdown clients: aCollection ])
 			asElement: [ :anElement | anElement ]
 			withHostElement: nil.
 	scripter := BlScripter new
@@ -774,6 +795,14 @@ GtLACPSessionRegistryScripterExamples >> removingSelectedSessionClearsSelection 
 	^ scripter
 ]
 
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> reopenRegistryDirectoryPickerIn: aScripter clientClass: aClass [
+	aScripter click
+		// BrButton;
+		play.
+	self openDirectoryPickerIn: aScripter clientClass: aClass
+]
+
 { #category : #examples }
 GtLACPSessionRegistryScripterExamples >> resizableDirectoryPickerSubmenu [
 	<gtExample>
@@ -820,13 +849,25 @@ GtLACPSessionRegistryScripterExamples >> scripterOn: aRegistry view: aViewSelect
 
 { #category : #'private - scripter' }
 GtLACPSessionRegistryScripterExamples >> selectDirectoryIn: scripter [
+	self browseToFolder: FileLocator imageDirectory in: scripter.
 	scripter do
+		label: 'Select the first directory';
 		action: [ :aList | aList selectOne: 1 ];
 		onSpaceRoot;
 		// BrFileSelector;
 		// BrColumnedList;
 		play.
 	^ scripter
+]
+
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> selectFolder: aFolder in: aScripter [
+	self browseToFolder: aFolder parent in: aScripter.
+	aScripter do
+		action: [ :aSelector | aSelector selectResult: aFolder ];
+		onSpaceRoot;
+		// BrFileSelector;
+		play
 ]
 
 { #category : #examples }
@@ -1193,7 +1234,7 @@ GtLACPSessionRegistryScripterExamples >> sortedRegistryUpdateKeepsOpenedChat [
 { #category : #examples }
 GtLACPSessionRegistryScripterExamples >> startSessionDirectoryPicker [
 	<gtExample>
-	| client button scripter registered |
+	| client button scripter |
 	client := GtLACPSessionRegistryExamples new claudeClient.
 	button := (client gtStartSessionFor: GtPhlowAction noAction)
 			asElement: [ :anElement | anElement ]
@@ -1209,14 +1250,9 @@ GtLACPSessionRegistryScripterExamples >> startSessionDirectoryPicker [
 		label: 'Open the directory dropdown';
 		// BrButton;
 		play.
-	scripter assert
-		label: 'The picker starts in the image directory';
-		value: [ :aSelector | aSelector folder asFileReference fullName ]
-			equals: FileLocator imageDirectory asFileReference fullName;
-		onSpaceRoot;
-		// BrFileSelector;
-		play.
-
+	self
+		assertDirectoryPickerIn: scripter
+		folder: client class sessionPickerDirectory.
 	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
 	^ scripter
 ]
@@ -1225,15 +1261,7 @@ GtLACPSessionRegistryScripterExamples >> startSessionDirectoryPicker [
 GtLACPSessionRegistryScripterExamples >> startSessionDirectorySelected [
 	<gtExample>
 	| scripter |
-	scripter := self startSessionDirectoryPicker.
-	scripter do
-		label: 'Select the first directory';
-		action: [ :aList | aList selectOne: 1 ];
-		onSpaceRoot;
-		// BrFileSelector;
-		// BrColumnedList;
-		play.
-
+	scripter := self selectDirectoryIn: self startSessionDirectoryPicker.
 	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter.
 	^ scripter
 ]
@@ -1241,20 +1269,22 @@ GtLACPSessionRegistryScripterExamples >> startSessionDirectorySelected [
 { #category : #examples }
 GtLACPSessionRegistryScripterExamples >> startSessionDropdownRegistersSession [
 	<gtExample>
-	| client scripter registered |
+	| client scripter registered registry previousDirectory |
+	registry := GtLACPSessionRegistry current.
 	scripter := self startSessionDirectorySelected.
 	client := scripter model.
-	scripter click
+	previousDirectory := client class lastSessionDirectory.
+	[ scripter click
 		label: 'Start the session';
 		onSpaceRoot;
 		// #'acp-start-session-button';
 		play.
 	registered := self registeredSessionOf: client.
-	[ self assert: registered notNil.
+	self assert: registered notNil.
 	self assert: registered isReady.
 	self assert: registered directory isDirectory ]
-		ensure: [ registered
-				ifNotNil: [ GtLACPSessionRegistry current removeSession: registered ] ].
+		ensure: [ client class lastSessionDirectory: previousDirectory.
+			registered ifNotNil: [ registry removeSession: registered ] ].
 	scripter pulseUntilReady.
 	scripter assert
 		label: 'The dropdown is closed';
@@ -1267,16 +1297,17 @@ GtLACPSessionRegistryScripterExamples >> startSessionDropdownRegistersSession [
 
 { #category : #'private - scripter' }
 GtLACPSessionRegistryScripterExamples >> startSessionInRegistryDropdown: scripter [
-	| registry |
+	| registry expectedSessionCount |
 	registry := scripter model.
+	expectedSessionCount := registry sessions size + 1.
 	scripter click
 		onSpaceRoot;
 		// #'acp-start-session-button';
 		play.
 	20
-		timesRepeat: [ (registry hasSessions and: [ registry lastSession isReady ])
-				ifFalse: [ 100 milliSeconds wait ] ].
-	self assert: registry sessions size equals: 1.
+		timesRepeat: [ (registry sessions size = expectedSessionCount
+				and: [ registry lastSession isReady ]) ifFalse: [ 100 milliSeconds wait ] ].
+	self assert: registry sessions size equals: expectedSessionCount.
 	self assert: registry lastSession isReady.
 	self assert: registry lastSession directory isDirectory.
 	scripter pulseUntilReady.
@@ -1286,6 +1317,14 @@ GtLACPSessionRegistryScripterExamples >> startSessionInRegistryDropdown: scripte
 		notExists;
 		play.
 	^ scripter
+]
+
+{ #category : #private }
+GtLACPSessionRegistryScripterExamples >> startSessionInRegistryDropdown: aScripter preservingDirectoryOf: aClientClass [
+	| previousFolder |
+	previousFolder := aClientClass lastSessionDirectory.
+	^ [ self startSessionInRegistryDropdown: aScripter ]
+		ensure: [ aClientClass lastSessionDirectory: previousFolder ]
 ]
 
 { #category : #examples }
