@@ -28,6 +28,11 @@ GtLACPClaudeCodeBackgroundWork >> hasBackgroundWork [
 	^ tasks notEmpty or: [ followUpRuns notEmpty ]
 ]
 
+{ #category : #testing }
+GtLACPClaudeCodeBackgroundWork >> hasRunningTasks [
+	^ tasks notEmpty
+]
+
 { #category : #initialization }
 GtLACPClaudeCodeBackgroundWork >> initialize [
 	super initialize.
