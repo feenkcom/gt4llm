@@ -3,7 +3,8 @@ Class {
 	#superclass : #Object,
 	#instVars : [
 		'parserClass',
-		'createGrammar'
+		'createGrammar',
+		'previousGrammar'
 	],
 	#category : #'Gt4Llm-SmaCC'
 }
@@ -41,13 +42,29 @@ GtLSmaCCParserCreationResult >> gtClassCoderViewFor: aView [
 ]
 
 { #category : #views }
+GtLSmaCCParserCreationResult >> gtDiffFor: aView [
+	<gtView>
+	<gtLlmView>
+	previousGrammar ifNil: [ ^ aView empty ].
+	^ aView forward
+		title: 'Diff';
+		question: 'How did this definition replace the previous grammar?';
+		priority: 0;
+		object: [ GtDiffBuilder
+				computeDifferencesFrom: previousGrammar source
+				to: createGrammar source
+				using: GtCharacterGroupDiffSplitter words ];
+		view: #gtTextView:
+]
+
+{ #category : #views }
 GtLSmaCCParserCreationResult >> gtGrammarFor: aView [
 	<gtView>
 	<gtLlmView>
 	^ aView forward
 		title: 'Grammar';
 		priority: 1;
-		object: [ createGrammar ];
+		object: [ createGrammar copy ];
 		view: #gtLiveFor:
 ]
 
@@ -80,4 +97,14 @@ GtLSmaCCParserCreationResult >> parserClassDescription [
 		label: 'SmaCC Parser Class';
 		accessor: #parserClass;
 		beRequired
+]
+
+{ #category : #accessing }
+GtLSmaCCParserCreationResult >> previousGrammar [
+	^ previousGrammar
+]
+
+{ #category : #accessing }
+GtLSmaCCParserCreationResult >> previousGrammar: aGrammar [
+	previousGrammar := aGrammar
 ]

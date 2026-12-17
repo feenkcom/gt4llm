@@ -34,18 +34,21 @@ GtLSmaCCToolForParserCreation >> parserCreationDescription [
 
 { #category : #private }
 GtLSmaCCToolForParserCreation >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	| arguments creation grammar |
+	| arguments creation grammar previousGrammar |
 	arguments := aToolCall arguments ifNil: [ Dictionary new ].
 	creation := arguments
-		at: 'parserCreation'
-		ifAbsent: [ ^ GtLMissingArgumentDomainObject new
-			arguments: arguments;
-			missingArgument: 'parserCreation' ].
+			at: 'parserCreation'
+			ifAbsent: [ ^ GtLMissingArgumentDomainObject new
+					arguments: arguments;
+					missingArgument: 'parserCreation' ].
 	creation validateOnError: [ :error | ^ error ].
 	grammar := creation createGrammar.
+	previousGrammar := (model grammarFor: creation parserClass)
+			ifNotNil: [ :existingGrammar | existingGrammar copy ].
 	model defineParser: creation parserClass as: grammar.
 	^ GtLSmaCCParserCreationResult new
 		parserClass: creation parserClass;
-		createGrammar: grammar;
+		previousGrammar: previousGrammar;
+		createGrammar: grammar copy;
 		yourself
 ]
