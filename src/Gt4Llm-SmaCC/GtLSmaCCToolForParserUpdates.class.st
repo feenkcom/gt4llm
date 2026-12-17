@@ -51,15 +51,12 @@ GtLSmaCCToolForParserUpdates >> privatePerformToolCall: aToolCall inContext: anE
 			| oldGrammar |
 			updates edits
 				do: [ :each | each validateFor: grammar onError: [ :error | ^ error ] ].
-			oldGrammar := GtSmaCCGrammar new.
-			oldGrammar scannerClassName: grammar scannerClassName.
-			oldGrammar parserClassName: grammar parserClassName.
-			oldGrammar updateSource: grammar source.
+			oldGrammar := grammar copy.
 			updates edits do: [ :each | each performOn: grammar ].
 			GtLSmaCCParserUpdateResult new
 				parserClass: updates parserClass;
 				oldGrammar: oldGrammar;
-				newGrammar: grammar;
+				newGrammar: grammar copy;
 				yourself ]
 		onError: [ :error | error ]
 ]
