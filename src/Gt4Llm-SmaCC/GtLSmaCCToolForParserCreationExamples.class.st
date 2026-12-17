@@ -9,23 +9,25 @@ Class {
 { #category : #examples }
 GtLSmaCCToolForParserCreationExamples >> createOverExisting [
 	<gtExample>
-	| model tool call targetObject definition grammar |
+	| model tool call targetObject definition grammar previousGrammar |
 	model := GtLSmaCCModel new.
-	model grammarFor: #GtPharoParser.
+	previousGrammar := model grammarFor: #GtPharoParser.
 	tool := GtLSmaCCToolForParserCreation new model: model.
 	definition := '<number>: \\d+;
 Foo: <number>+;'.
 	call := self
-		executeTool: tool
-		withArguments: {'parserCreation'
-			-> {'parserClass' -> 'GtPharoParser'.
-				'scannerClass' -> 'GtPharoScanner'.
-				'package' -> 'TestPackage'.
-				'definition' -> definition} asDictionary} asDictionary.
+			executeTool: tool
+			withArguments: {'parserCreation'
+						-> {'parserClass' -> 'GtPharoParser'.
+								'scannerClass' -> 'GtPharoScanner'.
+								'package' -> 'TestPackage'.
+								'definition' -> definition} asDictionary} asDictionary.
 	targetObject := call result targetObject.
 	self assert: (targetObject isKindOf: GtLSmaCCParserCreationResult).
 	self assert: targetObject parserClass equals: 'GtPharoParser'.
 	self assert: targetObject createGrammar source equals: definition.
+	self assert: targetObject previousGrammar source equals: previousGrammar source.
+	self assert: targetObject previousGrammar ~~ previousGrammar.
 	grammar := model grammarFor: #GtPharoParser.
 	self assert: grammar source equals: definition.
 	self assert: grammar parserClassName equals: 'GtPharoParser'.

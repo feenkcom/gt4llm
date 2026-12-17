@@ -30,7 +30,7 @@ GtLSmaCCParserUpdateResult >> gtNewGrammarFor: aView [
 	^ aView forward
 		title: 'New grammar';
 		priority: 2;
-		object: [ newGrammar ];
+		object: [ newGrammar copy ];
 		view: #gtLiveFor:
 ]
 
@@ -41,7 +41,7 @@ GtLSmaCCParserUpdateResult >> gtOldGrammarFor: aView [
 	^ aView forward
 		title: 'Old grammar';
 		priority: 3;
-		object: [ oldGrammar ];
+		object: [ oldGrammar copy ];
 		view: #gtLiveFor:
 ]
 
