@@ -341,6 +341,11 @@ GtLACPPromptTurn >> hasPendingInteraction [
 ]
 
 { #category : #testing }
+GtLACPPromptTurn >> hasRunningClaudeBackgroundTasks [
+	^ claudeBackgroundWork notNil and: [ claudeBackgroundWork hasRunningTasks ]
+]
+
+{ #category : #testing }
 GtLACPPromptTurn >> includesInteraction: aRequest [
 	^ (permissionRequests includes: aRequest)
 		or: [ (self elicitationRequests includes: aRequest)
@@ -810,7 +815,7 @@ GtLACPPromptTurn >> userMessages [
 
 { #category : #actions }
 GtLACPPromptTurn >> waitForBackgroundWork [
-	foregroundReply := self hasClaudeBackgroundWork
+	foregroundReply := self hasRunningClaudeBackgroundTasks
 			ifTrue: [ self lastAgentMessage ]
 			ifFalse: [ nil ].
 	self state: GtLACPPromptTurnWaitingForBackgroundWorkState new
