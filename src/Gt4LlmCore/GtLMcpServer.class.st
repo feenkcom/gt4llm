@@ -121,8 +121,7 @@ GtLMcpServer >> addSummarizerSpecifications: aSpecification [
 
 { #category : #adding }
 GtLMcpServer >> addTool: aTool [
-	self changeToolsBy: [ :newTools | newTools add: aTool ].
-	self announceToolsChanged
+	self addTools: {aTool}
 ]
 
 { #category : #private }
@@ -139,10 +138,22 @@ GtLMcpServer >> addToolMessageForCall: aToolCall [
 
 { #category : #adding }
 GtLMcpServer >> addTools: aToolList [
-	"Add the tools of aToolList; the tools changed announcement is sent once, and not when aToolList is empty"
+	"Add the tools of aToolList. A tool replaces the tools I already serve with the same name, and of the tools of aToolList with the same name the last one wins, so that no name is served twice. The tools changed announcement is sent once, and not when aToolList is empty"
 
+	| newestTools names |
 	aToolList ifEmpty: [ ^ self ].
-	self changeToolsBy: [ :newTools | newTools addAll: aToolList ].
+	names := Set new.
+	newestTools := aToolList asArray reversed
+			select: [ :aTool | 
+				(names includes: aTool name)
+					ifTrue: [ false ]
+					ifFalse: [ names add: aTool name.
+						true ] ].
+	self
+		changeToolsBy: [ :newTools | 
+			newTools
+				removeAll: (newTools select: [ :aTool | names includes: aTool name ]) asArray.
+			newTools addAll: newestTools reversed ].
 	self announceToolsChanged
 ]
 
