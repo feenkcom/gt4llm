@@ -331,6 +331,39 @@ GtLMessageStylerExamples >> gtFileReferenceStyling [
 	^ text
 ]
 
+{ #category : #examples }
+GtLMessageStylerExamples >> gtGitRepositoryOpensGitTool [
+	<gtExample>
+	^ self
+		linkScripterFor: '{{gtGitRepository:gt4git}}'
+		label: 'gt4git'
+		clickLabel: 'Open Git repository'
+		assertTool: [ :tool | 
+			self assert: (tool isKindOf: GtGitPhlowTool).
+			self assert: tool repository name equals: 'gt4git' ]
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> gtGitRepositoryStyling [
+	<gtExample>
+	| button |
+	button := self pageButtonFor: '{{gtGitRepository:gt4git}}'.
+	self assert: button label asString equals: 'gt4git'.
+	self assert: button isEnabled.
+	^ button
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> gtGitRepositoryStylingMissingTarget [
+	<gtExample>
+	| button |
+	button := self
+			pageButtonFor: '{{gtGitRepository:repository-that-does-not-exist}}'.
+	self assert: button label asString equals: 'repository-that-does-not-exist'.
+	self assert: button isEnabled equals: false.
+	^ button
+]
+
 { #category : #'examples - gtObject' }
 GtLMessageStylerExamples >> gtObjectStylingWithFallbackLabel [
 	<gtExample>

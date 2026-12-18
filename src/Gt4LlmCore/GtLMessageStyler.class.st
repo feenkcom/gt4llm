@@ -1137,6 +1137,45 @@ GtLMessageStyler >> visitFileReferenceAnnotation: aFileReferenceAnnotation [
 	^ aFileReferenceAnnotation
 ]
 
+{ #category : #visiting }
+GtLMessageStyler >> visitGitRepositoryAnnotation: anAnnotation [
+	| repository nameNode color attribute |
+	self visitAnnotation: anAnnotation.
+	repository := anAnnotation imageObject.
+	nameNode := anAnnotation nameNode.
+	color := repository
+			ifNil: [ self theme link errorColor ]
+			ifNotNil: [ self theme markup foreground ].
+	nameNode
+		ifNotNil: [ (self text from: nameNode startPosition to: nameNode stopPosition)
+				foreground: color ].
+	self styleAutoHidingAnnotation: anAnnotation.
+	attribute := GtButtonAttribute new
+			beAppend;
+			stencil: [ | button |
+				button := self class
+						textLinkButtonPadding: (BlInsets top: 2)
+						margin: BlInsets empty
+						valid: repository notNil.
+				button aptitude defaultFont: button theme editor defaultCodeFont.
+				button
+					id: (LeTextSnippetAttributeLabelElementId indexed: self nextUniqueId);
+					label: anAnnotation repositoryName;
+					action: [ :aButton | aButton phlow spawnTool: (GtGitPhlowTool new repository: repository) ].
+				repository
+					ifNil: [ button disable ]
+					ifNotNil: [ button
+							addAptitude: (BrGlamorousWithExplicitContextMenuAptitude new
+									handleSubmenu: [ GtGitRepositoryAnnotationTarget
+											menuItemsForObject: repository
+											hostElement: button ]) ].
+				button ].
+	self text
+		attribute: attribute
+		from: anAnnotation parent startPosition
+		to: anAnnotation parent stopPosition
+]
+
 { #category : #generated }
 GtLMessageStyler >> visitHeader: aHeader [
 	self styleHeader: aHeader.
