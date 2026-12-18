@@ -1138,6 +1138,51 @@ GtLMessageStyler >> visitFileReferenceAnnotation: aFileReferenceAnnotation [
 ]
 
 { #category : #visiting }
+GtLMessageStyler >> visitGitCommitAnnotation: anAnnotation [
+	| commit color attribute label |
+	self visitAnnotation: anAnnotation.
+	commit := anAnnotation imageObject.
+	color := commit
+			ifNil: [ self theme link errorColor ]
+			ifNotNil: [ self theme markup foreground ].
+	{anAnnotation nameNode.
+		anAnnotation commitNode}
+		do: [ :eachNode | 
+			eachNode
+				ifNotNil: [ (self text from: eachNode startPosition to: eachNode stopPosition)
+						foreground: color ] ].
+	self styleAutoHidingAnnotation: anAnnotation.
+	label := anAnnotation hasLabel
+			ifTrue: [ anAnnotation label ]
+			ifFalse: [ commit
+					ifNil: [ anAnnotation repositoryName asString , ' '
+							, (anAnnotation commitId ifNil: [ '?' ]) ]
+					ifNotNil: [ commit shortId ] ].
+	attribute := GtButtonAttribute new
+			beAppend;
+			stencil: [ | button |
+				button := self class
+						textLinkButtonPadding: (BlInsets top: 2)
+						margin: BlInsets empty
+						valid: commit notNil.
+				button aptitude defaultFont: button theme editor defaultCodeFont.
+				button
+					id: (LeTextSnippetAttributeLabelElementId indexed: self nextUniqueId);
+					label: label;
+					action: [ :aButton | aButton phlow spawnObject: commit ].
+				commit
+					ifNil: [ button disable ]
+					ifNotNil: [ button
+							addAptitude: (BrGlamorousWithExplicitContextMenuAptitude new
+									handleSubmenu: [ GtGitCommitAnnotationTarget menuItemsForObject: commit hostElement: button ]) ].
+				button ].
+	self text
+		attribute: attribute
+		from: anAnnotation parent startPosition
+		to: anAnnotation parent stopPosition
+]
+
+{ #category : #visiting }
 GtLMessageStyler >> visitGitRepositoryAnnotation: anAnnotation [
 	| repository nameNode color attribute |
 	self visitAnnotation: anAnnotation.
