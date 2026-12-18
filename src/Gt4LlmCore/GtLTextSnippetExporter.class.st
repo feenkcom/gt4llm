@@ -161,6 +161,11 @@ GtLTextSnippetExporter >> visitFileReferenceAnnotation: aLeFileReferenceAnnotati
 		nextPutAll: String cr
 ]
 
+{ #category : #visiting }
+GtLTextSnippetExporter >> visitGitRepositoryAnnotation: anAnnotation [
+	stream nextPutAll: anAnnotation parent source
+]
+
 { #category : #'as yet unclassified' }
 GtLTextSnippetExporter >> visitHeader: aLeHeaderNode [
 	stream

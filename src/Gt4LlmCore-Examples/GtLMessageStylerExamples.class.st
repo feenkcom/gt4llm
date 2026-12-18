@@ -331,6 +331,45 @@ GtLMessageStylerExamples >> gtFileReferenceStyling [
 	^ text
 ]
 
+{ #category : #examples }
+GtLMessageStylerExamples >> gtGitRepositoryOpensGitTool [
+	<gtExample>
+	| examples |
+	examples := GtGitRepositoryAnnotationExamples new.
+	^ examples
+		withExampleRepositoryDo: [ self
+				linkScripterFor: examples exampleLinkString
+				label: examples exampleRepositoryName
+				clickLabel: 'Open Git repository'
+				assertTool: [ :tool | 
+					self assert: (tool isKindOf: GtGitPhlowTool).
+					self assert: tool repository name equals: examples exampleRepositoryName ] ]
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> gtGitRepositoryStyling [
+	<gtExample>
+	| examples |
+	examples := GtGitRepositoryAnnotationExamples new.
+	^ examples
+		withExampleRepositoryDo: [ | button |
+			button := self pageButtonFor: examples exampleLinkString.
+			self assert: button label asString equals: examples exampleRepositoryName.
+			self assert: button isEnabled.
+			button ]
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> gtGitRepositoryStylingMissingTarget [
+	<gtExample>
+	| button |
+	button := self
+			pageButtonFor: '{{gtGitRepository:repository-that-does-not-exist}}'.
+	self assert: button label asString equals: 'repository-that-does-not-exist'.
+	self assert: button isEnabled equals: false.
+	^ button
+]
+
 { #category : #'examples - gtObject' }
 GtLMessageStylerExamples >> gtObjectStylingWithFallbackLabel [
 	<gtExample>
