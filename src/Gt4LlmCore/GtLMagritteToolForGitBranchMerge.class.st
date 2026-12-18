@@ -37,11 +37,6 @@ GtLMagritteToolForGitBranchMerge >> privatePerformToolCall: aToolCall inContext:
 	repository := IceRepository registry
 			detect: [ :each | each name = repositoryName ]
 			ifNone: [ ^ GtLMissingDomainObject new objectName: repositoryName ].
-	((repository isKindOf: IceGitCliRepository)
-		or: [ repository isKindOf: IceLibgitRepository ])
-		ifFalse: [ ^ GtLGitToolFailure new
-				errorMessage: 'The named repository is not a Git repository';
-				yourself ].
 	sourceName = targetName
 		ifTrue: [ ^ GtLGitToolFailure new
 				errorMessage: 'Source and target branches must differ';

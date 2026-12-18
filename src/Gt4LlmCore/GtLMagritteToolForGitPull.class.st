@@ -24,11 +24,6 @@ GtLMagritteToolForGitPull >> privatePerformToolCall: aToolCall inContext: aConte
 	repository := IceRepository registry
 			detect: [ :each | each name = repositoryName ]
 			ifNone: [ ^ GtLMissingDomainObject new objectName: repositoryName ].
-	((repository isKindOf: IceGitCliRepository)
-		or: [ repository isKindOf: IceLibgitRepository ])
-		ifFalse: [ ^ GtLGitToolFailure new
-				errorMessage: 'The named repository is not a Git repository';
-				yourself ].
 	(repository head isDetached or: [ repository workingCopy isDetached ])
 		ifTrue: [ ^ GtLGitToolFailure new
 				errorMessage: 'The repository HEAD or image working copy is detached';

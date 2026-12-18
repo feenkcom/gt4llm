@@ -34,11 +34,6 @@ GtLMagritteToolForGitBranchCreation >> privatePerformToolCall: aToolCall inConte
 	repository := IceRepository registry
 			detect: [ :each | each name = repositoryName ]
 			ifNone: [ ^ GtLMissingDomainObject new objectName: repositoryName ].
-	((repository isKindOf: IceGitCliRepository)
-		or: [ repository isKindOf: IceLibgitRepository ])
-		ifFalse: [ ^ GtLGitToolFailure new
-				errorMessage: 'The named repository is not a Git repository';
-				yourself ].
 	branchName isEmpty
 		ifTrue: [ ^ GtLGitToolFailure new
 				errorMessage: 'The branch name must not be empty';

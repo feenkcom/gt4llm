@@ -34,11 +34,6 @@ GtLMagritteToolForGitPackageAddition >> privatePerformToolCall: aToolCall inCont
 	repository := IceRepository registry
 			detect: [ :each | each name = repositoryName ]
 			ifNone: [ ^ GtLMissingDomainObject new objectName: repositoryName ].
-	((repository isKindOf: IceGitCliRepository)
-		or: [ repository isKindOf: IceLibgitRepository ])
-		ifFalse: [ ^ GtLGitToolFailure new
-				errorMessage: 'The named repository is not a Git repository';
-				yourself ].
 	package := self packageOrganizer packageNamed: packageName ifAbsent: [ nil ].
 	package ifNil: [ ^ GtLMissingDomainObject new objectName: packageName ].
 	assignedRepository := IceRepository
