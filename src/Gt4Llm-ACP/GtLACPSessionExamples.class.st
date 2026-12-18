@@ -905,6 +905,51 @@ GtLACPSessionExamples >> logicalScrollTargetSurvivesNewTurns [
 ]
 
 { #category : #examples }
+GtLACPSessionExamples >> longMarkdownReplyScrollsInsideMessage [
+	<gtExample>
+	| session tool scripter chat row |
+	session := self logicalScrollReachesEndOfTallReply model.
+	tool := (GtLACPSessionTool forSession: session)
+			asElementDo: [ :element | element ].
+	scripter := BlScripter new
+			extent: 1000 @ 420;
+			model: session;
+			element: tool;
+			yourself.
+	scripter pulseUntilReady.
+	chat := (tool query // GtLACPChatElement) anyOne.
+	scripter
+		doStep: [ :step | step block: [ chat messageViewport scrollBy: 0 @ 10000 ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				// GtLACPChatElement;
+				satisfies: [ :element | element isAtStreamEnd ] ].
+	row := (chat query // #'acp-message-2') anyOne.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-text';
+				satisfies: [ :editor | row bounds inSpace asRectangle containsRect: editor bounds inSpace asRectangle ] ].
+	scripter mouseWheel
+		downBy: 10000;
+		// #'acp-final-text';
+		play.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-text';
+				satisfies: [ :editor | 
+					editor children
+						anySatisfy: [ :line | 
+							line text asString = 'Reply line 60'
+								and: [ editor bounds inSpace asRectangle
+										containsRect: line bounds inSpace asRectangle ] ] ] ].
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPSessionExamples >> longStreamingChat [
 	<gtExample>
 	| session turn examples text element scripter |
@@ -2062,6 +2107,68 @@ GtLACPSessionExamples >> shortToolCallLabels [
 				id: #'acp-tool-summary-tool-1';
 				value: [ :button | button label asString ] equals: [ tool summary ] ].
 	self assert: tool summary equals: tool shortDescription.
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> shorterReplyTabKeepsScrollPosition [
+	<gtExample>
+	| scripter chat tabs rowTop tallHeight initialEnd |
+	scripter := self logicalScrollReachesEndOfTallReply.
+	chat := scripter element.
+	tabs := (chat query // #'acp-final-tabs') anyOne.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ tabs
+						addTab: (BrTab new
+								aptitude: BrGlamorousTabAptitude;
+								label: 'Short reply';
+								stencil: [ BrVerticalPane new
+										hMatchParent;
+										vFitContentLimited;
+										addChild: (BrFrame new
+												hMatchParent;
+												vExact: 60);
+										yourself ];
+								yourself) ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | 
+					rowTop := row bounds inParent top.
+					tallHeight := row height.
+					true ] ].
+	initialEnd := (chat query // #'acp-stream-end') anyOne bounds inSpace bottom.
+	scripter
+		clickStep: [ :step | 
+			step
+				id: #'acp-final-tabs';
+				// #tabbar;
+				onChildFromBlock: [ :bar | bar children detect: [ :tab | tab label asString = 'Short reply' ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | row bounds inParent top = rowTop and: [ row height < tallHeight ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-stream-end';
+				satisfies: [ :marker | marker bounds inSpace bottom < initialEnd and: [ chat isAtStreamEnd ] ] ].
+	scripter
+		clickStep: [ :step | 
+			step
+				id: #'acp-final-tabs';
+				// #tabbar;
+				onChildFromBlock: [ :bar | bar children detect: [ :tab | tab label asString = 'Markdown' ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | row bounds inParent top = rowTop and: [ row height = tallHeight ] ] ].
 	self assertNoRenderingErrorsIn: scripter.
 	^ scripter
 ]

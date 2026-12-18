@@ -94,6 +94,7 @@ GtLACPChatElement >> buildComposer [
 
 { #category : #updating }
 GtLACPChatElement >> configureMessageList [
+	self messageViewport layout allowEndGap: true.
 	listElement padding: (BlInsets all: 5).
 	listElement
 		itemId: [ :item :index | item id ];
@@ -234,7 +235,7 @@ GtLACPChatElement >> revealInteraction: aRequest [
 
 { #category : #navigation }
 GtLACPChatElement >> revealInteractionAfterLayout [
-	| target row index offset |
+	| target row index offset workSections targetTop |
 	interactionToReveal ifNil: [ ^ self ].
 	self messageViewport
 		withAllChildrenBreadthFirstDo: [ :each | 
@@ -244,12 +245,17 @@ GtLACPChatElement >> revealInteractionAfterLayout [
 	target := target attentionTarget.
 	target height = 0 ifTrue: [ ^ self ].
 	row := target.
+	workSections := OrderedCollection new.
 	[ row hasParent and: [ row parent ~~ self messageViewport ] ]
-		whileTrue: [ row := row parent ].
+		whileTrue: [ row := row parent.
+			(row isKindOf: GtLACPAssistantWorkElement) ifTrue: [ workSections add: row ] ].
 	row parent == self messageViewport ifFalse: [ ^ self ].
 	index := listElement items indexOf: row viewModel.
 	index = 0 ifTrue: [ ^ self ].
-	offset := target bounds inSpace top - row bounds inSpace top.
+	targetTop := target bounds inSpace top.
+	workSections
+		do: [ :work | targetTop := targetTop + (work scrollContentToRevealAt: targetTop) ].
+	offset := targetTop - row bounds inSpace top.
 	interactionToReveal := nil.
 	followEndRequested := false.
 	listElement scrollToIndex: index offset: 32 - offset
