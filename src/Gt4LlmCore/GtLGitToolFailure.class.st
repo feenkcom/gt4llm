@@ -28,6 +28,12 @@ GtLGitToolFailure >> errorMessageDescription [
 		beReadOnly
 ]
 
+{ #category : #'llm views' }
+GtLGitToolFailure >> llmRawDataViewFor: aDataView [
+	<gtLlmDataView>
+	^ aDataView magritteObject: [ self ]
+]
+
 { #category : #accessing }
 GtLGitToolFailure >> messageText [
 	^ self errorMessage

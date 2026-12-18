@@ -25,7 +25,11 @@ GtLTools class >> git [
 				GtLMagritteToolForGitRepositoryChanges new.
 				GtLMagritteToolForGitPackageAddition new.
 				GtLMagritteToolForGitBranchCreation new.
-				GtLMagritteToolForGitBranchMerge new}
+				GtLMagritteToolForGitBranchMerge new.
+				GtLMagritteToolForGitCommit new.
+				GtLMagritteToolForGitPush new.
+				GtLMagritteToolForGitPull new.
+				GtLMagritteToolForGitFetch new}
 ]
 
 { #category : #defaults }

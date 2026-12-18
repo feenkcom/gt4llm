@@ -32,6 +32,12 @@ GtLGitBranchMerge >> commitIdDescription [
 		beReadOnly
 ]
 
+{ #category : #'llm views' }
+GtLGitBranchMerge >> llmRawDataViewFor: aDataView [
+	<gtLlmDataView>
+	^ aDataView magritteObject: [ self ]
+]
+
 { #category : #accessing }
 GtLGitBranchMerge >> repositoryName [
 	^ repositoryName

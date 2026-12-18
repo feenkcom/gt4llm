@@ -48,6 +48,12 @@ GtLGitBranchCreation >> commitIdDescription [
 		beReadOnly
 ]
 
+{ #category : #'llm views' }
+GtLGitBranchCreation >> llmRawDataViewFor: aDataView [
+	<gtLlmDataView>
+	^ aDataView magritteObject: [ self ]
+]
+
 { #category : #accessing }
 GtLGitBranchCreation >> repositoryName [
 	^ repositoryName

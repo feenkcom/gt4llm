@@ -11,6 +11,12 @@ Class {
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
 
+{ #category : #'llm views' }
+GtLGitPackageAddition >> llmRawDataViewFor: aDataView [
+	<gtLlmDataView>
+	^ aDataView magritteObject: [ self ]
+]
+
 { #category : #accessing }
 GtLGitPackageAddition >> packageName [
 	^ packageName
