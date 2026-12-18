@@ -334,23 +334,29 @@ GtLMessageStylerExamples >> gtFileReferenceStyling [
 { #category : #examples }
 GtLMessageStylerExamples >> gtGitRepositoryOpensGitTool [
 	<gtExample>
-	^ self
-		linkScripterFor: '{{gtGitRepository:gt4git}}'
-		label: 'gt4git'
-		clickLabel: 'Open Git repository'
-		assertTool: [ :tool | 
-			self assert: (tool isKindOf: GtGitPhlowTool).
-			self assert: tool repository name equals: 'gt4git' ]
+	| examples |
+	examples := GtGitRepositoryAnnotationExamples new.
+	^ examples
+		withExampleRepositoryDo: [ self
+				linkScripterFor: examples exampleLinkString
+				label: examples exampleRepositoryName
+				clickLabel: 'Open Git repository'
+				assertTool: [ :tool | 
+					self assert: (tool isKindOf: GtGitPhlowTool).
+					self assert: tool repository name equals: examples exampleRepositoryName ] ]
 ]
 
 { #category : #examples }
 GtLMessageStylerExamples >> gtGitRepositoryStyling [
 	<gtExample>
-	| button |
-	button := self pageButtonFor: '{{gtGitRepository:gt4git}}'.
-	self assert: button label asString equals: 'gt4git'.
-	self assert: button isEnabled.
-	^ button
+	| examples |
+	examples := GtGitRepositoryAnnotationExamples new.
+	^ examples
+		withExampleRepositoryDo: [ | button |
+			button := self pageButtonFor: examples exampleLinkString.
+			self assert: button label asString equals: examples exampleRepositoryName.
+			self assert: button isEnabled.
+			button ]
 ]
 
 { #category : #examples }
