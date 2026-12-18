@@ -76,7 +76,8 @@ GtLExampleWithResultStatuses >> gtExampleWithStatusesFor: aView [
 					size: 16 @ 16 ]
 			width: 50;
 		column: 'Example' text: [ :each | each exampleReference signatureString ];
-		column: 'Result' text: [ :each | each exampleWithResult result returnValue ];
+		column: 'Result'
+			text: [ :each | each exampleWithResult result ifNil: [ 'N/A' ] ifNotNil: [ :r | r returnValue ] ];
 		actionStencil: [ GtSpotterDropdownButtonStencil new
 					object: self;
 					tooltip: 'Search examples by name';
