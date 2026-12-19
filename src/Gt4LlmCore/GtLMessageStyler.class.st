@@ -273,6 +273,13 @@ GtLMessageStyler >> storedRegistryObjectForId: anIdString ifPresent: aPresentBlo
 ]
 
 { #category : #styling }
+GtLMessageStyler >> styleAnnotationWithMarkup: anAnnotation [
+	(self text
+		from: anAnnotation parent startPosition
+		to: anAnnotation parent stopPosition) foreground: self theme markup foreground
+]
+
+{ #category : #styling }
 GtLMessageStyler >> styleAutoHiding: leftRange and: rightRange whenOutside: nodeInterval [
 	| anAttribute marker1 marker2 cursorAttribute |
 	marker1 := BrTextInvisibleMarkerAttribute new.
@@ -1140,12 +1147,12 @@ GtLMessageStyler >> visitFileReferenceAnnotation: aFileReferenceAnnotation [
 { #category : #visiting }
 GtLMessageStyler >> visitGitCommitAnnotation: anAnnotation [
 	| commit color attribute label |
-	self visitAnnotation: anAnnotation.
+	self styleAnnotationWithMarkup: anAnnotation.
 	commit := anAnnotation imageObject.
 	color := commit
 			ifNil: [ self theme link errorColor ]
 			ifNotNil: [ self theme markup foreground ].
-	{anAnnotation nameNode.
+	{anAnnotation repository.
 		anAnnotation commitNode}
 		do: [ :eachNode | 
 			eachNode
@@ -1185,9 +1192,9 @@ GtLMessageStyler >> visitGitCommitAnnotation: anAnnotation [
 { #category : #visiting }
 GtLMessageStyler >> visitGitRepositoryAnnotation: anAnnotation [
 	| repository nameNode color attribute |
-	self visitAnnotation: anAnnotation.
+	self styleAnnotationWithMarkup: anAnnotation.
 	repository := anAnnotation imageObject.
-	nameNode := anAnnotation nameNode.
+	nameNode := anAnnotation repository.
 	color := repository
 			ifNil: [ self theme link errorColor ]
 			ifNotNil: [ self theme markup foreground ].
