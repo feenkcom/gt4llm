@@ -136,6 +136,16 @@ GtLTextSnippetExporterExamples >> formattedText [
 ]
 
 { #category : #examples }
+GtLTextSnippetExporterExamples >> gitCommitAnnotation [
+	<gtExample>
+	| source result |
+	source := 'Open {{gtGitCommit:gt4git|commit=920da2b}} in the Git tool.'.
+	result := self export: source.
+	self assert: result equals: source.
+	^ result
+]
+
+{ #category : #examples }
 GtLTextSnippetExporterExamples >> gitRepositoryAnnotation [
 	<gtExample>
 	| source result |

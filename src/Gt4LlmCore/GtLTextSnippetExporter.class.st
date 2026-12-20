@@ -162,6 +162,11 @@ GtLTextSnippetExporter >> visitFileReferenceAnnotation: aLeFileReferenceAnnotati
 ]
 
 { #category : #visiting }
+GtLTextSnippetExporter >> visitGitCommitAnnotation: anAnnotation [
+	stream nextPutAll: anAnnotation parent source
+]
+
+{ #category : #visiting }
 GtLTextSnippetExporter >> visitGitRepositoryAnnotation: anAnnotation [
 	stream nextPutAll: anAnnotation parent source
 ]
