@@ -35,11 +35,11 @@ GtLToolForLepiterSnippetsEdit >> name [
 
 { #category : #private }
 GtLToolForLepiterSnippetsEdit >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	"Each request is edited by the editLepiterSnippet tool, on my database"
+	"Each request is edited by the editLepiterSnippet tool, on my database: the one I was given, or the logical database when I was given none"
 
 	| editTool results |
 	editTool := GtLToolForLepiterSnippetEdit new
-			database: self database;
+			database: database;
 			yourself.
 	results := OrderedCollection new.
 	(aToolCall arguments at: 'snippets')

@@ -5,6 +5,39 @@ Class {
 }
 
 { #category : #examples }
+GtLToolForLepiterPageCreateExamples >> addedPageHasNoRemovedSnippetsTree [
+	<gtExample>
+	| result |
+	result := self successfulPageCreate result targetObject.
+	self assert: result removedSnippetTreeRoots isEmpty.
+	self
+		assert: ((result gtRemovedSnippetsFor: GtPhlowEmptyView new) isKindOf: GtPhlowEmptyView).
+	^ result
+]
+
+{ #category : #examples }
+GtLToolForLepiterPageCreateExamples >> creationSnapshotDoesNotFollowLaterChanges [
+	"The snapshot describes the page as it was created: snippets added and a title changed afterwards are not in it. The Current page view shows the page as it is now, found in the database of the request"
+
+	<gtExample>
+	| result page currentPageView |
+	result := self successfulPageCreate result targetObject.
+	page := result newPage
+			pageIn: result database
+			ifPresent: [ :aPage | aPage ]
+			ifMissing: [ :aProblem | nil ].
+	self assert: page notNil.
+	page addSnippet: (LeTextSnippet string: 'Added later').
+	page title: 'Renamed later'.
+	self assert: result newPage pageTitle equals: 'New Page'.
+	self assert: result newPage snippets isEmpty.
+	self assert: result newContentString equals: '# New Page' , String lf.
+	currentPageView := result gtLivePageFor: GtPhlowEmptyView new.
+	self assert: currentPageView title asString equals: 'Current page'.
+	^ result
+]
+
+{ #category : #examples }
 GtLToolForLepiterPageCreateExamples >> emptyDatabaseId [
 	<gtExample>
 	| call db logicalDB tool |
@@ -170,29 +203,54 @@ GtLToolForLepiterPageCreateExamples >> responseKeys [
 
 { #category : #examples }
 GtLToolForLepiterPageCreateExamples >> successfulPageCreate [
+	"The tool answers the addition result of the page, from a snapshot taken just after the creation, with the database the tool was given"
+
 	<gtExample>
-	| call db logicalDB tool pageUid page targetObject |
+	| call db logicalDB tool pageUid page result |
 	db := LeExplicitlyAttachedLinksExamples new primaryDatabase.
 	logicalDB := LeLogicalDatabase new primaryDB: db.
 	tool := GtLToolForLepiterPageCreate new.
 	tool database: logicalDB.
 	call := self
-		executeTool: tool
-		withArguments: {
-			'title' -> 'New Page'.
-			'databaseId' -> db uuidString
-		} asDictionary.
-	targetObject := call result targetObject.
-	self assert: (targetObject isKindOf: GtLLepiterPageCreateDomainObject).
-	self assert: targetObject status equals: 'created'.
-	self assert: targetObject databaseId equals: db uuidString.
-	pageUid := targetObject pageUid.
+			executeTool: tool
+			withArguments: {'title' -> 'New Page'.
+					'databaseId' -> db uuidString} asDictionary.
+	result := call result targetObject.
+	self assert: result class equals: GtLLepiterPageAdditionResult.
+	self assert: result status equals: 'created'.
+	self assert: result databaseId equals: db uuidString.
+	pageUid := result pageUid.
 	page := logicalDB pageWithID: (UUID fromString36: pageUid) ifAbsent: [ nil ].
 	self assert: page notNil.
-	self assert: targetObject page == page.
 	self assert: page title equals: 'New Page'.
 	self assert: page children isEmpty.
+
+	self assert: result pageTitle equals: 'New Page'.
+	self assert: result llmChangeKind equals: 'added page'.
+	self assert: result isLepiterChangeResult.
+	self assert: result allResults equals: {result}.
+	self assert: result database == logicalDB.
+	self assert: result newPage snippets isEmpty.
+	self assert: result oldContentString equals: ''.
+	self assert: result newContentString equals: '# New Page' , String lf.
+	self assert: result llmChangeTarget equals: 'page New Page (' , pageUid , ')'.
+	self assert: result asDiffElement notNil.
 	^ call
+]
+
+{ #category : #examples }
+GtLToolForLepiterPageCreateExamples >> toolOnTheLogicalDatabaseRecordsNoDatabase [
+	"A tool given no database uses the logical database: its results record none, so that their views look in the logical database of the time they are opened"
+
+	<gtExample>
+	| result |
+	result := self successfulPageCreate result targetObject.
+	GtLToolForLepiterPageCreate new recordDatabaseIn: result.
+	self assert: result database isNil.
+	self
+		assert: result lookupDatabase
+		equals: LeDatabasesRegistry defaultLogicalDatabase.
+	^ result
 ]
 
 { #category : #examples }

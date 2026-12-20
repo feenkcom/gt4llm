@@ -4,6 +4,8 @@ I describe a snippet that was removed: `removedSnippet` is its snapshot before t
 Removing a snippet removes its descendants too:
 - the result of the snippet that was asked for has `removedChildResults`, the results of its descendants, depth first; its JSON adds `removedChildSnippetUids`;
 - the result of a descendant has `removedWithSnippet`, the reference of the snippet that was asked for.
+
+Removing a page removes its snippets: their results are in the {{gtClass:GtLLepiterPageRemovalResult}} of the page, built the same way for each top-level snippet, and each has `removedWithPage`, the snapshot of the page.
 "
 Class {
 	#name : #GtLLepiterSnippetRemovalResult,
@@ -11,7 +13,8 @@ Class {
 	#instVars : [
 		'removedSnippet',
 		'removedWithSnippet',
-		'removedChildResults'
+		'removedChildResults',
+		'removedWithPage'
 	],
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
@@ -34,9 +37,9 @@ GtLLepiterSnippetRemovalResult >> initialize [
 
 { #category : #testing }
 GtLLepiterSnippetRemovalResult >> isReportedOnItsOwn [
-	"A snippet removed with an ancestor is listed in the removedChildSnippetUids of that ancestor"
+	"A snippet removed with an ancestor is listed in the removedChildSnippetUids of that ancestor, and a snippet removed with its page in the result of the page"
 
-	^ removedWithSnippet isNil
+	^ removedWithSnippet isNil and: [ removedWithPage isNil ]
 ]
 
 { #category : #testing }
@@ -108,6 +111,31 @@ GtLLepiterSnippetRemovalResult >> removedSnippet [
 { #category : #accessing }
 GtLLepiterSnippetRemovalResult >> removedSnippet: aSnippetWithContent [
 	removedSnippet := aSnippetWithContent
+]
+
+{ #category : #accessing }
+GtLLepiterSnippetRemovalResult >> removedSnippetTreeResults [
+	^ self removedChildResults
+]
+
+{ #category : #accessing }
+GtLLepiterSnippetRemovalResult >> removedSnippetTreeRoots [
+	"The tree of a snippet that was asked for, or removed with its page, starts at it; a snippet removed with its ancestor is in the tree of that ancestor"
+
+	removedWithSnippet ifNotNil: [ ^ #() ].
+	^ {self}
+]
+
+{ #category : #accessing }
+GtLLepiterSnippetRemovalResult >> removedWithPage [
+	"Return the snapshot (GtLLepiterPageWithContent) of the page whose removal removed me, or nil if my page was not removed"
+
+	^ removedWithPage
+]
+
+{ #category : #accessing }
+GtLLepiterSnippetRemovalResult >> removedWithPage: aPageWithContentOrNil [
+	removedWithPage := aPageWithContentOrNil
 ]
 
 { #category : #accessing }

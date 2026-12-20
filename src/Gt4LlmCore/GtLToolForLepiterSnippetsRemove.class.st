@@ -80,15 +80,16 @@ GtLToolForLepiterSnippetsRemove >> removeSnippetFrom: aRemovalRequest after: the
 			^ GtLExceptionDomainObject new
 				freeze: error;
 				errorReason: 'Error while removing snippet' ].
-	^ GtLLepiterSnippetRemovalResult new
-		removedSnippet: removedSnippet;
-		removedChildResults: (removedDescendants
-				collect: [ :each | 
-					GtLLepiterSnippetRemovalResult new
-						removedSnippet: each;
-						removedWithSnippet: removedSnippet reference;
-						yourself ]);
-		yourself
+	^ self
+		recordDatabaseIn: (GtLLepiterSnippetRemovalResult new
+				removedSnippet: removedSnippet;
+				removedChildResults: (removedDescendants
+						collect: [ :each | 
+							GtLLepiterSnippetRemovalResult new
+								removedSnippet: each;
+								removedWithSnippet: removedSnippet reference;
+								yourself ]);
+				yourself)
 ]
 
 { #category : #private }

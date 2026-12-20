@@ -5,19 +5,9 @@ My LLM JSON is my `status` and my `targetSnippetReference`, without contents, as
 "
 Class {
 	#name : #GtLLepiterSnippetChangeResult,
-	#superclass : #GtLChangeResult,
-	#instVars : [
-		'status'
-	],
+	#superclass : #GtLLepiterChangeResult,
 	#category : #'Gt4LlmCore-Magritte Objects'
 }
-
-{ #category : #accessing }
-GtLLepiterSnippetChangeResult >> allResults [
-	"Return me and the results of the snippets removed with me"
-
-	^ {self}
-]
 
 { #category : #converting }
 GtLLepiterSnippetChangeResult >> asDiffElement [
@@ -61,18 +51,20 @@ GtLLepiterSnippetChangeResult >> gtDiffFor: aView [
 
 { #category : #views }
 GtLLepiterSnippetChangeResult >> gtLiveSnippetFor: aView [
-	"The snippet as it is now, which can differ from my new snapshot if it changed since. Empty for a removed snippet"
+	"The snippet as it is now, in the database of the request, which can differ from my new snapshot if it changed since. Empty for a removed snippet"
 
 	<gtView>
-	(self targetSnippetReference
-		ifNil: [ false ]
-		ifNotNil: [ :aReference | aReference existsInLepiter ])
-		ifFalse: [ ^ aView empty ].
+	| aSnippet |
+	self targetSnippetReference ifNil: [ ^ aView empty ].
+	aSnippet := self targetSnippetReference
+			snippetIn: self lookupDatabase
+			ifPresent: [ :aLiveSnippet | aLiveSnippet ]
+			ifMissing: [ :aProblem | ^ aView empty ].
 	^ aView forward
 		title: 'Current snippet';
 		priority: 15;
-		object: [ self targetSnippetReference ];
-		view: #gtLiveSnippetFor:
+		object: [ aSnippet ];
+		view: #gtLiveFor:
 ]
 
 { #category : #views }
@@ -82,11 +74,6 @@ GtLLepiterSnippetChangeResult >> gtViewChangeTarget [
 	^ self targetSnippet
 		ifNil: [ 'snippet' ]
 		ifNotNil: [ :aSnapshot | aSnapshot gtViewDescription ]
-]
-
-{ #category : #testing }
-GtLLepiterSnippetChangeResult >> isLepiterChangeResult [
-	^ true
 ]
 
 { #category : #testing }
@@ -122,12 +109,6 @@ GtLLepiterSnippetChangeResult >> llmChangeTarget [
 					aStream
 						nextPutAll: ' in page ';
 						nextPutAll: aTitle ] ]
-]
-
-{ #category : #'llm views' }
-GtLLepiterSnippetChangeResult >> llmRawDataViewFor: aDataView [
-	<gtLlmDataView>
-	^ aDataView magritteObject: [ self ]
 ]
 
 { #category : #accessing }
@@ -174,16 +155,6 @@ GtLLepiterSnippetChangeResult >> printOn: aStream [
 				nextPutAll: self llmChangeTarget;
 				nextPutAll: ', ';
 				nextPutAll: (self status ifNil: [ '' ]) ]
-]
-
-{ #category : #accessing }
-GtLLepiterSnippetChangeResult >> status [
-	^ status
-]
-
-{ #category : #accessing }
-GtLLepiterSnippetChangeResult >> status: aString [
-	status := aString
 ]
 
 { #category : #magritte }
