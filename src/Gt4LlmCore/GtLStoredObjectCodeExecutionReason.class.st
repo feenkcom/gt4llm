@@ -15,6 +15,11 @@ GtLStoredObjectCodeExecutionReason >> asReasonString [
 	^ self code
 ]
 
+{ #category : #testing }
+GtLStoredObjectCodeExecutionReason >> canReplayProvenance [
+	^ true
+]
+
 { #category : #accessing }
 GtLStoredObjectCodeExecutionReason >> code [
 	^ self toolCall ifNil: [ '' ] ifNotNil: [ self toolCall arguments at: 'code' ifAbsent: [ '' ] ]
