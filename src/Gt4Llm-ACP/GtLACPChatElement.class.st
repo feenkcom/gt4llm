@@ -164,6 +164,9 @@ GtLACPChatElement >> initializeScrollFollowing [
 		when: BlElementScrolledEvent
 		do: [ :event | event delta y < 0 ifTrue: [ followEndRequested := false ] ].
 	self messageViewport
+		when: BlScrollbarSeekRequestedEvent
+		do: [ :event | followEndRequested := false ].
+	self messageViewport
 		addEventFilter: (BlEventHandler
 				on: BlMouseDownEvent
 				do: [ :event | followEndRequested := false ])
@@ -338,7 +341,9 @@ GtLACPChatElement >> updateInputStyler [
 GtLACPChatElement >> updateMessages [
 	| items previous follow source oldCount changed versions |
 	viewModel ifNil: [ ^ self ].
-	follow := followEndRequested or: [ self isAtStreamEnd ].
+	follow := followEndRequested
+			or: [ self isAtStreamEnd
+					and: [ self messageViewport layout hasPendingScrollPosition not ] ].
 	items := viewModel messageViewModels.
 	versions := items collect: #renderingVersion.
 	previous := listElement items.

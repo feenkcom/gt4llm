@@ -376,6 +376,71 @@ GtLACPSessionExamples >> chatWithToolCallsStyledLayout [
 ]
 
 { #category : #examples }
+GtLACPSessionExamples >> clickingScrollbarCancelsPendingFollow [
+	<gtExample>
+	| scripter scrollbar travel |
+	scripter := self longStreamingChat.
+	scrollbar := self verticalScrollbarOfChat: scripter element.
+	travel := scrollbar height - scrollbar thumb height.
+	scripter mouseMoveOver
+		onBreadthFirstChildOfClass: BlVerticalScrollbarElement;
+		play.
+	scripter mouseMove
+		to: (scrollbar localPointToGlobal: (scrollbar width / 2) @ (travel / 4));
+		play.
+	scripter mouseDown play.
+	scripter mouseUp play.
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'A track click leaves the chat above the end';
+				satisfies: [ :chat | chat isAtStreamEnd not ] ].
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> clickingScrollbarDuringMessageRefreshCancelsPendingFollow [
+	<gtExample>
+	| scripter scrollbar position |
+	scripter := self longStreamingChat.
+	scrollbar := self verticalScrollbarOfChat: scripter element.
+	position := scrollbar track boundsInSpace center x
+			@ (scrollbar boundsInSpace top + ((scrollbar height - scrollbar thumb height) / 4)).
+	scripter
+		doStep: [ :step | 
+			step
+				label: 'Refresh messages before the track seek is laid out';
+				block: [ :chat | 
+					| space seekRequested |
+					space := chat space.
+					seekRequested := false.
+					chat messageViewport
+						when: BlScrollbarSeekRequestedEvent
+						doOnce: [ :event | 
+							self assert: event source == scrollbar.
+							self assert: chat messageViewport layout hasPendingScrollPosition.
+							seekRequested := true ].
+					space
+						dispatchEvent: (BlMouseDownEvent primary
+								position: position;
+								timestamp: DateAndTime now).
+					chat updateMessages.
+					space
+						dispatchEvent: (BlMouseUpEvent primary
+								position: position;
+								timestamp: DateAndTime now).
+					self assert: seekRequested.
+					chat updateMessages.
+					space dispatchEvent: BlSpaceEventsProcessedEvent new ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'The track click keeps the chat above the end during a refresh';
+				satisfies: [ :chat | chat isAtStreamEnd not ] ].
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPSessionExamples >> closeSessionFromMenuIn: aScripter [
 	self openCloseConfirmationIn: aScripter.
 	aScripter click
@@ -716,6 +781,32 @@ GtLACPSessionExamples >> draftSurvivesFailure [
  self assert: element inputElement text asString equals: 'Keep this draft'.
  self assert: element viewModel lastError equals: 'Example send failure'.
  ^ element
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> draggingScrollbarCancelsPendingFollow [
+	<gtExample>
+	| scripter scrollbar travel |
+	scripter := self longStreamingChat.
+	scrollbar := self verticalScrollbarOfChat: scripter element.
+	travel := scrollbar height - scrollbar thumb height.
+	scripter mouseMoveOver
+		onBreadthFirstChildOfClass: BlVerticalScrollbarElement;
+		id: #thumb;
+		play.
+	scripter mouseDown play.
+	[ scripter mouseMove
+		by: 0 @ -12;
+		play.
+	scripter mouseMove
+		by: 0 @ (12 - (travel / 2));
+		play ] ensure: [ scripter mouseUp play ].
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'A thumb drag leaves the chat above the end';
+				satisfies: [ :chat | chat isAtStreamEnd not ] ].
+	^ scripter
 ]
 
 { #category : #asserting }
@@ -2988,6 +3079,12 @@ GtLACPSessionExamples >> userMessageElement [
  scripter assertStep: [ :step | step id: #'acp-user-preview'; satisfies: [ :editor |
   editor text asString = message text ] ].
  ^ element
+]
+
+{ #category : #private }
+GtLACPSessionExamples >> verticalScrollbarOfChat: aChat [
+	^ (aChat listElement childNamed: #verticalScrollbar) children
+		detect: [ :aChild | aChild isKindOf: BlVerticalScrollbarElement ]
 ]
 
 { #category : #examples }
