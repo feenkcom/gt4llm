@@ -121,14 +121,21 @@ GtLACPConversationMcpServerExamples >> overviewStartsAndStopsMcpServer [
 		onSpaceRoot;
 		// #'conversation-overview-mcp-toggle';
 		play.
-	self assert: server isRunning not.
-	self assert: errorLabel visibility equals: BlVisibility visible.
+	self
+		assert: server isRunning not
+		description: 'Starting MCP on an occupied port must leave it stopped'.
+	self
+		assert: errorLabel visibility = BlVisibility visible
+		description: 'Starting MCP on an occupied port must show an error'.
 	port := self availablePort.
 	scripter doStep: [ :aStep | aStep block: [ editor text: port asString ] ].
 	scripter click
 		onSpaceRoot;
 		// #'conversation-overview-mcp-toggle';
 		play.
+	self
+		assert: server isRunning
+		description: [ 'Starting MCP on an available port failed. ' , errorLabel text asString ].
 	self assert: GtLACPSession mcpServer == server.
 	self assert: server server port equals: port.
 	self assert: badge background ~= stoppedColor.
