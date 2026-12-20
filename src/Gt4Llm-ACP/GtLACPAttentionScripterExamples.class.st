@@ -80,7 +80,7 @@ GtLACPAttentionScripterExamples >> badgeScrollsInsideLongSubagent [
 { #category : #examples }
 GtLACPAttentionScripterExamples >> badgeScrollsToSubagentTool [
 	<gtExample>
-	| scripter |
+	| scripter request |
 	scripter := self
 			longSubagentWithInteraction: [ :child | 
 				GtLACPPermissionScripterExamples new
@@ -89,7 +89,20 @@ GtLACPAttentionScripterExamples >> badgeScrollsToSubagentTool [
 				child currentTurn permissionRequests first ].
 	scripter clickStep: [ :step | step id: #'acp-session-state-marker' ].
 	scripter pulseUntilReady.
-	self assertInteractionNearTop: (scripter model at: 'request') in: scripter.
+	request := scripter model at: 'request'.
+	self assertInteractionNearTop: request in: scripter.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | 
+					| viewport permission |
+					viewport := (row query // #'acp-work-viewport') anyOne.
+					permission := (row query // request interactionElementId) anyOne.
+					row constraints vertical resizer isFitContentLimited
+						and: [ viewport scrollPosition y < 0
+								and: [ viewport bounds inSpace asRectangle
+										containsRect: permission bounds inSpace asRectangle ] ] ] ].
 	^ scripter
 ]
 

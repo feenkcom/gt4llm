@@ -102,7 +102,7 @@ GtLACPAssistantFinalMessageElement >> initialize [
 		layout: BlLinearLayout vertical;
 		constraintsDo: [ :c | 
 			c horizontal matchParent.
-			c vertical fitContent ].
+			c vertical fitContentLimited ].
 	expander := BrExpander new
 			aptitude: (BrGlamorousExpanderSubtleAptitude new
 					padding: (BlInsets
@@ -113,7 +113,7 @@ GtLACPAssistantFinalMessageElement >> initialize [
 					sidebarExtraPadding: (BlInsets top: 10);
 					yourself);
 			hMatchParent;
-			vFitContent;
+			vFitContentLimited;
 			yourself.
 	self addChild: expander as: #expander
 ]

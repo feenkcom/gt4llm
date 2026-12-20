@@ -31,17 +31,16 @@ GtLMethodChangeDescriptionElement >> initialize [
 	self alignCenterLeft.
 
 	self addChild: (classNameLabel := self buildNewLabel).
-	self
-		addChild: (self buildNewLabel
-			text: ('>>' asRopedText
-					foreground: (Smalltalk ui theme textColor mixed: 0.1 with: Color gray))).
-	self
-		addChild: (methodNameLabel := self buildNewLabel)
+	self addChild: (self buildNewMetadataLabel text: '>>').
+	self addChild: (methodNameLabel := self buildNewLabel)
 ]
 
 { #category : #updating }
 GtLMethodChangeDescriptionElement >> updateForChangeObject: aChangeResult [
-	classNameLabel text: aChangeResult methodReference methodClassName
-		asRopedText. "bold"
-	methodNameLabel text: aChangeResult methodReference methodName
+	| reference classLabel |
+	reference := aChangeResult methodReference.
+	classLabel := reference methodClassName.
+	reference isClassSide ifTrue: [ classLabel := classLabel , ' class' ].
+	classNameLabel text: classLabel asRopedText.
+	methodNameLabel text: reference methodName
 ]

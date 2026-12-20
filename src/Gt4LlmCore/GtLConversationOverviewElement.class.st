@@ -6,7 +6,15 @@ Class {
 		'navigationHost',
 		'list',
 		'emptyLabel',
-		'updater'
+		'updater',
+		'mcpServer',
+		'mcpPortEditor',
+		'mcpToggleButton',
+		'mcpErrorLabel',
+		'mcpPortLabel',
+		'mcpStatusBadge',
+		'mcpPopoverStatusBadge',
+		'mcpInspectButton'
 	],
 	#category : #'Gt4LlmCore-UI - Registry'
 }
@@ -28,8 +36,9 @@ GtLConversationOverviewElement class >> forOverview: anOverview [
 		assert: [ anOverview notNil ]
 		description: [ 'A conversation overview is required' ].
 	result := self basicNew.
-	result overview: anOverview.
-	result initialize.
+	result
+		overview: anOverview;
+		initialize.
 	^ result
 ]
 
@@ -46,7 +55,8 @@ GtLConversationOverviewElement >> applyCardSpacing [
 				left: 10
 				bottom: 5
 				right: 10).
-	(self childNamed: #footer) cellSpacing: 5
+	(self childNamed: #footer) cellSpacing: 5.
+	(self childNamed: #'mcp-server') cellSpacing: 5
 ]
 
 { #category : #building }
@@ -54,9 +64,24 @@ GtLConversationOverviewElement >> contextMenuFor: anEntry hostElement: anElement
 	^ anEntry contextMenuForSelection: list selectedItems hostElement: anElement
 ]
 
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> defaultMcpServerPort [
+	^ 3000
+]
+
 { #category : #'private - accessing' }
 GtLConversationOverviewElement >> displayedEntries [
 	^ overview entries
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> enteredMcpPort [
+	| portText |
+	portText := mcpPortEditor text asString trimBoth.
+	(portText isEmpty
+		or: [ portText size > 5 or: [ (portText allSatisfy: #isDigit) not ] ])
+		ifTrue: [ self error: 'Enter a port from 1 to 65535' ].
+	^ portText asInteger
 ]
 
 { #category : #initialization }
@@ -77,6 +102,7 @@ GtLConversationOverviewElement >> initialize [
 	self addChild: emptyLabel as: #empty.
 	list := self newList.
 	self addChild: list.
+	self addChild: self newMcpServerRow as: #'mcp-server'.
 	self addChild: self newFooter as: #footer.
 	self refresh
 ]
@@ -126,6 +152,7 @@ GtLConversationOverviewElement >> newHeader [
 		cellSpacing: BrColumn defaultCellSpacing;
 		alignCenterLeft;
 		addChild: (BrLabel new
+				id: #'conversation-overview-heading';
 				aptitude: BrGlamorousMetadataLabelAptitude new;
 				text: 'Conversations');
 		yourself
@@ -175,6 +202,143 @@ GtLConversationOverviewElement >> newList [
 						ifNil: [ '' ]
 						ifNotNil: [ :aTimestamp | aTimestamp asLocal printToMinute ]) ].
 	^ anElement
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> newMcpInspectButton [
+	^ BrButton new
+		id: #'conversation-overview-mcp-inspect';
+		beFocusable;
+		aptitude: BrGlamorousButtonWithIconAptitude new;
+		beSmallSize;
+		label: 'Inspect MCP server';
+		icon: BrGlamorousVectorIcons inspect;
+		action: [ GtLACPSession mcpServer
+				ifNotNil: [ :aServer | self navigationHost phlow spawnOrShowObject: aServer ] ];
+		yourself
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> newMcpPopoverHandle [
+	| handle |
+	handle := self newMcpServerHandle
+			id: #'conversation-overview-mcp-popover-handle';
+			yourself.
+	mcpPopoverStatusBadge := handle childNamed: #'conversation-overview-mcp-status'.
+	mcpPopoverStatusBadge background: mcpStatusBadge background.
+	^ handle
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> newMcpServerControls [
+	mcpPortLabel := BrLabel new
+			id: #'conversation-overview-mcp-port';
+			aptitude: BrGlamorousMetadataLabelAptitude new;
+			yourself.
+	mcpPortEditor := BrEditor new
+			id: #'conversation-overview-mcp-port';
+			aptitude: BrGlamorousRegularEditorAptitude new;
+			addAptitude: BrGlamorousEditorSpacingAptitude new;
+			padding: (BlInsets
+					top: 1
+					left: 4
+					bottom: 1
+					right: 4);
+			inputFilter: BrTextEditorNoLineBreakInputFilter new;
+			hExact: 46;
+			vFitContent;
+			text: self defaultMcpServerPort asString;
+			yourself.
+	mcpToggleButton := BrButton new
+			id: #'conversation-overview-mcp-toggle';
+			beFocusable;
+			aptitude: BrGlamorousButtonWithIconAptitude new;
+			beSmallSize;
+			label: 'Start MCP';
+			icon: BrGlamorousVectorIcons play;
+			action: [ self toggleMcpServer ];
+			yourself.
+	mcpInspectButton := self newMcpInspectButton.
+	^ BrHorizontalPane new
+		fitContent;
+		cellSpacing: 5;
+		alignCenterLeft;
+		addChild: (BrLabel new
+				id: #'conversation-overview-mcp-details-label';
+				aptitude: BrGlamorousMetadataLabelAptitude new;
+				text: 'MCP server on port');
+		addChild: mcpPortEditor;
+		addChild: mcpToggleButton;
+		addChild: mcpInspectButton;
+		yourself
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> newMcpServerDetails [
+	| details |
+	details := BrVerticalPane new
+			id: #'conversation-overview-mcp-details';
+			fitContent;
+			padding: (BlInsets all: 5);
+			cellSpacing: 5;
+			yourself.
+	details addChild: self newMcpServerControls.
+	mcpErrorLabel := BrLabel new
+			id: #'conversation-overview-mcp-error';
+			aptitude: BrGlamorousLabelAptitude new;
+			visibility: BlVisibility gone;
+			yourself.
+	details addChild: mcpErrorLabel.
+	mcpServer := nil.
+	self refreshMcpServerControls.
+	^ details
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> newMcpServerHandle [
+	^ BrHorizontalPane new
+		fitContent;
+		cellSpacing: 4;
+		alignCenterLeft;
+		addChild: (BrLabel new
+				id: #'conversation-overview-mcp-label';
+				aptitude: BrGlamorousMetadataLabelAptitude new;
+				text: 'MCP');
+		addChild: (BlElement new
+				id: #'conversation-overview-mcp-status';
+				geometry: BlCircleGeometry new;
+				size: 8 asPoint);
+		yourself
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> newMcpServerRow [
+	| handle |
+	mcpPortEditor := nil.
+	mcpPopoverStatusBadge := nil.
+	handle := self newMcpServerHandle.
+	handle id: #'conversation-overview-mcp-handle'.
+	mcpStatusBadge := handle childNamed: #'conversation-overview-mcp-status'.
+	handle
+		addAptitude: ((BrWithExplicitPopoverAptitude
+				handle: [ self newMcpPopoverHandle ]
+				content: [ self newMcpServerDetails ])
+				beDropdown;
+				withTopLeftHandle;
+				withContainerAreaBuilders: {BlSteppedLayoutAreaBuilder dropdownUpRight.
+						BlSteppedLayoutAreaBuilder dropdownUpLeft.
+						BlSteppedLayoutAreaBuilder allToUp.
+						BlSteppedLayoutAreaBuilder dropdownBottomRight.
+						BlSteppedLayoutAreaBuilder dropdownBottomLeft.
+						BlSteppedLayoutAreaBuilder allToBottom};
+				yourself).
+	^ BrHorizontalPane new
+		hMatchParent;
+		vFitContent;
+		cellSpacing: BrColumn defaultCellSpacing;
+		alignCenterLeft;
+		addChild: handle;
+		yourself
 ]
 
 { #category : #lifecycle }
@@ -233,7 +397,73 @@ GtLConversationOverviewElement >> refresh [
 	list
 		visibility: (entries isEmpty
 				ifTrue: [ BlVisibility hidden ]
-				ifFalse: [ BlVisibility visible ])
+				ifFalse: [ BlVisibility visible ]).
+	self refreshMcpServerControls
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> refreshMcpServerControls [
+	| server running port portText statusColor |
+	server := GtLACPSession mcpServer.
+	running := server notNil and: [ server isRunning ].
+	statusColor := running
+			ifTrue: [ self theme status successBackgroundColor ]
+			ifFalse: [ self theme label metadataTextForeground ].
+	mcpStatusBadge background: statusColor.
+	mcpPopoverStatusBadge
+		ifNotNil: [ mcpPopoverStatusBadge background: statusColor ].
+	mcpPortEditor ifNil: [ ^ self ].
+	mcpInspectButton ifNotNil: [ mcpInspectButton enabled: server notNil ].
+	running
+		ifTrue: [ port := server server
+					ifNil: [ server port ]
+					ifNotNil: [ :listener | listener port ].
+			portText := port asString.
+			mcpPortLabel text asString = portText
+				ifFalse: [ mcpPortLabel text: portText ].
+			mcpPortEditor hasParent
+				ifTrue: [ mcpPortEditor parent replaceChild: mcpPortEditor with: mcpPortLabel.
+					mcpToggleButton
+						label: 'Stop MCP';
+						icon: BrGlamorousVectorIcons stop ] ]
+		ifFalse: [ (server ~~ mcpServer or: [ mcpPortLabel hasParent ])
+				ifTrue: [ port := server ifNil: [ 0 ] ifNotNil: [ server port ].
+					mcpPortEditor
+						text: (port isZero ifTrue: [ self defaultMcpServerPort ] ifFalse: [ port ]) asString ].
+			mcpPortLabel hasParent
+				ifTrue: [ mcpPortLabel parent replaceChild: mcpPortLabel with: mcpPortEditor.
+					mcpToggleButton
+						label: 'Start MCP';
+						icon: BrGlamorousVectorIcons play ] ].
+	mcpServer := server
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> startMcpServerOnPort: aPort [
+	| server previousPort probe |
+	self
+		assert: [ aPort isInteger and: [ aPort between: 1 and: 65535 ] ]
+		description: [ 'Enter a port from 1 to 65535' ].
+	server := GtLACPSession mcpServer
+			ifNil: [ GtLMcpServer new
+					bindingAddress: #[127 0 0 1];
+					addTools: GtLTools gt;
+					yourself ].
+	server isRunning ifTrue: [ ^ self ].
+	previousPort := server port.
+	[ [ probe := Socket newTCP.
+	[ probe
+		bindTo: (server bindingAddress ifNil: [ SocketAddress zero ])
+		port: aPort ] ensure: [ probe destroy ].
+	server
+		port: aPort;
+		start ]
+		on: SocketError
+		do: [ :anError | 
+			SocketError
+				signal: 'Could not listen on port ' , aPort asString , '. ' , anError messageText ] ]
+		ifCurtailed: [ server port: previousPort ].
+	GtLACPSession mcpServer: server
 ]
 
 { #category : #announcements }
@@ -243,6 +473,23 @@ GtLConversationOverviewElement >> subscribeToOverview [
 		when: GtLConversationOverviewChanged
 		send: #onOverviewChanged:
 		to: self
+]
+
+{ #category : #'private - ui' }
+GtLConversationOverviewElement >> toggleMcpServer [
+	| server running |
+	server := GtLACPSession mcpServer.
+	running := server notNil and: [ server isRunning ].
+	mcpErrorLabel visibility: BlVisibility gone.
+	[ mcpPortLabel hasParent
+		ifTrue: [ (running and: [ server == mcpServer ]) ifTrue: [ server stop ] ]
+		ifFalse: [ running ifFalse: [ self startMcpServerOnPort: self enteredMcpPort ] ] ]
+		on: Error
+		do: [ :anError | 
+			mcpErrorLabel
+				text: anError messageText;
+				visibility: BlVisibility visible ].
+	self refreshMcpServerControls
 ]
 
 { #category : #announcements }

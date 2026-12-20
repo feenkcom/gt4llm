@@ -12,7 +12,8 @@ Class {
 		'workSummaryElement',
 		'workSummaryUpdater',
 		'agentElements',
-		'toolElements'
+		'toolElements',
+		'contentViewport'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -55,7 +56,7 @@ GtLACPAssistantWorkElement >> build [
 	expander
 		id: messageViewModel workSectionId;
 		header: [ self workSummaryElementFor: expander ];
-		content: [ self buildContent ].
+		content: [ self buildContentViewport ].
 	((expander childNamed: #sidebar) childNamed: #'expander--toggle')
 		id: messageViewModel workToggleId.
 	expander expanded: messageViewModel isWorkExpanded.
@@ -91,6 +92,22 @@ GtLACPAssistantWorkElement >> buildContent [
 	^ contentPane
 ]
 
+{ #category : #building }
+GtLACPAssistantWorkElement >> buildContentViewport [
+	| content |
+	content := self buildContent.
+	contentViewport
+		ifNil: [ contentViewport := BlScrollableElement new
+					id: #'acp-work-viewport';
+					constraintsDo: [ :c | 
+						c horizontal matchParent.
+						c vertical fitContentLimited ];
+					clipChildren: true;
+					addChild: content;
+					yourself ].
+	^ contentViewport
+]
+
 { #category : #accessing }
 GtLACPAssistantWorkElement >> commentElementFor: aMessage [
 	^ commentElementProvider value: aMessage
@@ -114,7 +131,7 @@ GtLACPAssistantWorkElement >> initialize [
 		layout: BlLinearLayout vertical;
 		constraintsDo: [ :c | 
 			c horizontal matchParent.
-			c vertical fitContent ].
+			c vertical fitContentLimited ].
 	expander := BrExpander new
 			aptitude: (BrGlamorousExpanderSubtleAptitude new
 					padding: (BlInsets
@@ -125,7 +142,7 @@ GtLACPAssistantWorkElement >> initialize [
 					sidebarExtraPadding: (BlInsets top: 6);
 					yourself);
 			hMatchParent;
-			vFitContent;
+			vFitContentLimited;
 			yourself.
 	self addChild: expander as: #expander.
 	workSummaryUpdater := BrElementUpdater new
@@ -185,6 +202,18 @@ GtLACPAssistantWorkElement >> refresh [
 	toolElements ifNotNil: [ toolElements valuesDo: #refresh ].
 	self agentElements do: [ :element | element refresh ].
 	self updateWorkSummary
+]
+
+{ #category : #scrolling }
+GtLACPAssistantWorkElement >> scrollContentToRevealAt: aTopInSpace [
+	"Answer the displacement so the outer list can position the target before its bounds are updated."
+
+	| previousPosition |
+	contentViewport ifNil: [ ^ 0 ].
+	previousPosition := contentViewport scrollPosition y.
+	contentViewport
+		scrollBy: 0 @ (aTopInSpace - contentViewport bounds inSpace top).
+	^ contentViewport scrollPosition y - previousPosition
 ]
 
 { #category : #building }
