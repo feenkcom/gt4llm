@@ -20,8 +20,7 @@ GtLProvenanceCodeGenerator >> appendProvenanceEvaluationsFrom: aNode visited: vi
 				visited: visitedCalls
 				on: aStream ].
 	entry := aNode target.
-	(entry reason isKindOf: GtLStoredObjectCodeExecutionReason)
-		ifTrue: [ aStream nextPut: entry ]
+	entry reason canReplayProvenance ifTrue: [ aStream nextPut: entry ]
 ]
 
 { #category : #private }

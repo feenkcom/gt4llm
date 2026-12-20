@@ -95,6 +95,43 @@ GtLMcpServerToolsChangeExamples >> serverWithReplacedAndResetTools [
 ]
 
 { #category : #examples }
+GtLMcpServerToolsChangeExamples >> serverWithToolsAddedReplacingSameNames [
+	"addTools: and addTool: never serve a name twice: a new tool replaces the served one of the same name, and of equal names in one list the last wins"
+
+	<gtExample>
+	| server oldTool newTool lastTool |
+	server := self serverWithAddedTools.
+	oldTool := server tools detect: [ :aTool | aTool name = 'Two' ].
+	newTool := (self toolNamed: 'Two') description: 'Newer'.
+	self
+		assert: (self toolsChangedAnnouncementsOf: server during: [ server addTool: newTool ])
+		equals: 1.
+	self assert: (server tools anySatisfy: [ :aTool | aTool == oldTool ]) not.
+	self
+		assert: (server tools detect: [ :aTool | aTool name = 'Two' ])
+		equals: newTool.
+	lastTool := (self toolNamed: 'Four') description: 'Last'.
+	self
+		assert: (self
+				toolsChangedAnnouncementsOf: server
+				during: [ server
+						addTools: {self toolNamed: 'Four'.
+								self toolNamed: 'One'.
+								lastTool} ])
+		equals: 1.
+	self
+		assert: (server tools detect: [ :aTool | aTool name = 'Four' ])
+		equals: lastTool.
+	self
+		assert: (self toolNamesOf: server) asSet size
+		equals: (self toolNamesOf: server) size.
+	self
+		assert: (self toolNamesOf: server) asSet
+		equals: #('One' 'Two' 'Three' 'Four') asSet.
+	^ server
+]
+
+{ #category : #examples }
 GtLMcpServerToolsChangeExamples >> serverWithToolsAddedUnlessServed [
 	"addToolsUnlessServed: adds and answers only the tools whose name is not served yet, the first of each name; it announces once, and not when every tool is served"
 
