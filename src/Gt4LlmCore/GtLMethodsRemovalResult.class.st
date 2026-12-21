@@ -13,6 +13,7 @@ Class {
 { #category : #views }
 GtLMethodsRemovalResult >> gtMethodsFor: aView [
 	<gtView>
+	<gtLlmView>
 	^ aView list
 		title: 'Methods';
 		priority: 1;
