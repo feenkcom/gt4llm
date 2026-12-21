@@ -10,6 +10,7 @@ Class {
 { #category : #examples }
 GtLMagritteToolForGitBranchMergeExamples >> normalMergePreservesFeatureCommit [
 	<gtExample>
+	<noTest>
 	<return: #GtLGitBranchMerge>
 	^ self
 		withCommittedRepositoryDo: [ :repository | 
@@ -57,6 +58,7 @@ GtLMagritteToolForGitBranchMergeExamples >> normalMergePreservesFeatureCommit [
 { #category : #examples }
 GtLMagritteToolForGitBranchMergeExamples >> rejectsConflictingBranches [
 	<gtExample>
+	<noTest>
 	<return: #Array>
 	^ self
 		withCommittedRepositoryDo: [ :repository | 

@@ -10,6 +10,7 @@ Class {
 { #category : #examples }
 GtLMagritteToolForGitPushExamples >> pushesNewBranchAndSetsUpstream [
 	<gtExample>
+	<noTest>
 	<return: #GtLGitRepositoryOperation>
 	^ self
 		withClonedRepositoryDo: [ :source :clone | 

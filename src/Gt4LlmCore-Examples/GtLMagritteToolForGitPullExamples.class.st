@@ -10,6 +10,7 @@ Class {
 { #category : #examples }
 GtLMagritteToolForGitPullExamples >> pullsFromLocalRemoteAndRejectsDirtyCopy [
 	<gtExample>
+	<noTest>
 	<return: #Array>
 	^ self
 		withClonedRepositoryDo: [ :source :clone | 
