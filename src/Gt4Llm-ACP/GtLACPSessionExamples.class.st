@@ -376,6 +376,71 @@ GtLACPSessionExamples >> chatWithToolCallsStyledLayout [
 ]
 
 { #category : #examples }
+GtLACPSessionExamples >> clickingScrollbarCancelsPendingFollow [
+	<gtExample>
+	| scripter scrollbar travel |
+	scripter := self longStreamingChat.
+	scrollbar := self verticalScrollbarOfChat: scripter element.
+	travel := scrollbar height - scrollbar thumb height.
+	scripter mouseMoveOver
+		onBreadthFirstChildOfClass: BlVerticalScrollbarElement;
+		play.
+	scripter mouseMove
+		to: (scrollbar localPointToGlobal: (scrollbar width / 2) @ (travel / 4));
+		play.
+	scripter mouseDown play.
+	scripter mouseUp play.
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'A track click leaves the chat above the end';
+				satisfies: [ :chat | chat isAtStreamEnd not ] ].
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> clickingScrollbarDuringMessageRefreshCancelsPendingFollow [
+	<gtExample>
+	| scripter scrollbar position |
+	scripter := self longStreamingChat.
+	scrollbar := self verticalScrollbarOfChat: scripter element.
+	position := scrollbar track boundsInSpace center x
+			@ (scrollbar boundsInSpace top + ((scrollbar height - scrollbar thumb height) / 4)).
+	scripter
+		doStep: [ :step | 
+			step
+				label: 'Refresh messages before the track seek is laid out';
+				block: [ :chat | 
+					| space seekRequested |
+					space := chat space.
+					seekRequested := false.
+					chat messageViewport
+						when: BlScrollbarSeekRequestedEvent
+						doOnce: [ :event | 
+							self assert: event source == scrollbar.
+							self assert: chat messageViewport layout hasPendingScrollPosition.
+							seekRequested := true ].
+					space
+						dispatchEvent: (BlMouseDownEvent primary
+								position: position;
+								timestamp: DateAndTime now).
+					chat updateMessages.
+					space
+						dispatchEvent: (BlMouseUpEvent primary
+								position: position;
+								timestamp: DateAndTime now).
+					self assert: seekRequested.
+					chat updateMessages.
+					space dispatchEvent: BlSpaceEventsProcessedEvent new ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'The track click keeps the chat above the end during a refresh';
+				satisfies: [ :chat | chat isAtStreamEnd not ] ].
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPSessionExamples >> closeSessionFromMenuIn: aScripter [
 	self openCloseConfirmationIn: aScripter.
 	aScripter click
@@ -718,6 +783,32 @@ GtLACPSessionExamples >> draftSurvivesFailure [
  ^ element
 ]
 
+{ #category : #examples }
+GtLACPSessionExamples >> draggingScrollbarCancelsPendingFollow [
+	<gtExample>
+	| scripter scrollbar travel |
+	scripter := self longStreamingChat.
+	scrollbar := self verticalScrollbarOfChat: scripter element.
+	travel := scrollbar height - scrollbar thumb height.
+	scripter mouseMoveOver
+		onBreadthFirstChildOfClass: BlVerticalScrollbarElement;
+		id: #thumb;
+		play.
+	scripter mouseDown play.
+	[ scripter mouseMove
+		by: 0 @ -12;
+		play.
+	scripter mouseMove
+		by: 0 @ (12 - (travel / 2));
+		play ] ensure: [ scripter mouseUp play ].
+	scripter
+		assertStep: [ :step | 
+			step
+				label: 'A thumb drag leaves the chat above the end';
+				satisfies: [ :chat | chat isAtStreamEnd not ] ].
+	^ scripter
+]
+
 { #category : #asserting }
 GtLACPSessionExamples >> editorsIn: anElement [
  | editors |
@@ -902,6 +993,51 @@ GtLACPSessionExamples >> logicalScrollTargetSurvivesNewTurns [
  scripter assertStep: [ :step | step id: #'acp-stream-end'; exists ].
  self assertNoRenderingErrorsIn: scripter.
  ^ scripter
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> longMarkdownReplyScrollsInsideMessage [
+	<gtExample>
+	| session tool scripter chat row |
+	session := self logicalScrollReachesEndOfTallReply model.
+	tool := (GtLACPSessionTool forSession: session)
+			asElementDo: [ :element | element ].
+	scripter := BlScripter new
+			extent: 1000 @ 420;
+			model: session;
+			element: tool;
+			yourself.
+	scripter pulseUntilReady.
+	chat := (tool query // GtLACPChatElement) anyOne.
+	scripter
+		doStep: [ :step | step block: [ chat messageViewport scrollBy: 0 @ 10000 ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				// GtLACPChatElement;
+				satisfies: [ :element | element isAtStreamEnd ] ].
+	row := (chat query // #'acp-message-2') anyOne.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-text';
+				satisfies: [ :editor | row bounds inSpace asRectangle containsRect: editor bounds inSpace asRectangle ] ].
+	scripter mouseWheel
+		downBy: 10000;
+		// #'acp-final-text';
+		play.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-final-text';
+				satisfies: [ :editor | 
+					editor children
+						anySatisfy: [ :line | 
+							line text asString = 'Reply line 60'
+								and: [ editor bounds inSpace asRectangle
+										containsRect: line bounds inSpace asRectangle ] ] ] ].
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
 ]
 
 { #category : #examples }
@@ -2067,6 +2203,68 @@ GtLACPSessionExamples >> shortToolCallLabels [
 ]
 
 { #category : #examples }
+GtLACPSessionExamples >> shorterReplyTabKeepsScrollPosition [
+	<gtExample>
+	| scripter chat tabs rowTop tallHeight initialEnd |
+	scripter := self logicalScrollReachesEndOfTallReply.
+	chat := scripter element.
+	tabs := (chat query // #'acp-final-tabs') anyOne.
+	scripter
+		doStep: [ :step | 
+			step
+				block: [ tabs
+						addTab: (BrTab new
+								aptitude: BrGlamorousTabAptitude;
+								label: 'Short reply';
+								stencil: [ BrVerticalPane new
+										hMatchParent;
+										vFitContentLimited;
+										addChild: (BrFrame new
+												hMatchParent;
+												vExact: 60);
+										yourself ];
+								yourself) ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | 
+					rowTop := row bounds inParent top.
+					tallHeight := row height.
+					true ] ].
+	initialEnd := (chat query // #'acp-stream-end') anyOne bounds inSpace bottom.
+	scripter
+		clickStep: [ :step | 
+			step
+				id: #'acp-final-tabs';
+				// #tabbar;
+				onChildFromBlock: [ :bar | bar children detect: [ :tab | tab label asString = 'Short reply' ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | row bounds inParent top = rowTop and: [ row height < tallHeight ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-stream-end';
+				satisfies: [ :marker | marker bounds inSpace bottom < initialEnd and: [ chat isAtStreamEnd ] ] ].
+	scripter
+		clickStep: [ :step | 
+			step
+				id: #'acp-final-tabs';
+				// #tabbar;
+				onChildFromBlock: [ :bar | bar children detect: [ :tab | tab label asString = 'Markdown' ] ] ].
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-message-2';
+				satisfies: [ :row | row bounds inParent top = rowTop and: [ row height = tallHeight ] ] ].
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPSessionExamples >> singleCommentaryAppendsWithoutReparenting [
 	<gtExample>
 	| scripter content element editor parent |
@@ -2881,6 +3079,12 @@ GtLACPSessionExamples >> userMessageElement [
  scripter assertStep: [ :step | step id: #'acp-user-preview'; satisfies: [ :editor |
   editor text asString = message text ] ].
  ^ element
+]
+
+{ #category : #private }
+GtLACPSessionExamples >> verticalScrollbarOfChat: aChat [
+	^ (aChat listElement childNamed: #verticalScrollbar) children
+		detect: [ :aChild | aChild isKindOf: BlVerticalScrollbarElement ]
 ]
 
 { #category : #examples }

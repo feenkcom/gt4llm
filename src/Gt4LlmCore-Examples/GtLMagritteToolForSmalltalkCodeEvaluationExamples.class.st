@@ -1212,6 +1212,29 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> missingCodeArgument [
 ]
 
 { #category : #examples }
+GtLMagritteToolForSmalltalkCodeEvaluationExamples >> provenanceReplayCapability [
+	<gtExample>
+	| reasons |
+	reasons := {GtLStoredObjectReason new.
+			GtLStoredObjectStringReason new.
+			GtLStoredObjectRefactoringReason new.
+			GtLStoredObjectIteratorReason new.
+			GtLStoredObjectCodeExecutionReason new.
+			GtLStoredObjectExampleMethodReason new}.
+	self
+		assert: (reasons collect: #canReplayProvenance)
+		equals: #(false false false false true true).
+	^ reasons
+]
+
+{ #category : #examples }
+GtLMagritteToolForSmalltalkCodeEvaluationExamples >> storedClassSideExampleEvaluationProvenance [
+	<gtExample>
+	^ self
+		storedExampleProvenanceFor: 'GtLExampleReferenceFirstFixture class>>#classSideExample'
+]
+
+{ #category : #examples }
 GtLMagritteToolForSmalltalkCodeEvaluationExamples >> storedEvaluationProvenance [
 	<gtExample>
 	| storage seedId intermediate result root call inputs script |
@@ -1303,4 +1326,56 @@ GtLMagritteToolForSmalltalkCodeEvaluationExamples >> storedEvaluationProvenanceW
 		assert: (root gtChildrenFor: GtPhlowView empty) itemsProviderComputation value
 				== root children.
 	^ root
+]
+
+{ #category : #examples }
+GtLMagritteToolForSmalltalkCodeEvaluationExamples >> storedExampleEvaluationProvenance [
+	<gtExample>
+	^ self
+		storedExampleProvenanceFor: 'GtLExampleRunDummyExamples>>#successfulExample'
+]
+
+{ #category : #examples }
+GtLMagritteToolForSmalltalkCodeEvaluationExamples >> storedExampleProvenanceFor: aReference [
+	| storage call seed result script reference expectedCode |
+	storage := GtLObjectStorage new.
+	call := self
+			executeTool: GtLToolForExampleMethodRun new
+			withArguments: {'exampleReference' -> aReference} asDictionary
+			inContext: (GtLToolExecutionContext new objectStorage: storage).
+	self assert: call result targetObject isSuccessResult.
+	seed := storage storedObjectAt: call result targetObject objectId.
+	reference := seed reason exampleReference.
+	expectedCode := reference methodClassName
+			, (reference isClassSide ifTrue: [ ' ' ] ifFalse: [ ' new ' ])
+			, reference methodName.
+	self assert: seed provenanceScript equals: expectedCode.
+	self
+		assertReplayOf: seed provenanceScript
+		in: GtLObjectStorage new
+		equals: seed storedValue.
+	result := self
+			evaluateProvenanceCode: '{ left. right }'
+			bindings: {'left' -> seed idString36.
+					'right' -> seed idString36}
+			in: storage.
+	script := result provenanceScript.
+	self assert: (script includesSubstring: 'objectStorage objectAt:') not.
+	self assert: (script includesSubstring: 'GtLExampleReference fromString:') not.
+	self
+		assert: (GtLProvenanceCodeGenerator new evaluationEntriesFrom: result provenanceTree)
+		equals: {seed.
+				result}.
+	self
+		assertReplayOf: script
+		in: GtLObjectStorage new
+		equals: result storedValue.
+	^ result
+]
+
+{ #category : #examples }
+GtLMagritteToolForSmalltalkCodeEvaluationExamples >> storedInheritedExampleEvaluationProvenance [
+	<gtExample>
+	^ self
+		storedExampleProvenanceFor: 'GtLExampleReferenceFirstFixture>>#hookedExample'
 ]

@@ -273,6 +273,13 @@ GtLMessageStyler >> storedRegistryObjectForId: anIdString ifPresent: aPresentBlo
 ]
 
 { #category : #styling }
+GtLMessageStyler >> styleAnnotationWithMarkup: anAnnotation [
+	(self text
+		from: anAnnotation parent startPosition
+		to: anAnnotation parent stopPosition) foreground: self theme markup foreground
+]
+
+{ #category : #styling }
 GtLMessageStyler >> styleAutoHiding: leftRange and: rightRange whenOutside: nodeInterval [
 	| anAttribute marker1 marker2 cursorAttribute |
 	marker1 := BrTextInvisibleMarkerAttribute new.
@@ -1135,6 +1142,90 @@ GtLMessageStyler >> visitFileReferenceAnnotation: aFileReferenceAnnotation [
 		foreground: self theme markup foreground.
 
 	^ aFileReferenceAnnotation
+]
+
+{ #category : #visiting }
+GtLMessageStyler >> visitGitCommitAnnotation: anAnnotation [
+	| commit color attribute label |
+	self styleAnnotationWithMarkup: anAnnotation.
+	commit := anAnnotation imageObject.
+	color := commit
+			ifNil: [ self theme link errorColor ]
+			ifNotNil: [ self theme markup foreground ].
+	{anAnnotation repository.
+		anAnnotation commitNode}
+		do: [ :eachNode | 
+			eachNode
+				ifNotNil: [ (self text from: eachNode startPosition to: eachNode stopPosition)
+						foreground: color ] ].
+	self styleAutoHidingAnnotation: anAnnotation.
+	label := anAnnotation hasLabel
+			ifTrue: [ anAnnotation label ]
+			ifFalse: [ commit
+					ifNil: [ anAnnotation repositoryName asString , ' '
+							, (anAnnotation commitId ifNil: [ '?' ]) ]
+					ifNotNil: [ commit shortId ] ].
+	attribute := GtButtonAttribute new
+			beAppend;
+			stencil: [ | button |
+				button := self class
+						textLinkButtonPadding: (BlInsets top: 2)
+						margin: BlInsets empty
+						valid: commit notNil.
+				button aptitude defaultFont: button theme editor defaultCodeFont.
+				button
+					id: (LeTextSnippetAttributeLabelElementId indexed: self nextUniqueId);
+					label: label;
+					action: [ :aButton | aButton phlow spawnObject: commit ].
+				commit
+					ifNil: [ button disable ]
+					ifNotNil: [ button
+							addAptitude: (BrGlamorousWithExplicitContextMenuAptitude new
+									handleSubmenu: [ GtGitCommitAnnotationTarget menuItemsForObject: commit hostElement: button ]) ].
+				button ].
+	self text
+		attribute: attribute
+		from: anAnnotation parent startPosition
+		to: anAnnotation parent stopPosition
+]
+
+{ #category : #visiting }
+GtLMessageStyler >> visitGitRepositoryAnnotation: anAnnotation [
+	| repository nameNode color attribute |
+	self styleAnnotationWithMarkup: anAnnotation.
+	repository := anAnnotation imageObject.
+	nameNode := anAnnotation repository.
+	color := repository
+			ifNil: [ self theme link errorColor ]
+			ifNotNil: [ self theme markup foreground ].
+	nameNode
+		ifNotNil: [ (self text from: nameNode startPosition to: nameNode stopPosition)
+				foreground: color ].
+	self styleAutoHidingAnnotation: anAnnotation.
+	attribute := GtButtonAttribute new
+			beAppend;
+			stencil: [ | button |
+				button := self class
+						textLinkButtonPadding: (BlInsets top: 2)
+						margin: BlInsets empty
+						valid: repository notNil.
+				button aptitude defaultFont: button theme editor defaultCodeFont.
+				button
+					id: (LeTextSnippetAttributeLabelElementId indexed: self nextUniqueId);
+					label: anAnnotation repositoryName;
+					action: [ :aButton | aButton phlow spawnTool: (GtGitPhlowTool new repository: repository) ].
+				repository
+					ifNil: [ button disable ]
+					ifNotNil: [ button
+							addAptitude: (BrGlamorousWithExplicitContextMenuAptitude new
+									handleSubmenu: [ GtGitRepositoryAnnotationTarget
+											menuItemsForObject: repository
+											hostElement: button ]) ].
+				button ].
+	self text
+		attribute: attribute
+		from: anAnnotation parent startPosition
+		to: anAnnotation parent stopPosition
 ]
 
 { #category : #generated }

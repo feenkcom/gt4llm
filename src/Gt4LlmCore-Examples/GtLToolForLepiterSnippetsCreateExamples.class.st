@@ -172,6 +172,20 @@ GtLToolForLepiterSnippetsCreateExamples >> codeOfOnlySpacesIsRefused [
 ]
 
 { #category : #examples }
+GtLToolForLepiterSnippetsCreateExamples >> creationResultsRecordTheDatabaseOfTheRequest [
+	"The addition result has the database the tool was given: its Current snippet view finds the new snippet there, though it is not in the logical database of the image"
+
+	<gtExample>
+	| result |
+	result := self successfulTextSnippetCreate result targetObject snippets first.
+	self assert: result database == self logicalDatabase.
+	self
+		assert: (result gtLiveSnippetFor: GtPhlowEmptyView new) title asString
+		equals: 'Current snippet'.
+	^ result
+]
+
+{ #category : #examples }
 GtLToolForLepiterSnippetsCreateExamples >> emptyExampleClassName [
 	<gtExample>
 	| call targetObject tool page |
@@ -587,6 +601,17 @@ GtLToolForLepiterSnippetsCreateExamples >> nilSnippetTextInTextSnippet [
 	self assert: (targetObject isKindOf: GtLJSONSchemaValidationErrorDomainObject).
 	
 	^ call
+]
+
+{ #category : #examples }
+GtLToolForLepiterSnippetsCreateExamples >> noSnippetDiffsWhenEverySnippetFailed [
+	<gtExample>
+	| result |
+	result := self allSnippetsWithErrors result targetObject.
+	self assert: result allChangeResults isEmpty.
+	self
+		assert: ((result gtChangesDiffListFor: GtPhlowEmptyView new) isKindOf: GtPhlowEmptyView).
+	^ result
 ]
 
 { #category : #examples }

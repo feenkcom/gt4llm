@@ -22,7 +22,14 @@ GtLTools class >> files [
 GtLTools class >> git [
 	^ self
 		withAll: {GtLMagritteToolForGitRepositoryLookup new.
-				GtLMagritteToolForGitRepositoryChanges new}
+				GtLMagritteToolForGitRepositoryChanges new.
+				GtLMagritteToolForGitPackageAddition new.
+				GtLMagritteToolForGitBranchCreation new.
+				GtLMagritteToolForGitBranchMerge new.
+				GtLMagritteToolForGitCommit new.
+				GtLMagritteToolForGitPush new.
+				GtLMagritteToolForGitPull new.
+				GtLMagritteToolForGitFetch new}
 ]
 
 { #category : #defaults }

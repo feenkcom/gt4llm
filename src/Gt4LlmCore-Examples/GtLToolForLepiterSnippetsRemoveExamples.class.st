@@ -272,6 +272,23 @@ GtLToolForLepiterSnippetsRemoveExamples >> removalOfAChildAfterItsParentInOneCal
 ]
 
 { #category : #examples }
+GtLToolForLepiterSnippetsRemoveExamples >> removalResultsRecordTheDatabaseOfTheRequest [
+	"The removal result of a snippet and those of its descendants have the database the tool was given. They have no Current snippet view: the snippets are no longer there"
+
+	<gtExample>
+	| results |
+	results := self removalWithChildSnippets result targetObject allChangeResults.
+	self assert: results size equals: 4.
+	self assert: results first database notNil.
+	self
+		assert: (results allSatisfy: [ :each | each database == results first database ]).
+	self
+		assert: ((results first gtLiveSnippetFor: GtPhlowEmptyView new)
+				isKindOf: GtPhlowEmptyView).
+	^ results
+]
+
+{ #category : #examples }
 GtLToolForLepiterSnippetsRemoveExamples >> removalWithChildSnippets [
 	"Removing a snippet removes its descendants. Each has a result, depth first, linked to the snippet that was asked for, and the response lists their uids"
 
@@ -343,6 +360,36 @@ GtLToolForLepiterSnippetsRemoveExamples >> removalWithChildSnippets [
 								yourself};
 				yourself).
 	^ call ] ensure: [ contentExamples stopDatabaseMonitor ]
+]
+
+{ #category : #examples }
+GtLToolForLepiterSnippetsRemoveExamples >> removedSnippetsTreeOfASnippetWithDescendants [
+	"The Removed snippets view of the snippet that was asked for shows it with its descendants as they were nested: Parent > (Child one > 1 + 2), Child two. The result of a descendant has no tree of its own"
+
+	<gtExample>
+	| result contentsUnder childOne |
+	result := self removalWithChildSnippets result targetObject snippets first.
+	contentsUnder := [ :aResult | 
+		(result removedSnippetResultsUnder: aResult)
+			collect: [ :each | each removedSnippet contentString ] ].
+	self assert: result removedSnippetTreeRoots equals: {result}.
+	self
+		assert: (contentsUnder value: result)
+		equals: {'Child one'.
+				'Child two'}.
+	childOne := (result removedSnippetResultsUnder: result) first.
+	self assert: (contentsUnder value: childOne) equals: {'1 + 2'}.
+	self
+		assert: (contentsUnder value: (result removedSnippetResultsUnder: childOne) first)
+		equals: #().
+	self assert: childOne removedSnippetTreeRoots isEmpty.
+	self
+		assert: (result gtRemovedSnippetsFor: GtPhlowEmptyView new) title asString
+		equals: 'Removed snippets'.
+	self
+		assert: ((childOne gtRemovedSnippetsFor: GtPhlowEmptyView new)
+				isKindOf: GtPhlowEmptyView).
+	^ result
 ]
 
 { #category : #examples }

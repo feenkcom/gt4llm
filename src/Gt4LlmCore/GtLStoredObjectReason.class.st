@@ -14,6 +14,11 @@ GtLStoredObjectReason >> asReasonString [
 	^ self subclassResponsibility
 ]
 
+{ #category : #testing }
+GtLStoredObjectReason >> canReplayProvenance [
+	^ false
+]
+
 { #category : #printing }
 GtLStoredObjectReason >> gtDisplayOn: aStream [
 	aStream nextPutAll: self asReasonString

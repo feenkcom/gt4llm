@@ -33,10 +33,11 @@ GtLToolForLepiterSnippetEdit >> editSnippetFrom: anEditRequest [
 			^ GtLExceptionDomainObject new
 				freeze: error;
 				errorReason: 'Error while applying snippet change' ].
-	^ GtLLepiterSnippetModificationResult new
-		oldSnippet: oldSnippet;
-		newSnippet: (GtLLepiterSnippetWithContent fromSnippet: snippet);
-		yourself
+	^ self
+		recordDatabaseIn: (GtLLepiterSnippetModificationResult new
+				oldSnippet: oldSnippet;
+				newSnippet: (GtLLepiterSnippetWithContent fromSnippet: snippet);
+				yourself)
 ]
 
 { #category : #accessing }

@@ -22,7 +22,7 @@ GtLConversationOverviewExamples >> headingAlignsWithTitleColumn [
 	<gtExample>
 	| scripter heading list labels columnTitle conversationTitle |
 	scripter := self rowOpensOneConversation.
-	heading := ((scripter element childNamed: #header) query // BrLabel) anyOne.
+	heading := (scripter element query // #'conversation-overview-heading') anyOne.
 	list := (scripter element query // #'conversation-overview-list') anyOne.
 	labels := (list query // BrLabel) all.
 	columnTitle := labels detect: [ :aLabel | aLabel text asString = 'Title' ].
@@ -165,7 +165,7 @@ GtLConversationOverviewExamples >> newButtonStaysAtBottomLeft [
 	| scripter element heading footer externalButton internalButton buttonBottom list |
 	scripter := self headingAlignsWithTitleColumn.
 	element := scripter element.
-	heading := ((element childNamed: #header) query // BrLabel) anyOne.
+	heading := (element query // #'conversation-overview-heading') anyOne.
 	footer := element childNamed: #footer.
 	self
 		assert: (footer children collect: [ :aButton | aButton label asString ]) asArray

@@ -22,6 +22,22 @@ GtLStoredObjectExampleMethodReason >> asReasonString [
 	^ self exampleName
 ]
 
+{ #category : #testing }
+GtLStoredObjectExampleMethodReason >> canReplayProvenance [
+	^ true
+]
+
+{ #category : #accessing }
+GtLStoredObjectExampleMethodReason >> code [
+	^ String
+		streamContents: [ :stream | 
+			stream nextPutAll: exampleReference methodClassName.
+			exampleReference isClassSide ifFalse: [ stream nextPutAll: ' new' ].
+			stream
+				space;
+				nextPutAll: exampleReference methodName ]
+]
+
 { #category : #accessing }
 GtLStoredObjectExampleMethodReason >> exampleName [
 	^ self exampleReference ifNil: [ '' ] ifNotNil: [ :anExample | anExample signatureString ]

@@ -17,10 +17,7 @@ GtLClassDefinitionChangeDescriptionElement >> initialize [
 	self alignCenterLeft.
 
 	self addChild: (classNameLabel := self buildNewLabel).
-	self
-		addChild: (detailsLabel := self buildNewLabel
-			text: '').
-	
+	self addChild: (detailsLabel := self buildNewMetadataLabel text: '')
 ]
 
 { #category : #updating }
@@ -37,7 +34,6 @@ GtLClassDefinitionChangeDescriptionElement >> updateForChangeObject: aChangeResu
 
 { #category : #updating }
 GtLClassDefinitionChangeDescriptionElement >> updateForClassDefinitionChangeHistory: aClassHistory [
-	classNameLabel text: (aClassHistory targetClassName) asRopedText.
-	detailsLabel text: ('definition' asRopedText
-					foreground: (Smalltalk ui theme textColor mixed: 0.1 with: Color gray))
+	classNameLabel text: aClassHistory targetClassName.
+	detailsLabel text: 'definition'
 ]

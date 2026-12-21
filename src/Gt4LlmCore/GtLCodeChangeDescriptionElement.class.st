@@ -8,3 +8,8 @@ Class {
 GtLCodeChangeDescriptionElement >> buildNewLabel [
 	^ BrLabel new aptitude: BrGlamorousLabelAptitude new
 ]
+
+{ #category : #accessing }
+GtLCodeChangeDescriptionElement >> buildNewMetadataLabel [
+	^ BrLabel new aptitude: BrGlamorousMetadataLabelAptitude new
+]
