@@ -20,6 +20,21 @@ GtLLepiterSnippetsChangeResult >> allChangeResults [
 ]
 
 { #category : #views }
+GtLLepiterSnippetsChangeResult >> gtChangesDiffListFor: aView [
+	<gtView>
+	<gtLlmView>
+	self allChangeResults ifEmpty: [ ^ aView empty ].
+	^ aView columnedList
+		title: 'Snippet diffs';
+		priority: 1.5;
+		items: [ self allChangeResults ];
+		column: ''
+			stencil: [ :each | each gtViewChangeIcon asElement margin: (BlInsets top: 8) ]
+			width: 26;
+		column: 'Change' stencil: [ :each | self newDiffExpanderFor: each ]
+]
+
+{ #category : #views }
 GtLLepiterSnippetsChangeResult >> gtChangesFor: aView [
 	<gtView>
 	<gtLlmView>
@@ -69,6 +84,31 @@ GtLLepiterSnippetsChangeResult >> llmRawDataViewFor: aDataView [
 	^ aDataView forwardCollection
 		dataKey: 'snippets';
 		collection: [ self snippetResults ]
+]
+
+{ #category : #views }
+GtLLepiterSnippetsChangeResult >> newDiffExpanderFor: aSnippetChangeResult [
+	"A collapsed expander naming the change, with its diff as content"
+
+	^ BrExpander new
+		vFitContent;
+		hMatchParent;
+		margin: (BlInsets
+				top: 5
+				left: 0
+				bottom: 5
+				right: 5);
+		collapse;
+		aptitude: GtCoderExpanderAptitude new;
+		header: [ BrEditorElement new
+				constraintsDo: [ :c | 
+					c horizontal matchParent.
+					c vertical fitContent ];
+				editor: (BrTextEditorModel new
+						text: (aSnippetChangeResult llmChangeKind , ': '
+								, aSnippetChangeResult gtViewChangeTarget) asRopedText
+								glamorousRegularFont) ];
+		content: [ aSnippetChangeResult asDiffElement ]
 ]
 
 { #category : #printing }

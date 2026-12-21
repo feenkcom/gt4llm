@@ -448,13 +448,16 @@ GtLConversationOverviewElement >> startMcpServerOnPort: aPort [
 			ifNil: [ GtLMcpServer new
 					bindingAddress: #[127 0 0 1];
 					addTools: GtLTools gt;
+					addSummarizerSpecifications: GtLToolCallSummarizersRegistry defaultSpecifications;
 					yourself ].
 	server isRunning ifTrue: [ ^ self ].
 	previousPort := server port.
 	[ [ probe := Socket newTCP.
-	[ probe
-		bindTo: (server bindingAddress ifNil: [ SocketAddress zero ])
-		port: aPort ] ensure: [ probe destroy ].
+	[ Smalltalk os isWindows
+		ifTrue: [ (probe setOption: 'SO_REUSEADDR' value: 0) first = 0
+				ifFalse: [ SocketError signal: probe socketErrorMessage ] ].
+	probe bindTo: (server bindingAddress ifNil: [ SocketAddress zero ]) port: aPort ]
+		ensure: [ probe destroy ].
 	server
 		port: aPort;
 		start ]

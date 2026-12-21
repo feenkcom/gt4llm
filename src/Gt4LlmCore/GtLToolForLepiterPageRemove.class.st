@@ -55,20 +55,15 @@ GtLToolForLepiterPageRemove >> privatePerformToolCall: aToolCall inContext: anEx
 
 { #category : #private }
 GtLToolForLepiterPageRemove >> removePage: aPage [
-	"Remove aPage and answer what was removed; the database is taken before, as a removed page has none"
+	"Remove aPage and answer what was removed. The snapshot is taken before, as a removed page has no database"
 
-	| databaseId |
-	databaseId := GtLLepiterSnippetReference databaseIdOf: aPage database.
+	| snapshot |
+	snapshot := GtLLepiterPageWithContent fromPage: aPage.
 	[ aPage removeSelf ]
 		on: Error
 		do: [ :error | 
 			^ GtLExceptionDomainObject new
 				freeze: error;
 				errorReason: 'Error while removing page' ].
-	^ GtLLepiterPageRemoveDomainObject new
-		status: 'removed';
-		databaseId: databaseId;
-		pageUid: aPage uidString;
-		title: aPage title;
-		page: aPage
+	^ self recordDatabaseIn: (GtLLepiterPageRemovalResult removedPage: snapshot)
 ]

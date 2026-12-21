@@ -35,9 +35,10 @@ GtLToolForLepiterSnippetsCreate >> createSnippetFrom: snippetArguments [
 					^ GtLExceptionDomainObject new
 						freeze: error;
 						errorReason: 'Error while creating snippet' ].
-			GtLLepiterSnippetAdditionResult new
-				newSnippet: (GtLLepiterSnippetWithContent fromSnippet: snippet);
-				yourself ]
+			self
+				recordDatabaseIn: (GtLLepiterSnippetAdditionResult new
+						newSnippet: (GtLLepiterSnippetWithContent fromSnippet: snippet);
+						yourself) ]
 ]
 
 { #category : #accessing }

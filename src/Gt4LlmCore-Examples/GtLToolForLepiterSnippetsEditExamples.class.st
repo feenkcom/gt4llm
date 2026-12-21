@@ -62,6 +62,22 @@ GtLToolForLepiterSnippetsEditExamples >> edit: aSnippet to: aString [
 ]
 
 { #category : #examples }
+GtLToolForLepiterSnippetsEditExamples >> editResultsRecordTheDatabaseOfTheRequest [
+	"editLepiterSnippets edits each snippet with an editLepiterSnippet tool on its own database: each modification result has that database, and its Current snippet view finds the snippet there"
+
+	<gtExample>
+	| results |
+	results := self successfulSnippetsEdit result targetObject snippets.
+	self assert: results first database notNil.
+	self
+		assert: (results allSatisfy: [ :each | each database == results first database ]).
+	self
+		assert: (results first gtLiveSnippetFor: GtPhlowEmptyView new) title asString
+		equals: 'Current snippet'.
+	^ results
+]
+
+{ #category : #examples }
 GtLToolForLepiterSnippetsEditExamples >> emptySnippetsList [
 	"An empty list edits nothing and answers an empty list of results"
 
@@ -218,6 +234,23 @@ GtLToolForLepiterSnippetsEditExamples >> schemaOfTheEditRequests [
 				at: 'properties') at: 'snippetEdit')
 		equals: items.
 	^ schema
+]
+
+{ #category : #examples }
+GtLToolForLepiterSnippetsEditExamples >> snippetDiffsExpandToTheDiffOfEachChange [
+	"The Snippet diffs view lists each change as a collapsed expander named by its kind and snippet; expanding it shows the diff of the snippet"
+
+	<gtExample>
+	| result expander |
+	result := self successfulSnippetsEdit result targetObject.
+	self
+		assert: (result gtChangesDiffListFor: GtPhlowEmptyView new) title asString
+		equals: 'Snippet diffs'.
+	expander := result newDiffExpanderFor: result allChangeResults first.
+	self assert: expander isCollapsed.
+	expander expand.
+	self assert: expander isExpanded.
+	^ expander
 ]
 
 { #category : #examples }
