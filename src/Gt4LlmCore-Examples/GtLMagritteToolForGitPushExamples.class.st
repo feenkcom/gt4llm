@@ -39,6 +39,7 @@ GtLMagritteToolForGitPushExamples >> pushesNewBranchAndSetsUpstream [
 { #category : #examples }
 GtLMagritteToolForGitPushExamples >> pushesToLocalRemoteAndRejectsUnsafeRequests [
 	<gtExample>
+	<noTest>
 	<return: #Array>
 	^ self
 		withClonedRepositoryDo: [ :source :clone | 

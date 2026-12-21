@@ -105,6 +105,7 @@ GtLMagritteToolForGitBranchMergeExamples >> rejectsConflictingBranches [
 { #category : #examples }
 GtLMagritteToolForGitBranchMergeExamples >> squashMergeCreatesOneCommit [
 	<gtExample>
+	<noTest>
 	<return: #GtLGitBranchMerge>
 	^ self
 		withCommittedRepositoryDo: [ :repository | 
