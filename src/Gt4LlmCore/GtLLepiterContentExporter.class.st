@@ -39,17 +39,24 @@ GtLLepiterContentExporter >> errorPages [
 
 { #category : #'as yet unclassified' }
 GtLLepiterContentExporter >> export [
-	stream := WriteStream on: ''.
+	| aStream |
+	aStream := WriteStream on: ''.
+	self exportOn: aStream.
+	^ aStream contents
+]
+
+{ #category : #'as yet unclassified' }
+GtLLepiterContentExporter >> exportOn: aStream [
+	stream := aStream.
 	level := 0.
-	toExport do: [ :each | 
-		[ self visit: each ]
-			on: Error
-			do: [ :ex |
-				strictMode ifTrue:
-					[ ex pass ]
-				ifFalse:
-					[ self errorPages add: each -> ex freeze ] ] ].
-	^ stream contents
+	toExport
+		do: [ :each | 
+			[ self visit: each ]
+				on: Error
+				do: [ :ex | 
+					strictMode
+						ifTrue: [ ex pass ]
+						ifFalse: [ self errorPages add: each -> ex freeze ] ] ]
 ]
 
 { #category : #'as yet unclassified' }
