@@ -48,7 +48,7 @@ GtLMagritteToolForGitPackageAdditionExamples >> addExistingPackageAndRejectInval
 		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
 			(self packageOrganizer includesPackageNamed: packageName)
 				ifTrue: [ (RBRemovePackageChange removePackageNamed: packageName) execute ].
-			directory exists ifTrue: [ directory deleteAll ] ].
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ].
 	^ {result.
 		duplicate.
 		missingPackage.

@@ -35,5 +35,5 @@ GtLGitRemoteToolExamples >> withClonedRepositoryDo: aBlock [
 	^ aBlock value: source value: clone ]
 		ensure: [ clone ifNotNil: [ clone gtTerminateFileReaders; forget ].
 			source ifNotNil: [ source gtTerminateFileReaders; forget ].
-			directory exists ifTrue: [ directory deleteAll ] ]
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ]
 ]

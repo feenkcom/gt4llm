@@ -54,7 +54,7 @@ GtLMagritteToolForGitCommitExamples >> commitChangesAndRejectEmptyCommit [
 					'commitMessage' -> 'Change file'} asDictionary) result targetObject.
 	self assert: (missingRepository isKindOf: GtLMissingDomainObject) ]
 		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
-			directory exists ifTrue: [ directory deleteAll ] ].
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ].
 	^ {committed.
 		empty.
 		blankMessage.

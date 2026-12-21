@@ -169,5 +169,5 @@ GtLMagritteToolForGitBranchMergeExamples >> withCommittedRepositoryDo: aBlock [
 		force: true.
 	^ aBlock value: repository ]
 		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
-			directory exists ifTrue: [ directory deleteAll ] ]
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ]
 ]

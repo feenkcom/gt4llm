@@ -47,7 +47,7 @@ GtLMagritteToolForGitBranchCreationExamples >> createBranchAndRejectExistingBran
 	self assert: (dirty isKindOf: GtLGitToolFailure).
 	self assert: (repository hasLocalBranchNamed: 'another') equals: false ]
 		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
-			directory exists ifTrue: [ directory deleteAll ] ].
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ].
 	^ {created.
 		duplicate.
 		dirty}
