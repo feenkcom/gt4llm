@@ -46,7 +46,7 @@ GtLMagritteToolForGitBranchCreationExamples >> createBranchAndRejectExistingBran
 					'branchName' -> 'another'} asDictionary) result targetObject.
 	self assert: (dirty isKindOf: GtLGitToolFailure).
 	self assert: (repository hasLocalBranchNamed: 'another') equals: false ]
-		ensure: [ repository ifNotNil: [ repository forget ].
+		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
 			directory exists ifTrue: [ directory deleteAll ] ].
 	^ {created.
 		duplicate.

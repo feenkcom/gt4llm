@@ -33,7 +33,7 @@ GtLGitRemoteToolExamples >> withClonedRepositoryDo: aBlock [
 	clone name: directory basename , '-clone'.
 	clone register.
 	^ aBlock value: source value: clone ]
-		ensure: [ clone ifNotNil: [ clone forget ].
-			source ifNotNil: [ source forget ].
+		ensure: [ clone ifNotNil: [ clone gtTerminateFileReaders; forget ].
+			source ifNotNil: [ source gtTerminateFileReaders; forget ].
 			directory exists ifTrue: [ directory deleteAll ] ]
 ]

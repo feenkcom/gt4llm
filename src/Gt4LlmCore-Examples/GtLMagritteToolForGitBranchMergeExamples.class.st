@@ -167,6 +167,6 @@ GtLMagritteToolForGitBranchMergeExamples >> withCommittedRepositoryDo: aBlock [
 		withMessage: 'Initial commit'
 		force: true.
 	^ aBlock value: repository ]
-		ensure: [ repository ifNotNil: [ repository forget ].
+		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
 			directory exists ifTrue: [ directory deleteAll ] ]
 ]
