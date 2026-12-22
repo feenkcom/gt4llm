@@ -82,5 +82,5 @@ GtLInlineCodeReferenceGrammar >> symbol [
 	^ ((PP2PredicateObjectNode new
 		predicate: [ :character | character isLowercase ];
 		predicateMessage: 'lowercase letter expected';
-		yourself) , identifierPart star) flatten trim end
+		yourself) and , selector) flatten trim end
 ]

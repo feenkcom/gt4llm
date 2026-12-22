@@ -62,14 +62,14 @@ GtLInlineCodeReferenceParser >> existingFileReferenceFor: source [
 	(path first = $~
 		and: [ path size = 1
 				or: [ path second = $/ or: [ path second = FileSystem disk delimiter ] ] ])
-		ifTrue: [ path := path
-					copyReplaceFrom: 1
-					to: 1
-					with: FileLocator home asFileReference fullName ].
+		ifTrue: [ | home |
+			home := FileLocator home asFileReference fullName.
+			path := path size <= 2 ifTrue: [ home ] ifFalse: [ home , path allButFirst ] ].
 	^ [ reference := path asFileReference.
-	reference exists ifTrue: [ reference asAbsolute ] ]
-		on: FileSystemError
-		do: [ :error | nil ]
+	reference exists ifFalse: [ ^ nil ].
+	(reference isDirectory and: [ path ~= '.' and: [ path ~= reference fullName ] ])
+		ifTrue: [ ^ nil ].
+	reference asAbsolute ] on: FileSystemError do: [ :error | nil ]
 ]
 
 { #category : #grammar }
