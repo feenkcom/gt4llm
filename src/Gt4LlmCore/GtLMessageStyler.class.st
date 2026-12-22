@@ -60,6 +60,15 @@ GtLMessageStyler class >> textLinkButtonPadding: additionalPadding margin: addit
 
 { #category : #styling }
 GtLMessageStyler >> coderButtonAttributeWithLabel: aLabelBlock valid: isValid withTool: aBlock [
+	^ self
+		coderButtonAttributeWithLabel: aLabelBlock
+		valid: isValid
+		withTool: aBlock
+		annotation: nil
+]
+
+{ #category : #styling }
+GtLMessageStyler >> coderButtonAttributeWithLabel: aLabelBlock valid: isValid withTool: aBlock annotation: anAnnotation [
 	| anId |
 	anId := LeTextSnippetAttributeLabelElementId indexed: self nextUniqueId.
 	^ GtButtonAttribute new
@@ -70,6 +79,12 @@ GtLMessageStyler >> coderButtonAttributeWithLabel: aLabelBlock valid: isValid wi
 					margin: BlInsets empty
 					valid: isValid.
 			button aptitude defaultFont: button theme editor defaultCodeFont.
+			(anAnnotation notNil
+				and: [ (anAnnotation respondsTo: #hasContextMenuModel)
+						and: [ anAnnotation hasContextMenuModel ] ])
+				ifTrue: [ button
+						addAptitude: (BrGlamorousWithExplicitContextMenuAptitude new
+								handleSubmenu: [ anAnnotation contextMenuModelForHostElement: button ]) ].
 			button
 				id: anId;
 				label: aLabelBlock value;
@@ -457,7 +472,8 @@ GtLMessageStyler >> styleButton: anAnnotation for: object defaultLabel: aLabelBl
 							ifNil: [ aLabelBlock value: obj ]
 							ifNotNil: [ :node | node labelFor: obj ] ] ]
 			valid: isValid
-			withTool: aBlock.
+			withTool: aBlock
+			annotation: anAnnotation.
 	self text
 		attribute: attribute
 		from: anAnnotation parent startPosition
@@ -896,7 +912,9 @@ GtLMessageStyler >> styleSymbolButton: aSymbolAnnotation [
 	aSymbol := aSymbolAnnotation symbolValue.
 	aSymbol ifNil: [ ^ self ].
 
-	attribute := self symbolButtonAttributeFor: aSymbol.
+	attribute := self
+			symbolButtonAttributeFor: aSymbol
+			annotation: aSymbolAnnotation.
 
 	self text
 		attribute: attribute
@@ -922,6 +940,28 @@ GtLMessageStyler >> symbolButtonAttributeFor: aSymbol [
 					margin: BlInsets empty
 					valid: true.
 			button aptitude defaultFont: button theme editor defaultCodeFont.
+			button
+				label: '#' , aSymbol;
+				action: [ :aButton | aButton phlow spawnObject: aSymbol gtReferences ].	"beSmallSize;"
+			button ]
+]
+
+{ #category : #styling }
+GtLMessageStyler >> symbolButtonAttributeFor: aSymbol annotation: aSymbolAnnotation [
+	^ GtButtonAttribute new
+		beAppend;
+		stencil: [ | button |
+			button := self class
+					textLinkButtonPadding: (BlInsets top: 2)
+					margin: BlInsets empty
+					valid: true.
+			button aptitude defaultFont: button theme editor defaultCodeFont.
+			LeSnippetStylerVisitor
+				textLinkButton: button
+				contextMenuTarget: LeSymbolAnnotationActionTarget
+				object: aSymbol
+				context: (GtPhlowContext new at: #symbolAnnotation put: aSymbolAnnotation)
+				valid: true.
 			button
 				label: '#' , aSymbol;
 				action: [ :aButton | aButton phlow spawnObject: aSymbol gtReferences ].	"beSmallSize;"

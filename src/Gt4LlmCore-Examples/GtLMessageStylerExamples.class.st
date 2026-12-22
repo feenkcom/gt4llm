@@ -27,6 +27,31 @@ GtLMessageStylerExamples >> allAnnotationsDoNotFail [
 
 ]
 
+{ #category : #'examples - annotations' }
+GtLMessageStylerExamples >> annotationButtonsHaveContextMenus [
+	<gtExample>
+	| sources buttons scripter |
+	sources := #('{{gtClass:GtLMessageStyler}}' '{{gtMethod:GtLMessageStyler>>#text}}' '{{gtPackage:Gt4LlmCore}}' '{{gtSymbol:asString}}').
+	buttons := sources
+			collect: [ :source | 
+				| text attribute |
+				text := GtLMessageStyler new privateStyle: source asRopedText.
+				attribute := (text attributesAt: 1)
+						detect: [ :each | each isKindOf: GtButtonAttribute ].
+				attribute stencil build ].
+	buttons
+		do: [ :button | 
+			self
+				assert: (button aptitude children
+						anySatisfy: [ :each | each isKindOf: BrGlamorousWithExplicitContextMenuAptitude ]) ].
+	scripter := BlScripter new element: buttons first.
+	scripter menuStep
+		openContextMenu;
+		assertMenuContainerExist;
+		play.
+	^ scripter
+]
+
 { #category : #private }
 GtLMessageStylerExamples >> annotationSamples [
 	^ GtLTextSnippetExporterExamples new annotationSamples
@@ -424,6 +449,21 @@ GtLMessageStylerExamples >> gtGitRepositoryStylingMissingTarget [
 			pageButtonFor: '{{gtGitRepository:repository-that-does-not-exist}}'.
 	self assert: button label asString equals: 'repository-that-does-not-exist'.
 	self assert: button isEnabled equals: false.
+	^ button
+]
+
+{ #category : #'examples - annotations' }
+GtLMessageStylerExamples >> gtObjectButtonWithoutContextMenuProtocol [
+	<gtExample>
+	| text attribute button |
+	text := self gtObjectStylingWithSingleObject.
+	attribute := (text attributesAt: 1)
+			detect: [ :each | each isKindOf: GtButtonAttribute ].
+	button := attribute stencil build.
+	self assert: button isNotNil.
+	self
+		assert: (button aptitude children
+				noneSatisfy: [ :each | each isKindOf: BrGlamorousWithExplicitContextMenuAptitude ]).
 	^ button
 ]
 
