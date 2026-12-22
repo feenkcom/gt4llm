@@ -1315,6 +1315,20 @@ GtLMessageStylerExamples >> inlineCodeWithoutReferenceButtons [
 ]
 
 { #category : #examples }
+GtLMessageStylerExamples >> inlineDirectoryAliasHasNoFileButton [
+	<gtExample>
+	<return: #BlText>
+	| path source text |
+	path := '.' , FileSystem disk delimiter asString , '.'.
+	self assert: path asFileReference isDirectory.
+	source := 'Open `' , path , '`'.
+	text := GtLMessageStyler new privateStyle: source asRopedText.
+	self assert: text asString equals: source.
+	self assert: (self inlineButtonLabelsAndPositionsIn: text) isEmpty.
+	^ text
+]
+
+{ #category : #examples }
 GtLMessageStylerExamples >> inlineDirectoryPathOpensFileReference [
 	<gtExample>
 	| path source text editor scripter openedTool |
@@ -1451,6 +1465,18 @@ GtLMessageStylerExamples >> inlineInheritedMethodReferenceHasNoButton [
 	self assert: text asString equals: source.
 	self assert: (self inlineButtonLabelsAndPositionsIn: text) isEmpty.
 	^ text
+]
+
+{ #category : #examples }
+GtLMessageStylerExamples >> inlineKeywordSymbolReferenceButtonOpensReferences [
+	<gtExample>
+	^ self
+		inlineReferenceScripterFor: 'Something' , String cr , '`printOn:` something'
+		label: '#printOn:'
+		assertTool: [ :tool | 
+			self assert: (tool isKindOf: GtPhlowCompositeTool).
+			self assert: (tool object isKindOf: GtSearchReferencesFilter).
+			self assert: tool object object equals: #printOn: ]
 ]
 
 { #category : #examples }

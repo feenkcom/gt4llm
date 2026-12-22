@@ -251,6 +251,56 @@ GtLSmaCCToolCallsSummarizerExamples >> mixedParserActivity [
 ]
 
 { #category : #examples }
+GtLSmaCCToolCallsSummarizerExamples >> multiParserDiff [
+	<gtExample>
+	| model first second update group summary activity calls |
+	model := GtLSmaCCModel new.
+	first := self createIn: model definition: 'Expression : "x";'.
+	second := self
+			run: (GtLSmaCCToolForParserCreation new model: model)
+			with: {'parserCreation'
+						-> {'parserClass' -> 'GtLSmaCCCommandParser'.
+								'scannerClass' -> 'GtLSmaCCCommandScanner'.
+								'package' -> 'Gt4Llm-SmaCC'.
+								'definition' -> 'Command : "run";'} asDictionary} asDictionary.
+	update := self
+			updateIn: model
+			from: 'Expression : "x";'
+			to: 'Expression : "x"+;'.
+	group := GtLMessagesGroup new.
+	{first.
+		second.
+		update}
+		do: [ :call | 
+			group
+				add: (GtLToolMessage new
+						toolCall: call;
+						output: call result;
+						yourself) ].
+	summary := GtLSmaCCToolCallsSummarizer forMessages: group.
+	activity := summary combinedParserActivity.
+	calls := activity grammarChangeCalls.
+	self
+		assert: calls asArray
+		equals: {first.
+				second.
+				update}.
+	self
+		assert: ((activity diffHeaderFor: first)
+				beginsWith: 'GtLSmaCCSummaryExampleParser  ·  Define grammar').
+	self
+		assert: ((activity diffHeaderFor: second)
+				beginsWith: 'GtLSmaCCCommandParser  ·  Define grammar').
+	self
+		assert: ((activity diffHeaderFor: update)
+				beginsWith: 'GtLSmaCCSummaryExampleParser  ·  Update grammar').
+	self
+		assert: ((summary parserActivities first diffHeaderFor: first)
+				beginsWith: 'Define grammar').
+	^ summary
+]
+
+{ #category : #examples }
 GtLSmaCCToolCallsSummarizerExamples >> parserDiff [
 	<gtExample>
 	| activities activity calls creation update expander stencil other |
