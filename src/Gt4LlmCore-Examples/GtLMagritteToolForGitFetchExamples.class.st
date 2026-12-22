@@ -10,7 +10,6 @@ Class {
 { #category : #examples }
 GtLMagritteToolForGitFetchExamples >> fetchesRemoteCommitWithoutChangingHead [
 	<gtExample>
-	<noTest>
 	<return: #Array>
 	^ self
 		withClonedRepositoryDo: [ :source :clone | 

@@ -10,7 +10,6 @@ Class {
 { #category : #examples }
 GtLMagritteToolForGitPushExamples >> pushesNewBranchAndSetsUpstream [
 	<gtExample>
-	<noTest>
 	<return: #GtLGitRepositoryOperation>
 	^ self
 		withClonedRepositoryDo: [ :source :clone | 
@@ -40,7 +39,6 @@ GtLMagritteToolForGitPushExamples >> pushesNewBranchAndSetsUpstream [
 { #category : #examples }
 GtLMagritteToolForGitPushExamples >> pushesToLocalRemoteAndRejectsUnsafeRequests [
 	<gtExample>
-	<noTest>
 	<return: #Array>
 	^ self
 		withClonedRepositoryDo: [ :source :clone | 
