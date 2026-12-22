@@ -8,6 +8,35 @@ Class {
 }
 
 { #category : #examples }
+GtLMethodsRemovalResultExamples >> methodListExpandsToTheRemovedSource [
+	<gtExample>
+	| result expander |
+	result := self methodsRemovalResultCreation.
+	self
+		assert: (result gtMethodsListFor: GtPhlowEmptyView new) title asString
+		equals: 'Method list'.
+	expander := result newRemovedMethodExpanderFor: result methods first.
+	self assert: expander isCollapsed.
+	expander expand.
+	self assert: expander isExpanded.
+	self
+		assert: result methods first oldStateMethodSourceCode
+		equals: 'method1 ^ 1'.
+	self assert: result methods first newStateMethodSourceCode isEmpty.
+	^ expander
+]
+
+{ #category : #examples }
+GtLMethodsRemovalResultExamples >> methodListIsEmptyWithoutMethods [
+	<gtExample>
+	| result |
+	result := GtLMethodsRemovalResult new.
+	self
+		assert: ((result gtMethodsListFor: GtPhlowEmptyView new) isKindOf: GtPhlowEmptyView).
+	^ result
+]
+
+{ #category : #examples }
 GtLMethodsRemovalResultExamples >> methodsRemovalResultCreation [
 	<gtExample>
 	| methodOne methodTwo result |
