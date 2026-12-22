@@ -18,12 +18,10 @@ GtLToolForLepiterPageCreate >> createPageTitled: aTitle in: aDatabase [
 					errorMessage: 'A page titled ' , aTitle printString , ' is already in '
 							, aDatabase databaseName asString , ': use it or choose another title';
 					yourself ].
-	^ GtLLepiterPageCreateDomainObject new
-		status: 'created';
-		databaseId: (GtLLepiterSnippetReference databaseIdOf: aDatabase);
-		pageUid: page uidString;
-		title: page title;
-		page: page
+	^ self
+		recordDatabaseIn: (GtLLepiterPageAdditionResult new
+				newPage: (GtLLepiterPageWithContent fromPage: page);
+				yourself)
 ]
 
 { #category : #magritte }

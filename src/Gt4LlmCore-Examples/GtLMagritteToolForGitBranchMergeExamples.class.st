@@ -7,6 +7,22 @@ Class {
 	#category : #'Gt4LlmCore-Examples-Examples'
 }
 
+{ #category : #private }
+GtLMagritteToolForGitBranchMergeExamples >> isolateGitConfigOf: aRepository [
+	aRepository
+		runGitWithArgs: {'config'.
+				'user.name'.
+				'Example Author'}.
+	aRepository
+		runGitWithArgs: {'config'.
+				'user.email'.
+				'example@example.com'}.
+	aRepository
+		runGitWithArgs: {'config'.
+				'commit.gpgsign'.
+				'false'}
+]
+
 { #category : #examples }
 GtLMagritteToolForGitBranchMergeExamples >> normalMergePreservesFeatureCommit [
 	<gtExample>
@@ -146,6 +162,13 @@ GtLMagritteToolForGitBranchMergeExamples >> squashMergeCreatesOneCommit [
 								'--format=%s'.
 								'HEAD'}) first
 				equals: 'One feature commit'.
+			self
+				assert: (repository
+						runGitWithArgs: {'show'.
+								'-s'.
+								'--format=%G?'.
+								'HEAD'}) first
+				equals: 'N'.
 			result ]
 ]
 
@@ -159,6 +182,7 @@ GtLMagritteToolForGitBranchMergeExamples >> withCommittedRepositoryDo: aBlock [
 			subdirectory: 'src';
 			createNewRepositoryNamed: directory basename.
 	repository register.
+	self isolateGitConfigOf: repository.
 	file := directory / 'initial.txt'.
 	file writeStreamDo: [ :stream | stream nextPutAll: 'initial' ].
 	repository addFileToIndex: file basename.
@@ -167,6 +191,9 @@ GtLMagritteToolForGitBranchMergeExamples >> withCommittedRepositoryDo: aBlock [
 		withMessage: 'Initial commit'
 		force: true.
 	^ aBlock value: repository ]
-		ensure: [ repository ifNotNil: [ repository forget ].
-			directory exists ifTrue: [ directory deleteAll ] ]
+		ensure: [ repository
+				ifNotNil: [ repository
+						gtTerminateFileReaders;
+						forget ].
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ]
 ]

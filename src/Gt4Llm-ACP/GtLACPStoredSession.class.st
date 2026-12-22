@@ -24,7 +24,7 @@ GtLACPStoredSession class >> sessionsView: aView items: aBlock [
 		items: aBlock;
 		column: 'Agent'
 			text: #agentName
-			width: 50;
+			width: 75;
 		column: 'Title' text: #title;
 		column: 'Project directory'
 			text: [ :each | 

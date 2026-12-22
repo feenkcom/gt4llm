@@ -13,6 +13,7 @@ Class {
 { #category : #views }
 GtLMethodsRemovalResult >> gtMethodsFor: aView [
 	<gtView>
+	<gtLlmView>
 	^ aView list
 		title: 'Methods';
 		priority: 1;
@@ -21,6 +22,20 @@ GtLMethodsRemovalResult >> gtMethodsFor: aView [
 			each isGtLlmErrorDomainObject
 				ifTrue: [ each printString ]
 				ifFalse: [ each removedMethod methodReference signatureString , ' — ' , each status ] ]
+]
+
+{ #category : #views }
+GtLMethodsRemovalResult >> gtMethodsListFor: aView [
+	<gtView>
+	<gtLlmView>
+	methods ifNil: [ ^ aView empty ].
+
+	^ aView columnedList
+		title: 'Method list';
+		priority: 2;
+		items: [ self successfulMethodsRemovalResult ];
+		column: 'Removed method'
+			stencil: [ :each | self newRemovedMethodExpanderFor: each ]
 ]
 
 { #category : #testing }
@@ -66,6 +81,28 @@ GtLMethodsRemovalResult >> methodsDescription [
 { #category : #accessing }
 GtLMethodsRemovalResult >> methodsRemovalResult [
 	^ self methods
+]
+
+{ #category : #views }
+GtLMethodsRemovalResult >> newRemovedMethodExpanderFor: aMethodRemovalResult [
+	^ BrExpander new
+		vFitContent;
+		hMatchParent;
+		margin: (BlInsets
+				top: 5
+				left: 0
+				bottom: 5
+				right: 5);
+		collapse;
+		aptitude: GtCoderExpanderAptitude new;
+		header: [ BrEditorElement new
+				constraintsDo: [ :c | 
+					c horizontal matchParent.
+					c vertical fitContent ];
+				editor: (BrTextEditorModel new
+						text: aMethodRemovalResult removedMethod methodReference signatureString asRopedText
+								glamorousRegularFont) ];
+		content: [ aMethodRemovalResult asDiffElement ]
 ]
 
 { #category : #printing }

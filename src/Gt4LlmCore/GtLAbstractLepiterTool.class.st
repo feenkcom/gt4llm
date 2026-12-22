@@ -4,6 +4,7 @@ I am the abstract superclass of the Lepiter tools: the database and page tools (
 I hold what they share:
 - the `database` in which they look databases, pages and snippets up: the logical database unless another one is given (examples use detached databases);
 - the {{gtClass:GtLLepiterSnippetLocator}} that resolves the ids, with the same refusals for every tool, and refuses ambiguous ones (`snippetLocator`);
+- the recording of the given database in the change results ({{gtMethod:GtLAbstractLepiterTool>>#recordDatabaseIn:}}), so that their views find the snippets and pages where the request found them;
 - the check of blank arguments: the JSON schema already refuses absent and null required arguments, so only blank strings reach the tools. Snippet tools read Magritte request objects ({{gtMethod:GtLAbstractLepiterTool>>#missingArgumentAmong:in:}}), page tools the arguments of the call ({{gtMethod:GtLAbstractLepiterTool>>#missingArgumentAmong:inArguments:}});
 - whether a request names the snippet of an earlier result of the same call, used to refuse a snippet edited or removed twice in one call ({{gtMethod:GtLAbstractLepiterTool>>#isReference:requestedBy:}}).
 "
@@ -87,6 +88,14 @@ GtLAbstractLepiterTool >> missingArgumentAmong: theArgumentNames inArguments: an
 		missingArgumentAmong: theArgumentNames
 		in: anArgumentsDictionary
 		valueOf: [ :aName | anArgumentsDictionary at: aName ifAbsent: [ nil ] ]
+]
+
+{ #category : #private }
+GtLAbstractLepiterTool >> recordDatabaseIn: aLepiterChangeResult [
+	"Record in aLepiterChangeResult, and in the results nested in it, the database I was given, so that their views find the snippets and pages there. Nothing is recorded when I use the logical database, which is then looked up when a view needs it"
+
+	aLepiterChangeResult allResults do: [ :each | each database: database ].
+	^ aLepiterChangeResult
 ]
 
 { #category : #accessing }

@@ -45,10 +45,10 @@ GtLMagritteToolForGitPackageAdditionExamples >> addExistingPackageAndRejectInval
 			withArguments: {'repositoryName' -> 'Gt4LlmRepositoryThatDoesNotExist'.
 					'packageName' -> packageName} asDictionary) result targetObject.
 	self assert: (missingRepository isKindOf: GtLMissingDomainObject) ]
-		ensure: [ repository ifNotNil: [ repository forget ].
+		ensure: [ repository ifNotNil: [ repository gtTerminateFileReaders; forget ].
 			(self packageOrganizer includesPackageNamed: packageName)
 				ifTrue: [ (RBRemovePackageChange removePackageNamed: packageName) execute ].
-			directory exists ifTrue: [ directory deleteAll ] ].
+			directory exists ifTrue: [ directory gtDeleteAllWithRetries ] ].
 	^ {result.
 		duplicate.
 		missingPackage.

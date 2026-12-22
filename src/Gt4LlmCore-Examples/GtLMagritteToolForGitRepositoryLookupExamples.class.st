@@ -36,7 +36,7 @@ GtLMagritteToolForGitRepositoryLookupExamples >> lookupRepositoryAnswersItsBranc
 	self
 		assert: answers
 		equals: {aRepository name. aRepository head name. anOriginUrl} ]
-		ensure: [ aRepository ifNotNil: [ aRepository forget ].
-			aDirectory exists ifTrue: [ aDirectory deleteAll ] ].
+		ensure: [ aRepository ifNotNil: [ aRepository gtTerminateFileReaders; forget ].
+			aDirectory exists ifTrue: [ aDirectory gtDeleteAllWithRetries ] ].
 	^ answers
 ]

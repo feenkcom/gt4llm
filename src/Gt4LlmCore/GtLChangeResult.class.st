@@ -1,5 +1,5 @@
 "
-I am the abstract superclass of the results that describe one change made by a tool or a refactoring: the code change results ({{gtClass:GtLCodeChangeResult}}) and the Lepiter snippet change results ({{gtClass:GtLLepiterSnippetChangeResult}}).
+I am the abstract superclass of the results that describe one change made by a tool or a refactoring: the code change results ({{gtClass:GtLCodeChangeResult}}) and the Lepiter change results ({{gtClass:GtLLepiterChangeResult}}), of snippets ({{gtClass:GtLLepiterSnippetChangeResult}}) and of pages ({{gtClass:GtLLepiterPageChangeResult}}).
 
 I hold the protocol that reports and views share:
 - `llmChangeKind`, `llmChangeTarget` and `llmChangeEntry`, used by the refactoring reports ({{gtClass:GtLRefactoringResult}});
@@ -7,7 +7,7 @@ I hold the protocol that reports and views share:
 - `gtViewChangeIcon`, with the shared icons on my class side;
 - `isLepiterChangeResult`.
 
-A result is built from snapshots and never holds the live method, class or snippet it describes.
+A result is built from snapshots and never holds the live method, class, snippet or page it describes.
 "
 Class {
 	#name : #GtLChangeResult,
@@ -58,7 +58,7 @@ GtLChangeResult >> isErrorDomainObject [
 
 { #category : #testing }
 GtLChangeResult >> isLepiterChangeResult [
-	"Return true if I describe the change of a Lepiter snippet"
+	"Return true if I describe the change of a Lepiter snippet or page"
 
 	^ false
 ]
