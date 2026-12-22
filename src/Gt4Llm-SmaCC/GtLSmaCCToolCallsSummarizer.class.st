@@ -36,6 +36,19 @@ GtLSmaCCToolCallsSummarizer >> addSmaCCToolCall: aToolCall [
 	activity add: aToolCall
 ]
 
+{ #category : #private }
+GtLSmaCCToolCallsSummarizer >> combinedParserActivity [
+	^ GtLSmaCCParserActivity new
+		addAll: self relevantToolCalls;
+		yourself
+]
+
+{ #category : #'gt - extensions' }
+GtLSmaCCToolCallsSummarizer >> gtDiffFor: aView [
+	<gtView>
+	^ self combinedParserActivity gtDiffFor: aView
+]
+
 { #category : #views }
 GtLSmaCCToolCallsSummarizer >> gtParsersFor: aView [
 	<gtView>

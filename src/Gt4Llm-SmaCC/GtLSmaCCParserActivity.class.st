@@ -72,6 +72,8 @@ GtLSmaCCParserActivity >> diffExpanderStencil [
 GtLSmaCCParserActivity >> diffHeaderFor: aCall [
 	| summary |
 	summary := self grammarChangeSummaryFor: aCall.
+	self parserClass
+		ifNil: [ summary := aCall result targetObject parserClass asString , '  ·  ' , summary ].
 	^ aCall executionStartTime
 		ifNil: [ summary ]
 		ifNotNil: [ :time | summary , '  ·  ' , time asTime print24 ]
@@ -154,7 +156,7 @@ GtLSmaCCParserActivity >> gtDiffFor: aView [
 
 { #category : #printing }
 GtLSmaCCParserActivity >> gtDisplayOn: aStream [
-	aStream nextPutAll: parserClass
+	aStream nextPutAll: (parserClass ifNil: [ 'All parsers' ])
 ]
 
 { #category : #views }
