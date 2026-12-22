@@ -1,5 +1,5 @@
 "
-I hold the messages from a starting item on (a chat message, or an ACP turn, message or tool call), including it, together with the tool call summarizers built for them. For a chat they are the chat messages (user, reply and nested tool messages); for an ACP session they are the MCP tool messages of its tool calls. I show the views of the relevant summarizers, like GtLReplyMessage. See GtLChat>>#summaryFromMessage: and GtLACPSession>>#summaryFromTurn:item:.
+I hold the messages from a starting item on (a chat message, or an ACP turn, message or tool call), including it, together with the summarizers built for them. For a chat they are the chat messages (user, reply and nested tool messages); for an ACP session they are the MCP tool messages of its tool calls. I show the views of the relevant summarizers, like GtLReplyMessage. See GtLChat>>#summaryFromMessage: and GtLACPSession>>#summaryFromTurn:item:.
 "
 Class {
 	#name : #GtLMessagesSummary,

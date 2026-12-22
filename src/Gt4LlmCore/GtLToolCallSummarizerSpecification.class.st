@@ -20,6 +20,14 @@ GtLToolCallSummarizerSpecification class >> forSummarizerClass: aClass [
 ]
 
 { #category : #building }
+GtLToolCallSummarizerSpecification >> buildForConversation: aSummarizedConversation [
+	^ self summarizerClass new
+		summarizerSpecification: self;
+		initializeWithConversation: aSummarizedConversation;
+		yourself
+]
+
+{ #category : #building }
 GtLToolCallSummarizerSpecification >> buildForMessages: aMessagesGroup [
 	^ self summarizerClass new
 			summarizerSpecification: self;
@@ -85,13 +93,21 @@ GtLToolCallSummarizerSpecification >> isApplicableInTheCurrentSystem [
 ]
 
 { #category : #testing }
+GtLToolCallSummarizerSpecification >> isApplicableToConversation: aSummarizedConversation [
+	^ self isApplicableInTheCurrentSystem
+		and: [ self summarizerClass isApplicableToConversation: aSummarizedConversation ]
+]
+
+{ #category : #testing }
 GtLToolCallSummarizerSpecification >> isApplicableToMessages: aMessagesGroup [
 	^ self isApplicableInTheCurrentSystem
+		and: [ self summarizerClass isApplicableToMessages: aMessagesGroup ]
 ]
 
 { #category : #testing }
 GtLToolCallSummarizerSpecification >> isApplicableToToolCalls: aToolCallsGroup [
 	^ self isApplicableInTheCurrentSystem
+		and: [ self summarizerClass isApplicableToToolCalls: aToolCallsGroup ]
 ]
 
 { #category : #testing }

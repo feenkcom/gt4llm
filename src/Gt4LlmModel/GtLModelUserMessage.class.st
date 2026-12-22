@@ -39,12 +39,10 @@ GtLModelUserMessage >> configureWithCompactionExecution [
 { #category : #accessing }
 GtLModelUserMessage >> contentText [
 	| visitorResult dataViews result |
-
 	dataViews := self computeContentDataViewFromInputModels.
-	visitorResult := GtLUserMessageDataViewVisitor new visitNodes: { dataViews }.
-	result := visitorResult select: [ :assoc |
-		assoc key = 'content' ].
-	^ result first value.
+	visitorResult := GtLUserMessageDataViewVisitor new visitNodes: {dataViews}.
+	result := visitorResult select: [ :assoc | assoc key = 'content' ].
+	^ result ifEmpty: [ '' ] ifNotEmpty: [ :theResults | theResults first value ]
 ]
 
 { #category : #accessing }

@@ -179,13 +179,8 @@ GtLACPToolCall >> mcpToolMessage [
 
 { #category : #accessing }
 GtLACPToolCall >> mcpToolMessageIn: aServer [
- | toolCallId |
- aServer ifNil: [ ^ nil ].
- toolCallId := self id.
- toolCallId ifNil: [ ^ nil ].
- ^ aServer historySnapshot
-  detect: [ :each | each toolCall id = toolCallId ]
-  ifNone: [ nil ]
+	^ aServer
+		ifNotNil: [ :theServer | theServer toolMessageWithToolCallId: self id ]
 ]
 
 { #category : #accessing }

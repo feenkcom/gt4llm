@@ -572,14 +572,16 @@ GtLChat >> gtViewObjectStorageFor: aView [
 GtLChat >> gtViewsInContext: aPhlowContext [
 	| collectedViews |
 	collectedViews := Array
-		streamContents: [ :aStream |
-			aStream nextPutAll: (super gtViewsInContext: aPhlowContext).
-			self gtInspectorTargetModels do: [ :eachTargetModel |
-				aStream nextPutAll: (GtPhlowViewsCollector new
-					fromObject: eachTargetModel;
-					pragmaNames: GtLSettings messageViewPragmaNames;
-					context: aPhlowContext;
-					collect) ] ].
+			streamContents: [ :aStream | 
+				aStream nextPutAll: (super gtViewsInContext: aPhlowContext).
+				self gtInspectorTargetModels
+					do: [ :eachTargetModel | 
+						aStream
+							nextPutAll: (GtPhlowViewsCollector new
+									fromObject: eachTargetModel;
+									pragmaNames: GtLSettings messageViewPragmaNames;
+									context: aPhlowContext;
+									collect) ] ].
 
 	GtPhlowUtility sortByPriority: collectedViews.
 
@@ -729,6 +731,22 @@ GtLChat >> notifyMessageAdded: aMessage [
 { #category : #accessing }
 GtLChat >> objectStorage [
 	^ objectStorage
+]
+
+{ #category : #summaries }
+GtLChat >> partialTurnFrom: aMessage in: aMessagesGroup [
+	"A summary that starts inside a reply holds the rest of that reply as a partial turn"
+
+	| topMessages innerMessages |
+	topMessages := self messages items copy.
+	innerMessages := aMessagesGroup items
+			reject: [ :each | topMessages identityIncludes: each ].
+	innerMessages ifEmpty: [ ^ nil ].
+	^ GtLSummarizedTurn
+		source: (topMessages
+				detect: [ :each | each isReplyMessage and: [ each includesMessage: aMessage ] ])
+		messages: (GtLMessagesGroup withAll: innerMessages)
+		isPartial: true
 ]
 
 { #category : #'api - communication' }
@@ -976,6 +994,33 @@ GtLChat >> stringResponse [
 			name: 'String')
 ]
 
+{ #category : #summarizers }
+GtLChat >> summarizedConversation [
+	^ GtLSummarizedConversation
+		messages: self messages
+		turns: (self messages items copy
+				select: [ :each | each isReplyMessage ]
+				thenCollect: [ :each | each asSummarizedTurn ])
+		objectStorage: self objectStorage
+]
+
+{ #category : #summarizers }
+GtLChat >> summarizedConversationFrom: aMessage [
+	| selectedMessages turns |
+	selectedMessages := self messagesFrom: aMessage.
+	turns := OrderedCollection new.
+	(self partialTurnFrom: aMessage in: selectedMessages)
+		ifNotNil: [ :aTurn | turns add: aTurn ].
+	turns
+		addAll: (selectedMessages items
+				select: [ :each | each isReplyMessage ]
+				thenCollect: [ :each | each asSummarizedTurn ]).
+	^ GtLSummarizedConversation
+		messages: selectedMessages
+		turns: turns
+		objectStorage: self objectStorage
+]
+
 { #category : #accessing }
 GtLChat >> summarizersRegistry [
 	^ summarizersRegistry
@@ -988,13 +1033,13 @@ GtLChat >> summarizersRegistry: aRegistry [
 
 { #category : #actions }
 GtLChat >> summaryFromMessage: aMessage [
-	| selectedMessages |
-	selectedMessages := self messagesFrom: aMessage.
+	| conversation |
+	conversation := self summarizedConversationFrom: aMessage.
 	^ GtLMessagesSummary new
 		startItem: aMessage;
-		messages: selectedMessages;
-		summarizers: (summarizersRegistry copy summarizersForMessages: selectedMessages);
-		objectStorage: objectStorage;
+		messages: conversation messages;
+		summarizers: (summarizersRegistry copy summarizersForConversation: conversation);
+		objectStorage: conversation objectStorage;
 		yourself
 ]
 
@@ -1022,8 +1067,9 @@ GtLChat >> updateLastUpdate [
 
 { #category : #updating }
 GtLChat >> updateToolSummarizers [
-	self provider state = GtLProviderState idle  ifTrue: [
-		summarizersRegistry updateSummarizersForMessages: self messages ]
+	self provider state = GtLProviderState idle
+		ifTrue: [ summarizersRegistry
+				updateSummarizersForConversation: self summarizedConversation ]
 ]
 
 { #category : #accessing }
@@ -1054,5 +1100,6 @@ GtLChat >> when: anAnnouncementClass send: aSelector to: anObject [
 { #category : #configuring }
 GtLChat >> withDefaultSummarizers [
 	self addDefaultSummarizerSpecifications.
-	summarizersRegistry updateSummarizersForMessages: self messages.
+	summarizersRegistry
+		updateSummarizersForConversation: self summarizedConversation
 ]

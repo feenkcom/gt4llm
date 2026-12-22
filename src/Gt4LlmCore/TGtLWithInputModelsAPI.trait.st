@@ -127,6 +127,17 @@ TGtLWithInputModelsAPI >> pdfs: aCollection [
 		GtLPdfFile fileReference: each ])
 ]
 
+{ #category : #accessing }
+TGtLWithInputModelsAPI >> promptText [
+	"My inputs as the user wrote them, one per line, not the content sent to the model"
+
+	^ String
+		streamContents: [ :aStream | 
+			self inputModels
+				do: [ :each | each addPromptTextTo: aStream ]
+				separatedBy: [ aStream cr ] ]
+]
+
 { #category : #printing }
 TGtLWithInputModelsAPI >> string: aString [
 	self

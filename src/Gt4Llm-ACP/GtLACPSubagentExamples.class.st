@@ -1129,7 +1129,9 @@ GtLACPSubagentExamples >> delegatedToolCallsInMainChat [
 		assert: grandchild currentTurn assistantMessage mcpToolMessages size
 		equals: 1.
 	self
-		assert: root summarizersRegistry relevantCurrentSummarizers first relevantToolCalls size
+		assert: (root summarizersRegistry relevantCurrentSummarizers
+				detect: [ :each | each class = GtLToolCallsByTypeSummarizer ])
+				relevantToolCalls size
 		equals: 3.
 	self
 		assert: turn assistantMessage relevantToolCallsSummarizers first relevantToolCalls size

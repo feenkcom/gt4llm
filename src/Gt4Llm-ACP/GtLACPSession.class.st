@@ -328,6 +328,11 @@ GtLACPSession >> currentTurn [
 ]
 
 { #category : #accessing }
+GtLACPSession >> descendantSessions [
+	^ self childSessions flatCollect: [ :each | {each} , each descendantSessions ]
+]
+
+{ #category : #accessing }
 GtLACPSession >> directory [
  ^ self isSubagent ifTrue: [ parentSubagent directory ] ifFalse: [ directory ]
 ]
@@ -543,7 +548,7 @@ GtLACPSession >> gtSessionFor: aView [
 	<gtLlmView>
 	^ aView columnedList
 		title: 'Session';
-		priority: 10;
+		priority: 19;
 		items: [ {'Project directory' -> directory.
 				'Remote session ID' -> remoteSessionId.
 				'Status' -> self state.
@@ -1320,6 +1325,52 @@ GtLACPSession >> subagents [
  ^ subagents ifNil: [ subagents := OrderedCollection new ]
 ]
 
+{ #category : #summaries }
+GtLACPSession >> summarizedConversation [
+	| messages |
+	messages := self mcpToolMessages.
+	^ self
+		summarizedConversationOf: messages
+		turns: (self summarizedPromptTurns collect: [ :each | each asSummarizedTurn ])
+]
+
+{ #category : #summaries }
+GtLACPSession >> summarizedConversationFromTurn: aTurn item: anItem [
+	| messages fromTurns |
+	messages := self
+			mcpToolMessagesFor: (self toolCallsFromTurn: aTurn item: anItem).
+	fromTurns := self turnsFrom: aTurn.
+	^ self
+		summarizedConversationOf: messages
+		turns: (fromTurns
+				ifEmpty: [ #() ]
+				ifNotEmpty: [ {aTurn summarizedTurnFrom: anItem}
+						, (fromTurns allButFirst collect: [ :each | each asSummarizedTurn ]) ])
+]
+
+{ #category : #summaries }
+GtLACPSession >> summarizedConversationOf: aMessagesGroup turns: aCollectionOfSummarizedTurns [
+	"The turns are built after aMessagesGroup. A running session can get new tool calls in between; the turns leave them out, so that they hold the messages the other summarizers get, until the next refresh"
+
+	| messages |
+	messages := aMessagesGroup items asIdentitySet.
+	^ GtLSummarizedConversation
+		messages: aMessagesGroup
+		turns: (aCollectionOfSummarizedTurns
+				collect: [ :each | each withOnlyMessagesIn: messages ])
+		objectStorage: self objectStorage
+]
+
+{ #category : #summaries }
+GtLACPSession >> summarizedPromptTurns [
+	"My turns hold the work of their delegated turns. The turns of subagents that started outside any turn hold their own work; they come in the order the turns started"
+
+	^ turns copy
+		, (self descendantSessions
+				flatCollect: [ :each | each turns copy select: [ :aTurn | aTurn parentTurn isNil ] ])
+		sorted: [ :a :b | a startedAt <= b startedAt ]
+]
+
 { #category : #private }
 GtLACPSession >> summarizerViewsFor: summarizers inContext: aContext [
 	| views |
@@ -1349,15 +1400,27 @@ GtLACPSession >> summarizersRegistry: aRegistry [
 
 { #category : #summaries }
 GtLACPSession >> summaryFromTurn: aTurn item: anItem [
-	| messages |
-	messages := self
-			mcpToolMessagesFor: (self toolCallsFromTurn: aTurn item: anItem).
+	^ self
+		summaryOf: (self summarizedConversationFromTurn: aTurn item: anItem)
+		startingAt: (anItem ifNil: [ aTurn ])
+]
+
+{ #category : #summaries }
+GtLACPSession >> summaryOf: aSummarizedConversation startingAt: aStartItem [
 	^ GtLMessagesSummary new
-		startItem: (anItem ifNil: [ aTurn ]);
-		messages: messages;
-		summarizers: (self summarizersRegistry copy summarizersForMessages: messages);
-		objectStorage: self objectStorage;
+		startItem: aStartItem;
+		messages: aSummarizedConversation messages;
+		summarizers: (self summarizersRegistry copy
+				summarizersForConversation: aSummarizedConversation);
+		objectStorage: aSummarizedConversation objectStorage;
 		yourself
+]
+
+{ #category : #summaries }
+GtLACPSession >> summaryOfSession [
+	"All my work, also the one of subagents that worked outside my turns"
+
+	^ self summaryOf: self summarizedConversation startingAt: self
 ]
 
 { #category : #accessing }
@@ -1374,13 +1437,11 @@ GtLACPSession >> systemPrompt: aSystemPrompt [
 
 { #category : #summaries }
 GtLACPSession >> toolCallsFromTurn: aTurn item: anItem [
-	| allTurns turnIndex |
-	allTurns := turns copy.
-	turnIndex := allTurns identityIndexOf: aTurn.
-	turnIndex = 0 ifTrue: [ ^ #() ].
+	| fromTurns |
+	fromTurns := self turnsFrom: aTurn.
+	fromTurns ifEmpty: [ ^ #() ].
 	^ (aTurn toolCallsFrom: anItem)
-		, ((allTurns allButFirst: turnIndex)
-				flatCollect: [ :each | each allToolCalls copy ])
+		, (fromTurns allButFirst flatCollect: [ :each | each allToolCalls copy ])
 ]
 
 { #category : #accessing }
@@ -1391,6 +1452,17 @@ GtLACPSession >> turns [
 { #category : #accessing }
 GtLACPSession >> turns: anObject [
  turns := anObject
+]
+
+{ #category : #summaries }
+GtLACPSession >> turnsFrom: aTurn [
+	"aTurn and my turns after it, or none when aTurn is not one of my turns"
+
+	| allTurns turnIndex |
+	allTurns := turns copy.
+	turnIndex := allTurns identityIndexOf: aTurn.
+	turnIndex = 0 ifTrue: [ ^ #() ].
+	^ allTurns allButFirst: turnIndex - 1
 ]
 
 { #category : #commands }
@@ -1441,8 +1513,9 @@ GtLACPSession >> updateSettingsFrom: aDictionary [
 
 { #category : #summarizers }
 GtLACPSession >> updateToolSummarizers [
- self summarizersRegistry updateSummarizersForMessages: self mcpToolMessages.
- parentSubagent ifNotNil: [ parentSubagent parentSession updateToolSummarizers ]
+	self summarizersRegistry
+		updateSummarizersForConversation: self summarizedConversation.
+	parentSubagent ifNotNil: [ parentSubagent parentSession updateToolSummarizers ]
 ]
 
 { #category : #accessing }
