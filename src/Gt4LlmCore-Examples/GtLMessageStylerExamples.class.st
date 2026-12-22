@@ -453,18 +453,132 @@ GtLMessageStylerExamples >> gtGitRepositoryStylingMissingTarget [
 ]
 
 { #category : #'examples - annotations' }
-GtLMessageStylerExamples >> gtObjectButtonWithoutContextMenuProtocol [
+GtLMessageStylerExamples >> gtObjectBrowseActions [
 	<gtExample>
-	| text attribute button |
-	text := self gtObjectStylingWithSingleObject.
+	| scripter spawned |
+	scripter := self gtObjectContextMenu.
+	scripter element
+		when: GtPhlowObjectToSpawn
+		do: [ :event | 
+			spawned := event object.
+			event consumed: true ].
+	scripter menuStep
+		clickMenuItemWithLabel: 'Browse object';
+		onMenuContainer;
+		play.
+	self assert: spawned == scripter model first.
+	scripter menuStep
+		openContextMenu;
+		play.
+	scripter menuStep
+		clickMenuItemWithLabel: 'Browse class';
+		onMenuContainer;
+		play.
+	self assert: spawned == scripter model first class.
+	^ scripter
+]
+
+{ #category : #'examples - annotations' }
+GtLMessageStylerExamples >> gtObjectContextMenu [
+	<gtExample>
+	| value storage id source text attribute button scripter |
+	value := 3 @ 4.
+	storage := GtLObjectStorage new.
+	id := storage addNewObject: value reasonString: 'test'.
+	source := '{{gtObject:id=' , id , '}}'.
+	text := GtLMessageStyler new
+			objectRegistry: storage;
+			privateStyle: source asRopedText.
 	attribute := (text attributesAt: 1)
 			detect: [ :each | each isKindOf: GtButtonAttribute ].
 	button := attribute stencil build.
-	self assert: button isNotNil.
+	scripter := BlScripter new
+			model: {value.
+					source.
+					id};
+			element: button;
+			yourself.
+	scripter menuStep
+		openContextMenu;
+		assertMenuContainerExist;
+		play.
+	scripter menuStep
+		assertMenuItemWithLabelExists: 'Browse object';
+		assertMenuItemWithLabelExists: 'Browse class';
+		assertMenuItemWithLabelExists: 'Copy name';
+		assertMenuItemWithLabelExists: 'Copy Lepiter annotation';
+		assertMenuItemWithLabelExists: 'Copy object ID';
+		onMenuContainer;
+		play.
+	^ scripter
+]
+
+{ #category : #'examples - annotations' }
+GtLMessageStylerExamples >> gtObjectCopyActions [
+	<gtExample>
+	| scripter |
+	scripter := self gtObjectContextMenu.
+	scripter menuStep
+		clickMenuItemWithLabel: 'Copy name';
+		onMenuContainer;
+		play.
 	self
-		assert: (button aptitude children
-				noneSatisfy: [ :each | each isKindOf: BrGlamorousWithExplicitContextMenuAptitude ]).
-	^ button
+		assert: Clipboard clipboardText asString
+		equals: scripter model first gtDisplayString asString.
+	scripter menuStep
+		openContextMenu;
+		play.
+	scripter menuStep
+		clickMenuItemWithLabel: 'Copy Lepiter annotation';
+		onMenuContainer;
+		play.
+	self assert: Clipboard clipboardText asString equals: scripter model second.
+	scripter menuStep
+		openContextMenu;
+		play.
+	scripter menuStep
+		clickMenuItemWithLabel: 'Copy object ID';
+		onMenuContainer;
+		play.
+	self assert: Clipboard clipboardText asString equals: scripter model third.
+	^ scripter
+]
+
+{ #category : #'examples - annotations' }
+GtLMessageStylerExamples >> gtObjectMissingContextMenu [
+	<gtExample>
+	| source text attribute button scripter |
+	source := '{{gtObject:id=0000000000000000000000000}}'.
+	text := GtLMessageStyler new privateStyle: source asRopedText.
+	attribute := (text attributesAt: 1)
+			detect: [ :each | each isKindOf: GtButtonAttribute ].
+	button := attribute stencil build.
+	scripter := BlScripter new element: button.
+	scripter menuStep
+		openContextMenu;
+		assertMenuContainerExist;
+		play.
+	scripter menuStep
+		assertMenuItemWithLabelExists: 'Copy Lepiter annotation';
+		assertMenuItemWithLabelExists: 'Copy object ID';
+		onMenuContainer;
+		play.
+	scripter menuStep
+		clickMenuItemWithLabel: 'Copy Lepiter annotation';
+		onMenuContainer;
+		play.
+	self assert: Clipboard clipboardText asString equals: source.
+	scripter menuStep
+		openContextMenu;
+		play.
+	scripter menuStep
+		clickMenuItemWithLabel: 'Copy object ID';
+		onMenuContainer;
+		play.
+	self
+		assert: Clipboard clipboardText asString
+		equals: '0000000000000000000000000'.
+	^ scripter
 ]
 
 { #category : #'examples - gtObject' }

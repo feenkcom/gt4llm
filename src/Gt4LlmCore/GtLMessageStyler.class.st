@@ -1335,9 +1335,10 @@ GtLMessageStyler >> visitObjectReferenceAnnotation: anObjectAnnotation [
 		from: anObjectAnnotation parent startPosition
 		to: anObjectAnnotation parent stopPosition) foreground: aLinkColor.
 	uuid ifNotNil: [ self styleAutoHidingAnnotation: anObjectAnnotation ].
-	adapter := LeObjectReferenceAnnotationAdapter
+	adapter := GtLObjectReferenceAnnotationAdapter
 			annotation: anObjectAnnotation
 			object: object.
+	adapter storedObject: storedObject.
 	self styleButton: adapter withTool: [ GtInspectorTool forObject: storedObject ].
 	isValid
 		ifTrue: [ self
