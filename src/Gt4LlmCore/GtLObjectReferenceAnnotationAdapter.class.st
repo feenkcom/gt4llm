@@ -25,6 +25,7 @@ GtLObjectReferenceAnnotationAdapter >> gtBrowseClassFor: anAction [
 		priority: 20;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration navigation;
+		menuItemPreview: [ storedObject storedValue class name asString ];
 		action: [ :aButton | aButton phlow spawnObject: storedObject storedValue class ]
 ]
 
@@ -39,6 +40,7 @@ GtLObjectReferenceAnnotationAdapter >> gtBrowseObjectFor: anAction [
 		priority: 10;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration navigation;
+		menuItemPreview: [ storedObject storedValue gtDisplayString ];
 		action: [ :aButton | aButton phlow spawnObject: storedObject storedValue ]
 ]
 
@@ -52,6 +54,7 @@ GtLObjectReferenceAnnotationAdapter >> gtCopyAnnotationFor: anAction [
 		priority: 40;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration editing;
+		menuItemPreview: [ '{{gtObject:...}}' ];
 		action: [ :aButton | Clipboard clipboardText: self parent source ]
 ]
 
@@ -66,6 +69,7 @@ GtLObjectReferenceAnnotationAdapter >> gtCopyNameFor: anAction [
 		priority: 30;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration editing;
+		menuItemPreview: [ storedObject storedValue gtDisplayString ];
 		action: [ :aButton | Clipboard clipboardText: storedObject storedValue gtDisplayString asString ]
 ]
 
@@ -80,6 +84,7 @@ GtLObjectReferenceAnnotationAdapter >> gtCopyObjectIdFor: anAction [
 		priority: 50;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration editing;
+		menuItemPreview: [ self objectIdString ];
 		action: [ :aButton | Clipboard clipboardText: self objectIdString ]
 ]
 

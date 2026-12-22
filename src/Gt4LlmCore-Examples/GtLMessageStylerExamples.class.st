@@ -463,7 +463,7 @@ GtLMessageStylerExamples >> gtObjectBrowseActions [
 			spawned := event object.
 			event consumed: true ].
 	scripter menuStep
-		clickMenuItemWithLabel: 'Browse object';
+		clickMenuItemWithId: #'gt-object--browse-object';
 		onMenuContainer;
 		play.
 	self assert: spawned == scripter model first.
@@ -471,7 +471,7 @@ GtLMessageStylerExamples >> gtObjectBrowseActions [
 		openContextMenu;
 		play.
 	scripter menuStep
-		clickMenuItemWithLabel: 'Browse class';
+		clickMenuItemWithId: #'gt-object--browse-class';
 		onMenuContainer;
 		play.
 	self assert: spawned == scripter model first class.
@@ -502,14 +502,6 @@ GtLMessageStylerExamples >> gtObjectContextMenu [
 		openContextMenu;
 		assertMenuContainerExist;
 		play.
-	scripter menuStep
-		assertMenuItemWithLabelExists: 'Browse object';
-		assertMenuItemWithLabelExists: 'Browse class';
-		assertMenuItemWithLabelExists: 'Copy name';
-		assertMenuItemWithLabelExists: 'Copy Lepiter annotation';
-		assertMenuItemWithLabelExists: 'Copy object ID';
-		onMenuContainer;
-		play.
 	^ scripter
 ]
 
@@ -519,7 +511,7 @@ GtLMessageStylerExamples >> gtObjectCopyActions [
 	| scripter |
 	scripter := self gtObjectContextMenu.
 	scripter menuStep
-		clickMenuItemWithLabel: 'Copy name';
+		clickMenuItemWithId: #'gt-object--copy-name';
 		onMenuContainer;
 		play.
 	self
@@ -529,7 +521,7 @@ GtLMessageStylerExamples >> gtObjectCopyActions [
 		openContextMenu;
 		play.
 	scripter menuStep
-		clickMenuItemWithLabel: 'Copy Lepiter annotation';
+		clickMenuItemWithId: #'gt-object--copy-annotation';
 		onMenuContainer;
 		play.
 	self assert: Clipboard clipboardText asString equals: scripter model second.
@@ -537,11 +529,76 @@ GtLMessageStylerExamples >> gtObjectCopyActions [
 		openContextMenu;
 		play.
 	scripter menuStep
-		clickMenuItemWithLabel: 'Copy object ID';
+		clickMenuItemWithId: #'gt-object--copy-id';
 		onMenuContainer;
 		play.
 	self assert: Clipboard clipboardText asString equals: scripter model third.
 	^ scripter
+]
+
+{ #category : #'examples - annotations' }
+GtLMessageStylerExamples >> gtObjectMenuPreviews [
+	<gtExample>
+	| storage value id source ast annotation stored adapter actions previews |
+	storage := GtLObjectStorage new.
+	value := 3 @ 4.
+	id := storage addNewObject: value reasonString: 'test'.
+	source := '{{gtObject:id=' , id , '}}'.
+	ast := LeParser parseWithErrors: source.
+	annotation := nil.
+	ast
+		withAllNodesDo: [ :each | (each isKindOf: LeObjectReferenceAnnotationNode) ifTrue: [ annotation := each ] ].
+	stored := storage
+			storedObjectAt: id
+			ifPresent: [ :each | each ]
+			ifAbsent: [ nil ].
+	adapter := GtLObjectReferenceAnnotationAdapter
+			annotation: annotation
+			object: value.
+	adapter storedObject: stored.
+	actions := GtLObjectReferenceAnnotationActionTarget actionsForObject: adapter.
+	previews := Dictionary new.
+	actions
+		do: [ :action | 
+			previews
+				at: action id
+				put: (action
+						menuItemPreviewIfPresent: [ :preview | preview value asString ]
+						ifAbsent: [ nil ]) ].
+	self
+		assert: (previews at: #'gt-object--browse-object')
+		equals: value gtDisplayString asString.
+	self
+		assert: (previews at: #'gt-object--browse-class')
+		equals: value class name asString.
+	self
+		assert: (previews at: #'gt-object--copy-name')
+		equals: value gtDisplayString asString.
+	self
+		assert: (previews at: #'gt-object--copy-annotation')
+		equals: '{{gtObject:...}}'.
+	self assert: (previews at: #'gt-object--copy-id') equals: id.
+	id := storage addNewObject: Point reasonString: 'test'.
+	source := '{{gtObject:id=' , id , '}}'.
+	ast := LeParser parseWithErrors: source.
+	annotation := nil.
+	ast
+		withAllNodesDo: [ :each | (each isKindOf: LeObjectReferenceAnnotationNode) ifTrue: [ annotation := each ] ].
+	stored := storage
+			storedObjectAt: id
+			ifPresent: [ :each | each ]
+			ifAbsent: [ nil ].
+	adapter := GtLObjectReferenceAnnotationAdapter
+			annotation: annotation
+			object: Point.
+	adapter storedObject: stored.
+	actions := GtLObjectReferenceAnnotationActionTarget actionsForObject: adapter.
+	self
+		assert: ((actions detect: [ :action | action id = #'gt-object--browse-class' ])
+				menuItemPreviewIfPresent: [ :preview | preview value asString ]
+				ifAbsent: [ nil ])
+		equals: Point class name asString.
+	^ previews
 ]
 
 { #category : #'examples - annotations' }
@@ -559,12 +616,7 @@ GtLMessageStylerExamples >> gtObjectMissingContextMenu [
 		assertMenuContainerExist;
 		play.
 	scripter menuStep
-		assertMenuItemWithLabelExists: 'Copy Lepiter annotation';
-		assertMenuItemWithLabelExists: 'Copy object ID';
-		onMenuContainer;
-		play.
-	scripter menuStep
-		clickMenuItemWithLabel: 'Copy Lepiter annotation';
+		clickMenuItemWithId: #'gt-object--copy-annotation';
 		onMenuContainer;
 		play.
 	self assert: Clipboard clipboardText asString equals: source.
@@ -572,7 +624,7 @@ GtLMessageStylerExamples >> gtObjectMissingContextMenu [
 		openContextMenu;
 		play.
 	scripter menuStep
-		clickMenuItemWithLabel: 'Copy object ID';
+		clickMenuItemWithId: #'gt-object--copy-id';
 		onMenuContainer;
 		play.
 	self
