@@ -40,7 +40,7 @@ GtLObjectReferenceAnnotationAdapter >> gtBrowseObjectFor: anAction [
 		priority: 10;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration navigation;
-		menuItemPreview: [ storedObject storedValue gtDisplayString ];
+		menuItemPreview: [ storedObject storedValue gtDisplayStringLimitedTo: 100 ];
 		action: [ :aButton | aButton phlow spawnObject: storedObject storedValue ]
 ]
 
@@ -69,7 +69,7 @@ GtLObjectReferenceAnnotationAdapter >> gtCopyNameFor: anAction [
 		priority: 30;
 		target: GtLObjectReferenceAnnotationActionTarget;
 		menuItemGroup: BrMenuItemGroupConfiguration editing;
-		menuItemPreview: [ storedObject storedValue gtDisplayString ];
+		menuItemPreview: [ storedObject storedValue gtDisplayStringLimitedTo: 100 ];
 		action: [ :aButton | Clipboard clipboardText: storedObject storedValue gtDisplayString asString ]
 ]
 

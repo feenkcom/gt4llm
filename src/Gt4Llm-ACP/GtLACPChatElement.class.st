@@ -328,13 +328,14 @@ GtLACPChatElement >> updateControls [
 
 { #category : #updating }
 GtLACPChatElement >> updateInputStyler [
-	| styler |
+	| styler strategy |
+	strategy := GtLACPInputCompletionStrategy new session: viewModel session.
 	styler := GtLACPInputStyler new session: viewModel session.
 	inputElement
 		styler: (BlCompositeStyler new
 				stylers: {GtLMessageStyler new.
 						styler});
-		completionStrategy: (LeCompletionStrategy new database: LeDatabasesRegistry defaultLogicalDatabase)
+		completionStrategy: strategy
 ]
 
 { #category : #updating }
