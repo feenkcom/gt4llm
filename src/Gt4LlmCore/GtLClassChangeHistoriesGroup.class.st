@@ -69,6 +69,6 @@ GtLClassChangeHistoriesGroup >> methodHistories [
 GtLClassChangeHistoriesGroup >> variableHistories [
 	^ GtLVariableChangeHistoriesGroup new
 		addItems: (self items
-				flatCollect: [ :aClassHistory | aClassHistory variableChangeHistories items ]);
+				flatCollect: [ :aClassHistory | aClassHistory behaviourChangeHistory recordedVariableChangeHistories items ]);
 		yourself
 ]

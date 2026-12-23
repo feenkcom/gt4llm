@@ -178,6 +178,13 @@ GtLACPAssistantMessage >> printOn: aStream [
  aStream nextPutAll: 'Assistant response ('; nextPutAll: self state asString; nextPutAll: ')'
 ]
 
+{ #category : #accessing }
+GtLACPAssistantMessage >> promptFirstLine [
+	^ (self summarizedTurnPromptText lines
+		detect: [ :each | each trimBoth notEmpty ]
+		ifNone: [ '' ]) trimBoth
+]
+
 { #category : #summaries }
 GtLACPAssistantMessage >> relevantToolCallsSummarizers [
  ^ self toolCallsSummarizers select: #isRelevant
@@ -191,6 +198,33 @@ GtLACPAssistantMessage >> role [
 { #category : #accessing }
 GtLACPAssistantMessage >> state [
  ^ turn state
+]
+
+{ #category : #accessing }
+GtLACPAssistantMessage >> summarizedTurnAgentLabel [
+	^ self chatLabel
+]
+
+{ #category : #accessing }
+GtLACPAssistantMessage >> summarizedTurnDescription [
+	"A subagent turn usually has no prompt of its own: its task comes from the parent session"
+
+	| prompt |
+	prompt := self promptFirstLine.
+	prompt ifEmpty: [ ^ self chatLabel ].
+	^ turn session isSubagent
+		ifTrue: [ self chatLabel , ': ' , prompt ]
+		ifFalse: [ prompt ]
+]
+
+{ #category : #accessing }
+GtLACPAssistantMessage >> summarizedTurnPromptText [
+	^ String cr join: (turn userMessages collect: [ :each | each text ])
+]
+
+{ #category : #accessing }
+GtLACPAssistantMessage >> summarizedTurnReplyText [
+	^ self text
 ]
 
 { #category : #accessing }

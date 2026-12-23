@@ -40,7 +40,14 @@ GtLVariableChangeHistory >> gtDisplayOn: aStream [
 
 { #category : #'gt - extensions' }
 GtLVariableChangeHistory >> gtViewChangeDescriptionElement [
-	^ self latestChange gtViewChangeDescriptionElement
+	^ self latestChange
+		ifNil: [ GtLLabeledChangeDescriptionElement new updateForString: self gtDisplayString ]
+		ifNotNil: [ :change | change gtViewChangeDescriptionElement ]
+]
+
+{ #category : #accessing }
+GtLVariableChangeHistory >> gtViewChangeEditTime [
+	^ self latestChange ifNotNil: [ :change | change gtViewChangeEditTime ]
 ]
 
 { #category : #views }
@@ -66,22 +73,27 @@ GtLVariableChangeHistory >> gtViewChangesCount [
 
 { #category : #testing }
 GtLVariableChangeHistory >> hasNoEffect [
-	^ self isInitialChangeAddition and: [ self isLatestChangeRemoval ]
+	^ self changes isEmpty
+		or: [ self isInitialChangeAddition and: [ self isLatestChangeRemoval ] ]
 ]
 
 { #category : #accessing }
 GtLVariableChangeHistory >> initialChange [
-	^ self changes initialChange
+	^ self changes ifEmpty: [ nil ] ifNotEmpty: [ self changes first ]
 ]
 
 { #category : #testing }
 GtLVariableChangeHistory >> isInitialChangeAddition [
-	^ self initialChange isVariableAdditionResult
+	^ self initialChange
+		ifNil: [ false ]
+		ifNotNil: [ :change | change isVariableAdditionResult ]
 ]
 
 { #category : #testing }
 GtLVariableChangeHistory >> isLatestChangeRemoval [
-	^ self latestChange isVariableRemovalResult
+	^ self latestChange
+		ifNil: [ false ]
+		ifNotNil: [ :change | change isVariableRemovalResult ]
 ]
 
 { #category : #accessing }

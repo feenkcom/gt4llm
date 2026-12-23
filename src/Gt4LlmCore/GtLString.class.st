@@ -19,6 +19,11 @@ GtLString >> acceptVisitor: aVisitor [
 	aVisitor visitGtLString: self
 ]
 
+{ #category : #adding }
+GtLString >> addPromptTextOfWrappedModel: aWrappedModel to: aStream [
+	stringValue ifNotNil: [ :aString | aStream nextPutAll: aString asString ]
+]
+
 { #category : #views }
 GtLString >> gtStringValueFor: aView [
 	<gtView>

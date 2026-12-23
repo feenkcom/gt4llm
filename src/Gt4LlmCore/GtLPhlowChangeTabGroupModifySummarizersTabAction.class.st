@@ -70,7 +70,7 @@ GtLPhlowChangeTabGroupModifySummarizersTabAction >> createRemoveExistingViewsAct
 				aTabModel
 					widgetDo: [ :aWidget | 
 						isDetected := aWidget phlow definingMethod methodClass
-								inheritsFrom: GtLToolCallsSummarizer ].
+								includesBehavior: GtLAbstractInteractionSummarizer ].
 				isDetected ].
 	removeTabActionsByTab := existingTabs
 			collect: [ :aTab | aTab -> (GtPhlowChangeTabGroupRemoveTabAction new tabGroup: self tabGroup) ].
@@ -81,7 +81,7 @@ GtLPhlowChangeTabGroupModifySummarizersTabAction >> createRemoveExistingViewsAct
 			assoc value
 				prepareOn: (GtPhlowChangeActionAffectedMethodContext
 						forAffectedClass: viewDefiningMethod methodClass
-						affectedMethod: viewDefiningMethod) ].
+						affectedMethod: viewDefiningMethod) ]
 ]
 
 { #category : #initialization }

@@ -6,6 +6,11 @@ Object >> addContentOneLineSummaryTo: aWriteStream [
 ]
 
 { #category : #'*Gt4LlmCore' }
+Object >> addPromptTextOfWrappedModel: aWrappedModel to: aStream [
+	aWrappedModel addContentOneLineSummaryTo: aStream
+]
+
+{ #category : #'*Gt4LlmCore' }
 Object >> contentOneLineMultiLabelSummaryWith: aBuilder [
 	aBuilder newTextFromStringStream: [ :aWriteStream | 
 		self addContentOneLineSummaryTo: aWriteStream ]

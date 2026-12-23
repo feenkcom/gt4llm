@@ -43,6 +43,15 @@ GtLMcpJsonRpc >> asZnResponse [
 	^ ZnResponse ok: (ZnStringEntity json: self asJson)
 ]
 
+{ #category : #views }
+GtLMcpJsonRpc >> gtParamsFor: aView [
+	<gtView>
+	^ aView forward
+		title: 'Params tree';
+		object: [ params ];
+		view: #gtTreeFor:context:
+]
+
 { #category : #accessing }
 GtLMcpJsonRpc >> id [
 	^ id

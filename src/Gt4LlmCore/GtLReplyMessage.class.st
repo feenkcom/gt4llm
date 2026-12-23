@@ -38,6 +38,14 @@ GtLReplyMessage >> addToolMessage: aToolMessage [
 	self addExecutionMessage: aToolMessage
 ]
 
+{ #category : #converting }
+GtLReplyMessage >> asSummarizedTurn [
+	^ GtLSummarizedTurn
+		source: self
+		messages: (GtLMessagesGroup withAll: {self})
+		isPartial: false
+]
+
 { #category : #accessing }
 GtLReplyMessage >> assistantMessage [
 	^ self finalMessage
@@ -526,6 +534,36 @@ GtLReplyMessage >> senderText2 [
 						ifNotNil: [ :aModel | GtLConnectionRegistry uniqueInstance labelForModel: aModel ] ]
 				ifNil: [ 'Assistant' ] ]
 		ifNil: [ 'Assistant' ]
+]
+
+{ #category : #accessing }
+GtLReplyMessage >> summarizedTurnAgentLabel [
+	^ 'Assistant'
+]
+
+{ #category : #accessing }
+GtLReplyMessage >> summarizedTurnDescription [
+	| text |
+	text := self userMessage
+			ifNil: [ self contentOneLineSummary ]
+			ifNotNil: [ :aUserMessage | aUserMessage promptText ].
+	^ (text lines
+		detect: [ :each | each trimBoth notEmpty ]
+		ifNone: [ self summarizedTurnAgentLabel ]) trimBoth
+]
+
+{ #category : #accessing }
+GtLReplyMessage >> summarizedTurnPromptText [
+	^ self userMessage
+		ifNil: [ '' ]
+		ifNotNil: [ :aUserMessage | aUserMessage promptText ]
+]
+
+{ #category : #accessing }
+GtLReplyMessage >> summarizedTurnReplyText [
+	^ self finalMessage
+		ifNil: [ '' ]
+		ifNotNil: [ :aMessage | aMessage contentText ]
 ]
 
 { #category : #accessing }

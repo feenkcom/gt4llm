@@ -11,10 +11,14 @@ Class {
 
 { #category : #accessing }
 GtLToolCallSummarizersRegistry class >> defaultSpecifications [
-	^ GtLToolCallSummarizerSpecificationsGroup withAll: (
-		(GtLToolCallsSummarizer allSubclasses
-			reject: [ :each | each isAbstract ])
-			collect: [ :each | each asSpecification ])
+	^ GtLToolCallSummarizerSpecificationsGroup
+		withAll: (self defaultSummarizerClasses collect: [ :each | each asSpecification ])
+]
+
+{ #category : #accessing }
+GtLToolCallSummarizersRegistry class >> defaultSummarizerClasses [
+	^ GtLAbstractInteractionSummarizer allSubclasses
+		reject: [ :each | each isAbstract ]
 ]
 
 { #category : #'gt-views' }
@@ -46,6 +50,11 @@ GtLToolCallSummarizersRegistry >> addSpecifications: aCollection [
 { #category : #accessing }
 GtLToolCallSummarizersRegistry >> announcer [
 	^ announcer
+]
+
+{ #category : #building }
+GtLToolCallSummarizersRegistry >> applicableSpecificationsForConversation: aSummarizedConversation [
+	^ specifications selectApplicableToConversation: aSummarizedConversation
 ]
 
 { #category : #building }
@@ -154,9 +163,24 @@ GtLToolCallSummarizersRegistry >> specifications [
 ]
 
 { #category : #building }
+GtLToolCallSummarizersRegistry >> summarizersForConversation: aSummarizedConversation [
+	self updateSummarizersForConversation: aSummarizedConversation.
+	^ self currentSummarizers
+]
+
+{ #category : #building }
 GtLToolCallSummarizersRegistry >> summarizersForMessages: aMessagesGroup [
 	self updateSummarizersForMessages: aMessagesGroup.
 	^ self currentSummarizers
+]
+
+{ #category : #building }
+GtLToolCallSummarizersRegistry >> updateSummarizersForConversation: aSummarizedConversation [
+	currentSummarizers := (self
+			applicableSpecificationsForConversation: aSummarizedConversation)
+			buildForConversation: aSummarizedConversation.
+
+	self notifySummarizersChanged
 ]
 
 { #category : #building }

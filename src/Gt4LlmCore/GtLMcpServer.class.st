@@ -23,6 +23,7 @@ Class {
 		'prompts',
 		'server',
 		'history',
+		'toolMessagesByToolCallId',
 		'errors',
 		'debug',
 		'asynchronous',
@@ -293,7 +294,8 @@ GtLMcpServer >> clearHistory [
 					mcpServer: self;
 					removedItems: aHistory asArray;
 					yourself.
-			aHistory removeAll ].
+			aHistory removeAll.
+			toolMessagesByToolCallId := nil ].
 
 	self announce: anAnnouncement
 ]
@@ -1179,13 +1181,36 @@ GtLMcpServer >> privateAddErrorRecord: anErrorRecord [
 { #category : #private }
 GtLMcpServer >> privateAddToolMessage: aToolMessage [
 	| anAnnouncement |
-	history lock: [ :aHistory |
-		aHistory add: aToolMessage.
-		anAnnouncement := GtLMcpServerHistoryItemAddedAnnouncement new
-			mcpServer: self;
-			message: aToolMessage;
-			yourself ].
+	history
+		lock: [ :aHistory | 
+			aHistory add: aToolMessage.
+			self
+				privateIndexToolMessage: aToolMessage
+				in: (self privateToolMessagesByToolCallIdIn: aHistory).
+			anAnnouncement := GtLMcpServerHistoryItemAddedAnnouncement new
+					mcpServer: self;
+					message: aToolMessage;
+					yourself ].
 	self announce: anAnnouncement
+]
+
+{ #category : #private }
+GtLMcpServer >> privateIndexToolMessage: aToolMessage in: anIndex [
+	"The first message of a tool call id stays, as in a search of the history from its start"
+
+	aToolMessage toolCall id
+		ifNotNil: [ :aToolCallId | anIndex at: aToolCallId ifAbsentPut: [ aToolMessage ] ]
+]
+
+{ #category : #private }
+GtLMcpServer >> privateToolMessagesByToolCallIdIn: aHistory [
+	"Sent with the history lock held. Built from the history when first needed, so that a server created before this index existed indexes its history too"
+
+	^ toolMessagesByToolCallId
+		ifNil: [ | anIndex |
+			anIndex := Dictionary new.
+			aHistory do: [ :each | self privateIndexToolMessage: each in: anIndex ].
+			toolMessagesByToolCallId := anIndex ]
 ]
 
 { #category : #accessing }
@@ -1464,6 +1489,17 @@ GtLMcpServer >> toolCallResultWithContent: aContentCollection isError: aBoolean 
 
 	^ {'isError' -> aBoolean.
 		'content' -> aContentCollection} asDictionary
+]
+
+{ #category : #accessing }
+GtLMcpServer >> toolMessageWithToolCallId: aToolCallId [
+	"The first tool message in my history whose tool call has aToolCallId, or nil"
+
+	^ history
+		lock: [ :aHistory | 
+			(self privateToolMessagesByToolCallIdIn: aHistory)
+				at: aToolCallId
+				ifAbsent: [ nil ] ]
 ]
 
 { #category : #accessing }
