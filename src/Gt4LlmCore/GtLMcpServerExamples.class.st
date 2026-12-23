@@ -561,6 +561,43 @@ GtLMcpServerExamples >> serverClearAllRemovesHistoryAndErrors [
 	^ server
 ]
 
+{ #category : #'examples - history' }
+GtLMcpServerExamples >> serverFindsToolMessageByToolCallId [
+	<gtExample>
+	| server first repeated withoutId |
+	server := self simpleServer.
+	first := self toolMessageWithId: 'call-1'.
+	repeated := self toolMessageWithId: 'call-1'.
+	withoutId := self toolMessageWithId: nil.
+	self assert: (server toolMessageWithToolCallId: 'call-1') isNil.
+	server
+		privateAddToolMessage: withoutId;
+		privateAddToolMessage: first;
+		privateAddToolMessage: repeated;
+		privateAddToolMessage: (self toolMessageWithId: 'call-2').
+	self assert: (server toolMessageWithToolCallId: 'call-1') == first.
+	self
+		assert: (server toolMessageWithToolCallId: 'call-2') toolCall id
+		equals: 'call-2'.
+	self assert: (server toolMessageWithToolCallId: 'call-3') isNil.
+	self assert: (server toolMessageWithToolCallId: nil) isNil.
+	self assert: server historySnapshot size equals: 4.
+	^ server
+]
+
+{ #category : #'examples - history' }
+GtLMcpServerExamples >> serverForgetsToolCallIdsWhenHistoryIsCleared [
+	<gtExample>
+	| server message |
+	server := self serverFindsToolMessageByToolCallId.
+	server clearHistory.
+	self assert: (server toolMessageWithToolCallId: 'call-1') isNil.
+	message := self toolMessageWithId: 'call-1'.
+	server privateAddToolMessage: message.
+	self assert: (server toolMessageWithToolCallId: 'call-1') == message.
+	^ server
+]
+
 { #category : #examples }
 GtLMcpServerExamples >> serverRequestWithEntity: anObject [
 	^ (ZnRequest post: '/')
@@ -1315,6 +1352,21 @@ GtLMcpServerExamples >> serverWithToolWithoutArgumentsInRequest [
 	^ server
 ]
 
+{ #category : #'examples - history' }
+GtLMcpServerExamples >> serverWithoutIndexIndexesItsHistory [
+	<gtExample>
+	| server first |
+	server := self simpleServer.
+	first := self toolMessageWithId: 'call-1'.
+	server privateAddToolMessage: first.
+	server instVarNamed: #toolMessagesByToolCallId put: nil.
+	server privateAddToolMessage: (self toolMessageWithId: 'call-1').
+	self assert: (server toolMessageWithToolCallId: 'call-1') == first.
+	server instVarNamed: #toolMessagesByToolCallId put: nil.
+	self assert: (server toolMessageWithToolCallId: 'call-1') == first.
+	^ server
+]
+
 { #category : #examples }
 GtLMcpServerExamples >> signallingServerTool [
 	"A tool whose block signals an error: the error escapes the tool's performToolCall:inContext:"
@@ -1463,6 +1515,17 @@ GtLMcpServerExamples >> toolCallResultOfCalling: aTool on: aServer [
 	"Add aTool to aServer and answer the result of a tools/call of aTool without arguments"
 
 	^ self toolCallResultFrom: (self responseOfCalling: aTool on: aServer)
+]
+
+{ #category : #'examples - history' }
+GtLMcpServerExamples >> toolMessageWithId: aToolCallId [
+	^ GtLToolMessage new
+		toolCall: (GtLFunctionToolCall new
+				id: aToolCallId;
+				name: 'Tool';
+				rawArguments: Dictionary new;
+				yourself);
+		yourself
 ]
 
 { #category : #examples }

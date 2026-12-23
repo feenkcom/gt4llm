@@ -45,6 +45,22 @@ GtLClassChangeHistory >> changes [
 	^ allChanges
 ]
 
+{ #category : #private }
+GtLClassChangeHistory >> definitionFromMethodHistoryOrImage [
+	| className |
+	className := self targetClassName.
+	className ifNil: [ ^ nil ].
+	self methodHistories items
+		do: [ :method | 
+			(method latestChange ifNotNil: [ :change | change changeResult targetClass ])
+				ifNotNil: [ :definition | 
+					definition currentClassName asString = className asString
+						ifTrue: [ ^ definition ] ] ].
+	className
+		asClassIfPresent: [ :aClass | ^ GtLClassDefinitionDescription fromClass: aClass ].
+	^ nil
+]
+
 { #category : #views }
 GtLClassChangeHistory >> gtBehaviourChangesFor: aView [
 	<gtView>
@@ -224,5 +240,6 @@ GtLClassChangeHistory >> methodHistories [
 
 { #category : #accessing }
 GtLClassChangeHistory >> variableChangeHistories [
-	^ self behaviourChangeHistory variableChangeHistories
+	^ self behaviourChangeHistory
+		variableChangeHistoriesWithDefinitionFallback: [ self definitionFromMethodHistoryOrImage ]
 ]

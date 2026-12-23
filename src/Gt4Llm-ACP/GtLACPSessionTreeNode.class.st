@@ -54,5 +54,5 @@ GtLACPSessionTreeNode >> state [
 
 { #category : #summaries }
 GtLACPSessionTreeNode >> summaryFromHere [
-	^ object summaryFromTurn: object turns first item: nil
+	^ object summaryOfSession
 ]

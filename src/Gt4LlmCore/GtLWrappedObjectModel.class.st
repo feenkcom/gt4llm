@@ -21,6 +21,11 @@ GtLWrappedObjectModel >> addContentOneLineSummaryTo: aWriteStream [
 		nextPutAll: aString asString
 ]
 
+{ #category : #adding }
+GtLWrappedObjectModel >> addPromptTextTo: aStream [
+	model addPromptTextOfWrappedModel: self to: aStream
+]
+
 { #category : #testing }
 GtLWrappedObjectModel >> isGtLlmErrorResult [
 	^ self model isGtLlmErrorDomainObject

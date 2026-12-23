@@ -1,20 +1,14 @@
 "
-Abstract summarizer over a collection of tool calls extracted from chat messages. Subclasses extract specific summary data and expose views for it.
+I summarize a collection of tool calls extracted from chat messages: the tool calls of a group of tool calls, or the ones of a group of messages. My subclasses extract specific summary data and expose views for it.
 "
 Class {
 	#name : #GtLToolCallsSummarizer,
-	#superclass : #Object,
+	#superclass : #GtLAbstractInteractionSummarizer,
 	#instVars : [
-		'originalToolCalls',
-		'summarizerSpecification'
+		'originalToolCalls'
 	],
 	#category : #'Gt4LlmCore-Summaries'
 }
-
-{ #category : #'instance creation' }
-GtLToolCallsSummarizer class >> asSpecification [
-	^ GtLToolCallSummarizerSpecification forSummarizerClass: self
-]
 
 { #category : #'instance creation' }
 GtLToolCallsSummarizer class >> currentSummarizers [
@@ -36,22 +30,13 @@ GtLToolCallsSummarizer class >> isAbstract [
 ]
 
 { #category : #testing }
-GtLToolCallsSummarizer class >> isActive [ 
-	^false
+GtLToolCallsSummarizer class >> isApplicableToMessages: aMessagesGroup [
+	^ true
 ]
 
-{ #category : #printing }
-GtLToolCallsSummarizer >> gtDisplayOn: aStream [
-	 aStream nextPutAll: self title
-]
-
-{ #category : #'gt-extensions' }
-GtLToolCallsSummarizer >> gtSummaryFor: aView [
-	<gtView>
-	^ aView textEditor
-		title: 'Summary';
-		priority: 50;
-		text: [ self summaryText asRopedText ]
+{ #category : #testing }
+GtLToolCallsSummarizer class >> isApplicableToToolCalls: aToolCallsGroup [
+	^ true
 ]
 
 { #category : #views }
@@ -71,6 +56,11 @@ GtLToolCallsSummarizer >> hasSummaryData [
 ]
 
 { #category : #initialization }
+GtLToolCallsSummarizer >> initializeWithConversation: aSummarizedConversation [
+	self initializeWithMessages: aSummarizedConversation messages
+]
+
+{ #category : #initialization }
 GtLToolCallsSummarizer >> initializeWithMessages: aMessageGroup [
 	self initializeWithToolCalls: (self toolCallsFromMessages: aMessageGroup)
 ]
@@ -78,11 +68,6 @@ GtLToolCallsSummarizer >> initializeWithMessages: aMessageGroup [
 { #category : #initialization }
 GtLToolCallsSummarizer >> initializeWithToolCalls: aToolCallGroup [
 	self originalToolCalls: aToolCallGroup
-]
-
-{ #category : #testing }
-GtLToolCallsSummarizer >> isRelevant [
-	^ self hasSummaryData
 ]
 
 { #category : #accessing }
@@ -98,26 +83,6 @@ GtLToolCallsSummarizer >> originalToolCalls: aCollection [
 { #category : #accessing }
 GtLToolCallsSummarizer >> relevantToolCalls [
 	^ #()
-]
-
-{ #category : #accessing }
-GtLToolCallsSummarizer >> summarizerSpecification [
-	^ summarizerSpecification
-]
-
-{ #category : #accessing }
-GtLToolCallsSummarizer >> summarizerSpecification: aSummarizerSpecification [
-	summarizerSpecification := aSummarizerSpecification
-]
-
-{ #category : #accessing }
-GtLToolCallsSummarizer >> summaryText [
-	^ self subclassResponsibility
-]
-
-{ #category : #accessing }
-GtLToolCallsSummarizer >> title [
-	^ self subclassResponsibility
 ]
 
 { #category : #enumerating }

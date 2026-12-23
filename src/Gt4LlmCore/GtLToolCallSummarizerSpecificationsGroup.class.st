@@ -8,23 +8,24 @@ Class {
 }
 
 { #category : #enumerating }
+GtLToolCallSummarizerSpecificationsGroup >> buildForConversation: aSummarizedConversation [
+	^ GtLToolCallsSummarizerGroup
+		withAll: ((self selectApplicableToConversation: aSummarizedConversation)
+				collect: [ :aSpecification | aSpecification buildForConversation: aSummarizedConversation ])
+]
+
+{ #category : #enumerating }
 GtLToolCallSummarizerSpecificationsGroup >> buildForMessages: aMessagesGroup [
-	| applicableSummarisers |
-	
-	applicableSummarisers := self collect: [ :aSpecification | 
-		aSpecification buildForMessages: aMessagesGroup ].
-	
-	^ GtLToolCallsSummarizerGroup withAll: applicableSummarisers
+	^ GtLToolCallsSummarizerGroup
+		withAll: ((self selectApplicableToMessages: aMessagesGroup)
+				collect: [ :aSpecification | aSpecification buildForMessages: aMessagesGroup ])
 ]
 
 { #category : #enumerating }
 GtLToolCallSummarizerSpecificationsGroup >> buildForToolCalls: aToolCallGroup [
-	| applicableSummarisers |
-	
-	applicableSummarisers := self collect: [ :aToolCall | 
-		aToolCall buildForToolCalls: aToolCallGroup ].
-	
-	^ GtLToolCallsSummarizerGroup withAll: applicableSummarisers
+	^ GtLToolCallsSummarizerGroup
+		withAll: ((self selectApplicableToToolCalls: aToolCallGroup)
+				collect: [ :aSpecification | aSpecification buildForToolCalls: aToolCallGroup ])
 ]
 
 { #category : #'gt-views' }
@@ -38,6 +39,12 @@ GtLToolCallSummarizerSpecificationsGroup >> gtItemsFor: aView [
 		column: 'Id' text: [ :each | each id ];
 		column: 'Summarizer' text: [ :each | each summarizerClassName ];
 		column: 'Active' text: [ :each | each isActive asString ]
+]
+
+{ #category : #enumerating }
+GtLToolCallSummarizerSpecificationsGroup >> selectApplicableToConversation: aSummarizedConversation [
+	^ self
+		select: [ :each | each isApplicableToConversation: aSummarizedConversation ]
 ]
 
 { #category : #enumerating }
