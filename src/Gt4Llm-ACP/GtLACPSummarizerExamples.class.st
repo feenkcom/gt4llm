@@ -360,23 +360,31 @@ GtLACPSummarizerExamples >> refreshPreservesChat [
 
 { #category : #examples }
 GtLACPSummarizerExamples >> replayedSummaries [
- <gtExample>
- | session |
- session := self session.
- session mcpServer privateAddToolMessage: (self messageWithId: 'replay-1');
-  privateAddToolMessage: (self messageWithId: 'replay-2').
- session connection transport responder: [ :request :transport |
-  (request at: 'method' ifAbsent: [ '' ]) = 'session/load' ifTrue: [
-   #('replay-1' 'replay-2') do: [ :callId |
-    session receiveUpdate: { 'sessionUpdate' -> 'user_message_chunk'.
-     'content' -> { 'type' -> 'text'. 'text' -> callId } asDictionary } asDictionary.
-    self addCallWithId: callId to: session ].
-   transport replyTo: request result: Dictionary new ] ].
- session load: 'replayed-summary-session'.
- self assert: session turns size equals: 2.
- self assert: session mcpToolMessages size equals: 2.
- self assert: session gtInspectorTargetModels first relevantToolCalls size equals: 2.
- ^ session
+	<gtExample>
+	| session byType |
+	session := self session.
+	session mcpServer
+		privateAddToolMessage: (self messageWithId: 'replay-1');
+		privateAddToolMessage: (self messageWithId: 'replay-2').
+	session connection transport
+		responder: [ :request :transport | 
+			(request at: 'method' ifAbsent: [ '' ]) = 'session/load'
+				ifTrue: [ #('replay-1' 'replay-2')
+						do: [ :callId | 
+							session
+								receiveUpdate: {'sessionUpdate' -> 'user_message_chunk'.
+										'content'
+											-> {'type' -> 'text'.
+													'text' -> callId} asDictionary} asDictionary.
+							self addCallWithId: callId to: session ].
+					transport replyTo: request result: Dictionary new ] ].
+	session load: 'replayed-summary-session'.
+	self assert: session turns size equals: 2.
+	self assert: session mcpToolMessages size equals: 2.
+	byType := session gtInspectorTargetModels
+			detect: [ :each | each class = GtLToolCallsByTypeSummarizer ].
+	self assert: byType relevantToolCalls size equals: 2.
+	^ session
 ]
 
 { #category : #examples }

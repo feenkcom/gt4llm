@@ -79,6 +79,31 @@ GtLChatWithOpenAIProviderStubExamples >> messageWithInstructions [
 	^ message
 ]
 
+{ #category : #'examples - summaries' }
+GtLChatWithOpenAIProviderStubExamples >> turnOfReplyHasPromptAsWritten [
+	"A turn shows the prompt of an OpenAI user message as the user wrote it, not as the JSON sent to the model"
+
+	<gtExample>
+	| chat message reply turn |
+	chat := self chatWithOpenAIProviderStub.
+	message := chat createUserMessage.
+	message
+		addInputMagritteObject: (GtLMarkdown new
+				content: String cr , '  Add method one' , String cr , 'and its example')
+		named: 'Markdown'.
+	chat addMessage: message.
+	reply := GtLReplyMessage new
+			userMessage: message;
+			yourself.
+	chat addMessage: reply.
+	turn := reply asSummarizedTurn.
+	self assert: turn label equals: 'Add method one'.
+	self
+		assert: turn promptText
+		equals: String cr , '  Add method one' , String cr , 'and its example'.
+	^ turn
+]
+
 { #category : #'as yet unclassified' }
 GtLChatWithOpenAIProviderStubExamples >> userMessage [
 	<gtExample>

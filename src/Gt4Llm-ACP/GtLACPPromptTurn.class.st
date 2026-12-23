@@ -81,6 +81,11 @@ GtLACPPromptTurn >> asConversationTreeNode [
 		yourself
 ]
 
+{ #category : #converting }
+GtLACPPromptTurn >> asSummarizedTurn [
+	^ self summarizedTurnFrom: nil
+]
+
 { #category : #accessing }
 GtLACPPromptTurn >> assistantMessage [
  ^ assistantMessage ifNil: [
@@ -753,6 +758,14 @@ GtLACPPromptTurn >> stopReason [
 { #category : #accessing }
 GtLACPPromptTurn >> stopReason: anObject [
  stopReason := anObject
+]
+
+{ #category : #summaries }
+GtLACPPromptTurn >> summarizedTurnFrom: anItem [
+	^ GtLSummarizedTurn
+		source: self assistantMessage
+		messages: (session mcpToolMessagesFor: (self toolCallsFrom: anItem))
+		isPartial: (self coversWholeTurn: anItem) not
 ]
 
 { #category : #summaries }

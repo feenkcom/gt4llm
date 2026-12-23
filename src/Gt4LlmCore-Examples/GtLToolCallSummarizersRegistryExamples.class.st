@@ -47,6 +47,35 @@ GtLToolCallSummarizersRegistryExamples >> defaultSpecifications [
 	^ registry
 ]
 
+{ #category : #examples }
+GtLToolCallSummarizersRegistryExamples >> defaultSpecificationsBuildOnlyApplicableSummarizers [
+	"A group of specifications builds, for messages or tool calls, only the summarizers that apply to them: never the code changes per turn"
+
+	<gtExample>
+	| specifications forMessages forToolCalls |
+	specifications := GtLToolCallSummarizersRegistry defaultSpecifications.
+	forMessages := specifications buildForMessages: GtLMessagesGroup new.
+	forToolCalls := specifications buildForToolCalls: GtLFunctionToolCallGroup new.
+	self assert: forMessages notEmpty.
+	self assert: forToolCalls size equals: forMessages size.
+	self
+		assert: (forMessages asArray , forToolCalls asArray
+				noneSatisfy: [ :each | each class = GtLCodeChangesPerTurnSummarizer ]).
+	^ forMessages
+]
+
+{ #category : #examples }
+GtLToolCallSummarizersRegistryExamples >> defaultSummarizerClassesAreConcreteSummarizers [
+	<gtExample>
+	| classes |
+	classes := GtLToolCallSummarizersRegistry defaultSummarizerClasses.
+	self assert: (classes includes: GtLCodeChangesPerTurnSummarizer).
+	self assert: (classes includes: GtLCodeChangesToolCallsSummarizer).
+	self assert: (classes includes: GtLAbstractInteractionSummarizer) not.
+	self assert: (classes includes: GtLToolCallsSummarizer) not.
+	^ classes
+]
+
 { #category : #private }
 GtLToolCallSummarizersRegistryExamples >> messagesGroupWithToolAndExampleSummaries [
 	^ GtLToolCallsSummarizerExamples new messagesGroupWithToolAndExampleSummaries

@@ -462,6 +462,13 @@ GtLChatMessage >> postCopyForIndependentRequestInChat: aChat [
 ]
 
 { #category : #accessing }
+GtLChatMessage >> promptText [
+	"The text of my content as the user wrote it"
+
+	^ self contentText
+]
+
+{ #category : #accessing }
 GtLChatMessage >> provider [
 
 	^ self chat provider

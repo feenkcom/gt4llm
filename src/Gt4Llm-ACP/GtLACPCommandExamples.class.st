@@ -125,6 +125,45 @@ GtLACPCommandExamples >> advertisementsPreserveChatRows [
 	^ scripter
 ]
 
+{ #category : #'examples - completion' }
+GtLACPCommandExamples >> annotationCompletionInChat [
+	<gtExample>
+	| scripter input controller completer source text position strategy |
+	scripter := self chatWithArgumentCommands.
+	input := scripter element childWithId: #'acp-input'.
+	controller := input userData at: GtCompletionController.
+	completer := controller instVarNamed: 'completer'.
+	source := '{{gtClass:GtLMessageSty}}'.
+	text := source asRopedText.
+	position := (source indexOf: $}) - 1.
+	strategy := completer strategyAt: position in: text.
+	self assert: strategy class equals: LeCompletionStrategy.
+	self
+		assert: (strategy
+				completionResultFor: text
+				at: position
+				requested: true) hasCompletionActions.
+	^ scripter
+]
+
+{ #category : #'examples - annotations' }
+GtLACPCommandExamples >> annotationContextMenuInChatInput [
+	<gtExample>
+	| scripter input text attribute button |
+	scripter := self chatWithArgumentCommands.
+	input := scripter element childWithId: #'acp-input'.
+	input text: '{{gtClass:GtLMessageStyler}}'.
+	scripter pulseUntilReady.
+	text := input text.
+	attribute := (text attributesAt: 1)
+			detect: [ :each | each isKindOf: GtButtonAttribute ].
+	button := attribute stencil build.
+	self
+		assert: (button aptitude children
+				anySatisfy: [ :each | each isKindOf: BrGlamorousWithExplicitContextMenuAptitude ]).
+	^ scripter
+]
+
 { #category : #'examples - arguments' }
 GtLACPCommandExamples >> argumentCompletion [
 	<gtExample>

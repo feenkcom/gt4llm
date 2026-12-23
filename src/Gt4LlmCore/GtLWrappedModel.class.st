@@ -25,6 +25,13 @@ GtLWrappedModel >> addInstructionsTo: aMessageInstructions [
 
 ]
 
+{ #category : #adding }
+GtLWrappedModel >> addPromptTextTo: aStream [
+	"Add my content as the user wrote it; by default, my one-line summary"
+
+	self addContentOneLineSummaryTo: aStream
+]
+
 { #category : #serialization }
 GtLWrappedModel >> computeMainDataView [
 	^(self llmDataViewsFor: GtLDataView new)

@@ -334,7 +334,7 @@ GtLACPChatElement >> updateInputStyler [
 		styler: (BlCompositeStyler new
 				stylers: {GtLMessageStyler new.
 						styler});
-		completionStrategy: styler completionStrategy
+		completionStrategy: (LeCompletionStrategy new database: LeDatabasesRegistry defaultLogicalDatabase)
 ]
 
 { #category : #updating }
