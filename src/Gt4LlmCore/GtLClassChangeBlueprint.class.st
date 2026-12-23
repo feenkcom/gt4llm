@@ -18,6 +18,37 @@ GtLClassChangeBlueprint class >> on: aClassHistory [
 ]
 
 { #category : #private }
+GtLClassChangeBlueprint >> addDependencyLinesTo: aContainer withNodes: elements [
+	| linesByNode |
+	linesByNode := IdentityDictionary new.
+	self relationshipStatuses
+		keysAndValuesDo: [ :relationship :status | 
+			| source target line |
+			source := elements at: relationship first.
+			target := elements at: relationship second.
+			(source ~~ target and: [ source parent == target parent ])
+				ifTrue: [ source graph connectTo: target ].
+			line := self
+					dependencyLineFrom: source
+					to: target
+					status: status.
+			line graph model: relationship.
+			aContainer addChild: line.
+			(linesByNode at: source ifAbsentPut: [ IdentitySet new ]) add: line.
+			(linesByNode at: target ifAbsentPut: [ IdentitySet new ]) add: line ].
+	linesByNode
+		keysAndValuesDo: [ :node :lines | 
+			| onEnter onLeave |
+			onEnter := [ :event | lines do: [ :line | self styleDependencyLine: line highlighted: true ] ].
+			onLeave := [ :event | lines do: [ :line | self styleDependencyLine: line highlighted: false ] ].
+			node
+				when: BlMouseEnterEvent do: onEnter;
+				when: BlMouseLeaveEvent do: onLeave;
+				when: BlDragEnterEvent do: onEnter;
+				when: BlDragLeaveEvent do: onLeave ]
+]
+
+{ #category : #private }
 GtLClassChangeBlueprint >> addRelationshipsOf: aMethod source: aSource methods: someMethods variables: someVariables to: someRelationships [
 	| ast classSide slotType |
 	ast := self parseMethodSource: aSource.
@@ -169,24 +200,14 @@ GtLClassChangeBlueprint >> create [
 				put: (self nodeElementFor: method label: (self methodSelectorFor: method) asString) ].
 	self variableHistories
 		do: [ :history | 
-			elements
-				at: history
-				put: (self nodeElementFor: history label: (self labelForVariable: history)) ].
+			| element |
+			element := self
+					nodeElementFor: history
+					label: (self labelForVariable: history).
+			element geometry: BlCircleGeometry new.
+			elements at: history put: element ].
 	container addChild: (self createLayerGridWith: elements).
-	self relationshipStatuses
-		keysAndValuesDo: [ :relationship :status | 
-			| source target line |
-			source := elements at: relationship first.
-			target := elements at: relationship second.
-			(source ~~ target
-				and: [ source parent == target parent and: [ status ~= #removed ] ])
-				ifTrue: [ source graph connectTo: target ].
-			line := self
-					dependencyLineFrom: source
-					to: target
-					status: status.
-			line graph model: relationship.
-			container addChild: line ].
+	self addDependencyLinesTo: container withNodes: elements.
 	^ container
 ]
 
@@ -194,8 +215,7 @@ GtLClassChangeBlueprint >> create [
 GtLClassChangeBlueprint >> createLayerGridWith: elements [
 	| grid layers methodGroups variableGroups methodLayers |
 	layers := {#initializers -> 'Initializers'.
-			#interface -> 'Interface'.
-			#internal -> 'Internal'.
+			#logic -> 'Logic'.
 			#accessors -> 'Accessors'.
 			#variables -> 'Variables'}.
 	grid := BlElement new
@@ -257,11 +277,9 @@ GtLClassChangeBlueprint >> dependencyLineFrom: aSource to: aTarget status: aStat
 					toAnchor: (BlElementCenterLeftAnchor referenceElement: aTarget relatedTo: aSource) ].
 	line
 		zIndex: -1;
-		constraintsDo: [ :constraints | constraints ignoreByLayout ];
-		border: (aStatus = #unchanged
-				ifTrue: [ line theme status neutralBackgroundColor ]
-				ifFalse: [ self backgroundColorForStatus: aStatus in: line theme status ]).
+		constraintsDo: [ :constraints | constraints ignoreByLayout ].
 	line userData at: #blueprintStatus put: aStatus.
+	self styleDependencyLine: line highlighted: false.
 	^ line
 ]
 
@@ -274,18 +292,6 @@ GtLClassChangeBlueprint >> gtLiveFor: aView [
 		priority: 0;
 		question: 'How did the methods, variables, and relationships change?';
 		stencil: [ self ]
-]
-
-{ #category : #private }
-GtLClassChangeBlueprint >> initialLayerFor: aMethod [
-	| source |
-	((self methodSelectorFor: aMethod) asString beginsWith: 'initialize')
-		ifTrue: [ ^ #initializers ].
-	source := (self methodSourceFor: aMethod before: false)
-			ifNil: [ (self methodSourceFor: aMethod before: true)
-					ifNil: [ aMethod latestChange changeResult oldStateMethodSourceCode ] ].
-	(self isAccessorAst: (self parseMethodSource: source)) ifTrue: [ ^ #accessors ].
-	^ #interface
 ]
 
 { #category : #private }
@@ -351,6 +357,18 @@ GtLClassChangeBlueprint >> layerContentsContainer [
 						nodeDistance: 5))
 ]
 
+{ #category : #private }
+GtLClassChangeBlueprint >> layerForMethod: aMethod [
+	| source |
+	((self methodSelectorFor: aMethod) asString beginsWith: 'initialize')
+		ifTrue: [ ^ #initializers ].
+	source := (self methodSourceFor: aMethod before: false)
+			ifNil: [ (self methodSourceFor: aMethod before: true)
+					ifNil: [ aMethod latestChange changeResult oldStateMethodSourceCode ] ].
+	(self isAccessorAst: (self parseMethodSource: source)) ifTrue: [ ^ #accessors ].
+	^ #logic
+]
+
 { #category : #building }
 GtLClassChangeBlueprint >> layerHeading: aString [
 	^ (self blueprintLabel: aString size: 8)
@@ -374,15 +392,7 @@ GtLClassChangeBlueprint >> methodLayers [
 	| layers |
 	layers := IdentityDictionary new.
 	self methodNodes
-		do: [ :aMethod | layers at: aMethod put: (self initialLayerFor: aMethod) ].
-	self relationshipStatuses
-		keysDo: [ :aRelationship | 
-			| sourceLayer target |
-			sourceLayer := layers at: aRelationship first.
-			target := aRelationship second.
-			((#(#interface #internal) includes: sourceLayer)
-				and: [ (layers at: target ifAbsent: [ nil ]) = #interface ])
-				ifTrue: [ layers at: target put: #internal ] ].
+		do: [ :aMethod | layers at: aMethod put: (self layerForMethod: aMethod) ].
 	^ layers
 ]
 
@@ -541,6 +551,14 @@ GtLClassChangeBlueprint >> style: anElement forStatus: aStatus [
 		background: (self backgroundColorForStatus: aStatus in: theme);
 		border: (self borderColorForStatus: aStatus in: theme).
 	anElement userData at: #blueprintStatus put: aStatus
+]
+
+{ #category : #private }
+GtLClassChangeBlueprint >> styleDependencyLine: aLine highlighted: isHighlighted [
+	| status color |
+	status := aLine userData at: #blueprintStatus.
+	color := self backgroundColorForStatus: status in: aLine theme status.
+	aLine border: (isHighlighted ifTrue: [ color ] ifFalse: [ color alpha: 0.5 ])
 ]
 
 { #category : #rendering }
