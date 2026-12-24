@@ -350,6 +350,35 @@ GtLACPSubagentExamples >> childToolCallsDisplayed [
 ]
 
 { #category : #examples }
+GtLACPSubagentExamples >> childUsesParentSummarizerSpecifications [
+	"A subagent session summarizes with the specifications of its parent, also when the parent's registry is customized"
+
+	<gtExample>
+	| root registry child grandchild |
+	root := GtLACPSummarizerExamples new session.
+	registry := GtLToolCallSummarizersRegistry new
+			addSpecification: GtLToolCallsByTypeSummarizer asSpecification;
+			yourself.
+	root summarizersRegistry: registry.
+	child := self
+			announce: 'customized-child'
+			title: 'Worker'
+			in: root.
+	grandchild := self
+			announce: 'customized-grandchild'
+			title: 'Nested'
+			in: child.
+	{child.
+		grandchild}
+		do: [ :each | 
+			self assert: each summarizersRegistry ~~ registry.
+			self
+				assert: each summarizersRegistry specifications asArray
+				equals: registry specifications asArray ].
+	^ child
+]
+
+{ #category : #examples }
 GtLACPSubagentExamples >> childUsesScopedMcpSummaries [
  <gtExample>
  | examples root child message |
@@ -1130,8 +1159,7 @@ GtLACPSubagentExamples >> delegatedToolCallsInMainChat [
 		equals: 1.
 	self
 		assert: (root summarizersRegistry relevantCurrentSummarizers
-				detect: [ :each | each class = GtLToolCallsByTypeSummarizer ])
-				relevantToolCalls size
+				summarizerKindOf: GtLToolCallsByTypeSummarizer) relevantToolCalls size
 		equals: 3.
 	self
 		assert: turn assistantMessage relevantToolCallsSummarizers first relevantToolCalls size

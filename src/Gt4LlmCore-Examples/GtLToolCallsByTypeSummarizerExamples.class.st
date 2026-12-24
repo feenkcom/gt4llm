@@ -12,7 +12,8 @@ GtLToolCallsByTypeSummarizerExamples >> byTypeSummarizerFromMessagesGroup [
 	<gtExample>
 	| group summarizer |
 	group := self messagesGroupWithByTypeToolCalls.
-	summarizer := group toolCallsSummarizers detect: [ :each | each class = GtLToolCallsByTypeSummarizer ].
+	summarizer := group toolCallsSummarizers
+			summarizerKindOf: GtLToolCallsByTypeSummarizer.
 	self assert: summarizer groupedToolCalls size equals: 4.
 	^ summarizer
 ]
@@ -65,55 +66,74 @@ GtLToolCallsByTypeSummarizerExamples >> messagesGroupWithByTypeToolCalls [
 	<gtExample>
 	| group summarizer |
 	group := GtLMessagesGroup new.
-	group add: (self toolMessageFrom: ((self
-		toolCallNamed: 'lookupClass'
-		arguments: (Dictionary new at: 'className' put: 'Object'; yourself)
-		executionDetails: (self
-			fixedExecutionDetailsFrom: '2024-01-01T10:00:00+00:00' asDateAndTime
-			to: '2024-01-01T10:00:05+00:00' asDateAndTime))
-		performedByTool: GtLMagritteToolForClassLookup new;
-		result: (GtLWrappedObjectModel new
-			name: 'result';
-			model: (GtLClassDescription fromClass: Object);
-			yourself);
-		yourself)).
-	group add: (self toolMessageFrom: ((self
-		toolCallNamed: 'lookupClass'
-		arguments: (Dictionary new at: 'className' put: 'Collection'; yourself)
-		executionDetails: (self
-			fixedExecutionDetailsFrom: '2024-01-01T10:01:00+00:00' asDateAndTime
-			to: '2024-01-01T10:01:07+00:00' asDateAndTime))
-		performedByTool: GtLMagritteToolForClassLookup new;
-		result: (GtLWrappedObjectModel new
-			name: 'result';
-			model: (GtLClassDescription fromClass: Collection);
-			yourself);
-		yourself)).
-	group add: (self toolMessageFrom: ((self
-		toolCallNamed: 'lookupClass'
-		arguments: (Dictionary new at: 'className' put: 'String'; yourself)
-		executionDetails: (self
-			fixedExecutionDetailsFrom: '2024-01-01T10:02:00+00:00' asDateAndTime
-			to: '2024-01-01T10:02:11+00:00' asDateAndTime))
-		performedByTool: GtLMagritteToolForClassLookup new;
-		result: (GtLWrappedObjectModel new
-			name: 'result';
-			model: (GtLClassDescription fromClass: String);
-			yourself);
-		yourself)).
-	group add: (self toolMessageFrom: ((self
-		toolCallNamed: 'searchForClasses'
-		arguments: (Dictionary new at: 'query' put: 'Tool'; yourself)
-		executionDetails: (self
-			fixedExecutionDetailsFrom: '2024-01-01T10:03:00+00:00' asDateAndTime
-			to: '2024-01-01T10:03:02+00:00' asDateAndTime))
-		performedByTool: GtLMagritteToolForClassSearch new;
-		result: (GtLWrappedObjectModel new
-			name: 'result';
-			model: (GtLClassesSearchResult fromClasses: { GtLToolCallsByTypeSummarizer. GtLToolCallsSummarizer });
-			yourself);
-		yourself)).
-	summarizer := group toolCallsSummarizers detect: [ :each | each class = GtLToolCallsByTypeSummarizer ].
+	group
+		add: (self
+				toolMessageFrom: ((self
+						toolCallNamed: 'lookupClass'
+						arguments: (Dictionary new
+								at: 'className' put: 'Object';
+								yourself)
+						executionDetails: (self
+								fixedExecutionDetailsFrom: '2024-01-01T10:00:00+00:00' asDateAndTime
+								to: '2024-01-01T10:00:05+00:00' asDateAndTime))
+						performedByTool: GtLMagritteToolForClassLookup new;
+						result: (GtLWrappedObjectModel new
+								name: 'result';
+								model: (GtLClassDescription fromClass: Object);
+								yourself);
+						yourself)).
+	group
+		add: (self
+				toolMessageFrom: ((self
+						toolCallNamed: 'lookupClass'
+						arguments: (Dictionary new
+								at: 'className' put: 'Collection';
+								yourself)
+						executionDetails: (self
+								fixedExecutionDetailsFrom: '2024-01-01T10:01:00+00:00' asDateAndTime
+								to: '2024-01-01T10:01:07+00:00' asDateAndTime))
+						performedByTool: GtLMagritteToolForClassLookup new;
+						result: (GtLWrappedObjectModel new
+								name: 'result';
+								model: (GtLClassDescription fromClass: Collection);
+								yourself);
+						yourself)).
+	group
+		add: (self
+				toolMessageFrom: ((self
+						toolCallNamed: 'lookupClass'
+						arguments: (Dictionary new
+								at: 'className' put: 'String';
+								yourself)
+						executionDetails: (self
+								fixedExecutionDetailsFrom: '2024-01-01T10:02:00+00:00' asDateAndTime
+								to: '2024-01-01T10:02:11+00:00' asDateAndTime))
+						performedByTool: GtLMagritteToolForClassLookup new;
+						result: (GtLWrappedObjectModel new
+								name: 'result';
+								model: (GtLClassDescription fromClass: String);
+								yourself);
+						yourself)).
+	group
+		add: (self
+				toolMessageFrom: ((self
+						toolCallNamed: 'searchForClasses'
+						arguments: (Dictionary new
+								at: 'query' put: 'Tool';
+								yourself)
+						executionDetails: (self
+								fixedExecutionDetailsFrom: '2024-01-01T10:03:00+00:00' asDateAndTime
+								to: '2024-01-01T10:03:02+00:00' asDateAndTime))
+						performedByTool: GtLMagritteToolForClassSearch new;
+						result: (GtLWrappedObjectModel new
+								name: 'result';
+								model: (GtLClassesSearchResult
+										fromClasses: {GtLToolCallsByTypeSummarizer.
+												GtLToolCallsSummarizer});
+								yourself);
+						yourself)).
+	summarizer := group toolCallsSummarizers
+			summarizerKindOf: GtLToolCallsByTypeSummarizer.
 	self assert: summarizer relevantToolCalls size equals: 4.
 	^ group
 ]

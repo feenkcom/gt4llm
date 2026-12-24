@@ -627,7 +627,7 @@ GtLRefactoringCodeChangesExamples >> summarizerWithAppliedRefactoring [
 			aGroup := GtLMessagesGroup new.
 			aGroup add: (self toolMessageFrom: aToolCall).
 			aSummarizer := aGroup toolCallsSummarizers
-					detect: [ :each | each class = GtLCodeChangesToolCallsSummarizer ].
+					summarizerKindOf: GtLCodeChangesToolCallsSummarizer.
 			self assert: aSummarizer relevantToolCalls size equals: 1.
 			self assert: aSummarizer codeChanges size equals: 2.
 			self

@@ -1,9 +1,9 @@
 "
-I am the code changes of one turn of a summarized conversation, summarized by a GtLCodeChangesToolCallsSummarizer over the messages of the turn.
+I am the code changes of one turn of a summarized conversation, summarized over the messages of the turn by the summarizer of a code changes specification: a {{gtClass:GtLCodeChangesToolCallsSummarizer}} or a subclass replacing it.
 
 objectStorage is the one of the conversation: the object links in the prompt and the reply refer to its objects.
 
-In the views of GtLCodeChangesPerTurnSummarizer I am the parent node of the package change histories of the turn.
+In the views of {{gtClass:GtLCodeChangesPerTurnSummarizer}} I am the parent node of the package change histories of the turn.
 "
 Class {
 	#name : #GtLTurnCodeChanges,
@@ -18,9 +18,11 @@ Class {
 }
 
 { #category : #'instance creation' }
-GtLTurnCodeChanges class >> forTurn: aSummarizedTurn objectStorage: anObjectStorage [
+GtLTurnCodeChanges class >> forTurn: aSummarizedTurn objectStorage: anObjectStorage codeChangesSpecification: aSpecification [
 	^ self new
-		initializeWithTurn: aSummarizedTurn objectStorage: anObjectStorage;
+		initializeWithTurn: aSummarizedTurn
+			objectStorage: anObjectStorage
+			codeChangesSpecification: aSpecification;
 		yourself
 ]
 
@@ -95,11 +97,11 @@ GtLTurnCodeChanges >> hasCodeChanges [
 ]
 
 { #category : #initialization }
-GtLTurnCodeChanges >> initializeWithTurn: aSummarizedTurn objectStorage: anObjectStorage [
+GtLTurnCodeChanges >> initializeWithTurn: aSummarizedTurn objectStorage: anObjectStorage codeChangesSpecification: aSpecification [
 	turn := aSummarizedTurn.
 	objectStorage := anObjectStorage.
-	codeChangesSummarizer := GtLCodeChangesToolCallsSummarizer
-			forMessages: aSummarizedTurn messages
+	codeChangesSummarizer := aSpecification
+			buildForMessages: aSummarizedTurn messages
 ]
 
 { #category : #accessing }
