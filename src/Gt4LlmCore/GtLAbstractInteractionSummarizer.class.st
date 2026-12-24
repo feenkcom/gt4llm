@@ -66,6 +66,13 @@ GtLAbstractInteractionSummarizer >> initializeWithConversation: aSummarizedConve
 	self subclassResponsibility
 ]
 
+{ #category : #initialization }
+GtLAbstractInteractionSummarizer >> initializeWithConversation: aSummarizedConversation specifications: aSpecificationsGroup [
+	"aSpecificationsGroup holds the specifications the conversation's summarizers are built from, for a summarizer that builds other summarizers"
+
+	self initializeWithConversation: aSummarizedConversation
+]
+
 { #category : #testing }
 GtLAbstractInteractionSummarizer >> isRelevant [
 	^ self hasSummaryData

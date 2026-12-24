@@ -275,9 +275,9 @@ GtLMessagesSummaryExamples >> summaryShowsRelevantSummarizerViews [
 	<gtExample>
 	| summary viewMethods |
 	summary := self summaryFromSecondUserMessage.
+	self assert: summary gtInspectorTargetModels size equals: 1.
 	self
-		assert: (summary gtInspectorTargetModels collect: [ :each | each class ]) asArray
-		equals: {GtLToolCallsByTypeSummarizer}.
+		assert: (summary gtInspectorTargetModels first isKindOf: GtLToolCallsByTypeSummarizer).
 	viewMethods := (summary gtViewsInContext: GtPhlowContext new)
 			collect: [ :each | each definingMethod methodClass -> each definingMethod selector ].
 	self
@@ -320,8 +320,7 @@ GtLMessagesSummaryExamples >> summaryViewsLeaveGivenContextUnchanged [
 
 { #category : #private }
 GtLMessagesSummaryExamples >> toolCallsCountIn: aSummary [
-	^ (aSummary summarizers
-		detect: [ :each | each class = GtLToolCallsByTypeSummarizer ])
+	^ (aSummary summarizers summarizerKindOf: GtLToolCallsByTypeSummarizer)
 		originalToolCalls size
 ]
 

@@ -11,13 +11,6 @@ Class {
 }
 
 { #category : #'instance creation' }
-GtLToolCallsSummarizer class >> currentSummarizers [
-	^ (self allSubclasses reject: [ :each |
-			each isAbstract or: [ each isActive  not ] ])
-		collect: [ :each | each new ]
-]
-
-{ #category : #'instance creation' }
 GtLToolCallsSummarizer class >> forMessages: aCollection [
 	^ self new
 		initializeWithMessages: aCollection;

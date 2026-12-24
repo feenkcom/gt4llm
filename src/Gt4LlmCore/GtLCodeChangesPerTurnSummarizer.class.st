@@ -2,6 +2,8 @@
 I summarize the code changes of a conversation per turn: one entry for each turn that changed code.
 
 I only summarize a conversation, as I need its turns: I am not built for a group of tool calls or for the messages of a single reply.
+
+Each turn is summarized by the active code changes specification of the specifications I am built from, the ones of the chat's or the session's registry, so that a subclass replacing {{gtClass:GtLCodeChangesToolCallsSummarizer}} is also used per turn. Without one, I use the one of the default specifications, and without that {{gtClass:GtLCodeChangesToolCallsSummarizer}}.
 "
 Class {
 	#name : #GtLCodeChangesPerTurnSummarizer,
@@ -17,9 +19,26 @@ GtLCodeChangesPerTurnSummarizer class >> isActive [
 	^ true
 ]
 
+{ #category : #private }
+GtLCodeChangesPerTurnSummarizer >> applicableCodeChangesSpecificationIn: aSpecificationsGroup [
+	^ (aSpecificationsGroup select: [ :each | each isApplicableInTheCurrentSystem ])
+		specificationKindOf: GtLCodeChangesToolCallsSummarizer
+		ifNone: [ nil ]
+]
+
 { #category : #accessing }
 GtLCodeChangesPerTurnSummarizer >> codeChangesCount [
 	^ self turnCodeChanges sumNumbers: [ :each | each codeChangesCount ]
+]
+
+{ #category : #private }
+GtLCodeChangesPerTurnSummarizer >> codeChangesSpecificationIn: aSpecificationsGroup [
+	"The turns are summarized like the whole conversation, also when a subclass replaces the code changes summarizer"
+
+	^ (self applicableCodeChangesSpecificationIn: aSpecificationsGroup)
+		ifNil: [ (self
+				applicableCodeChangesSpecificationIn: GtLToolCallSummarizersRegistry defaultSpecifications)
+				ifNil: [ GtLCodeChangesToolCallsSummarizer asSpecification ] ]
 ]
 
 { #category : #views }
@@ -64,11 +83,22 @@ GtLCodeChangesPerTurnSummarizer >> initialize [
 
 { #category : #initialization }
 GtLCodeChangesPerTurnSummarizer >> initializeWithConversation: aSummarizedConversation [
+	self
+		initializeWithConversation: aSummarizedConversation
+		specifications: GtLToolCallSummarizerSpecificationsGroup new
+]
+
+{ #category : #initialization }
+GtLCodeChangesPerTurnSummarizer >> initializeWithConversation: aSummarizedConversation specifications: aSpecificationsGroup [
+	| codeChangesSpecification |
+	codeChangesSpecification := self
+			codeChangesSpecificationIn: aSpecificationsGroup.
 	turnCodeChanges := (aSummarizedConversation turns
 			collect: [ :each | 
 				GtLTurnCodeChanges
 					forTurn: each
-					objectStorage: aSummarizedConversation objectStorage ])
+					objectStorage: aSummarizedConversation objectStorage
+					codeChangesSpecification: codeChangesSpecification ])
 			select: [ :each | each hasCodeChanges ]
 ]
 

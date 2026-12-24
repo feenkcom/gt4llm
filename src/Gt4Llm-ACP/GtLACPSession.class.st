@@ -1154,6 +1154,7 @@ GtLACPSession >> receiveSubagentUpdate: aDictionary [
 			child
 				parentSubagent: association;
 				remoteSessionId: childId;
+				summarizersRegistry: self summarizersRegistry copy;
 				state: GtLACPSessionObservingState new.
 			self subagents add: association.
 			connection registerSession: child ].

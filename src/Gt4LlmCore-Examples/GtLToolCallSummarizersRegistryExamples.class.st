@@ -23,16 +23,25 @@ GtLToolCallSummarizersRegistryExamples >> copiedRegistry [
 
 { #category : #examples }
 GtLToolCallSummarizersRegistryExamples >> customSpecificationIsUsed [
+	"A specification added to the default ones builds a second summarizer of its class"
+
 	<gtExample>
 	| registry specification summarizers |
 	registry := GtLToolCallSummarizersRegistry new.
-	registry addSpecifications: GtLToolCallSummarizersRegistry defaultSpecifications.
-	specification := GtLToolCallSummarizerSpecification forSummarizerClass: GtLOverallExampleExecutionsSummarizer.
+	registry
+		addSpecifications: GtLToolCallSummarizersRegistry defaultSpecifications.
+	specification := GtLToolCallSummarizerSpecification
+			forSummarizerClass: GtLOverallExampleExecutionsSummarizer.
 	summarizers := registry
-		addSpecification: specification;
-		summarizersForMessages: self messagesGroupWithToolAndExampleSummaries.
-	self assert: (summarizers anySatisfy: [ :each | each class = GtLOverallExampleExecutionsSummarizer ]).
-	self assert: (summarizers anySatisfy: [ :each | each class = GtLToolCallsByTypeSummarizer ]).
+			addSpecification: specification;
+			summarizersForMessages: self messagesGroupWithToolAndExampleSummaries.
+	self
+		assert: (summarizers
+				select: [ :each | each isKindOf: GtLOverallExampleExecutionsSummarizer ])
+				size
+		equals: 2.
+	self
+		assert: (summarizers anySatisfy: [ :each | each isKindOf: GtLToolCallsByTypeSummarizer ]).
 	^ registry
 ]
 
@@ -60,20 +69,8 @@ GtLToolCallSummarizersRegistryExamples >> defaultSpecificationsBuildOnlyApplicab
 	self assert: forToolCalls size equals: forMessages size.
 	self
 		assert: (forMessages asArray , forToolCalls asArray
-				noneSatisfy: [ :each | each class = GtLCodeChangesPerTurnSummarizer ]).
+				noneSatisfy: [ :each | each isKindOf: GtLCodeChangesPerTurnSummarizer ]).
 	^ forMessages
-]
-
-{ #category : #examples }
-GtLToolCallSummarizersRegistryExamples >> defaultSummarizerClassesAreConcreteSummarizers [
-	<gtExample>
-	| classes |
-	classes := GtLToolCallSummarizersRegistry defaultSummarizerClasses.
-	self assert: (classes includes: GtLCodeChangesPerTurnSummarizer).
-	self assert: (classes includes: GtLCodeChangesToolCallsSummarizer).
-	self assert: (classes includes: GtLAbstractInteractionSummarizer) not.
-	self assert: (classes includes: GtLToolCallsSummarizer) not.
-	^ classes
 ]
 
 { #category : #private }
