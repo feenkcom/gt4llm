@@ -68,7 +68,7 @@ GtLIceClassChangeHistoryBuilderExamples >> assertExpandedSource: aSource in: anE
 
 { #category : #'private - assertions' }
 GtLIceClassChangeHistoryBuilderExamples >> assertMixedHistory: aHistory [
-	| classChange originalClass updatedClass instanceMethod classMethod addedMethod removedMethod |
+	| classChange originalClass updatedClass instanceMethod classMethod addedMethod removedMethod variableHistories stableSlot |
 	self assert: aHistory targetClassName asSymbol equals: self targetClassName.
 	self assert: aHistory behaviourChanges size equals: 1.
 	classChange := aHistory initialBehaviourChange changeResult.
@@ -92,7 +92,13 @@ GtLIceClassChangeHistoryBuilderExamples >> assertMixedHistory: aHistory [
 	self
 		assert: (updatedClass classVariableNames collect: #asSymbol) asSet
 		equals: #(NewShared) asSet.
-	self assert: aHistory variableChangeHistories size equals: 8.
+	variableHistories := aHistory variableChangeHistories.
+	self assert: variableHistories size equals: 9.
+	stableSlot := variableHistories
+			historyForVariableNamed: #stableSlot
+			type: GtLInstanceSlotType uniqueInstance.
+	self assert: stableSlot notNil.
+	self assert: stableSlot changes isEmpty.
 	self assert: aHistory methodHistories size equals: 4.
 	instanceMethod := self
 			methodHistoryNamed: #sharedSelector
@@ -151,7 +157,7 @@ GtLIceClassChangeHistoryBuilderExamples >> classSideNodeIn: aPackageNode [
 GtLIceClassChangeHistoryBuilderExamples >> historyForMethodOnlyChange [
 	<gtExample>
 	<return: #GtLClassChangeHistory>
-	| original updated diff classNode history |
+	| original updated diff classNode history blueprint |
 	original := self originalDefinitions.
 	updated := original copy.
 	updated
@@ -169,6 +175,14 @@ GtLIceClassChangeHistoryBuilderExamples >> historyForMethodOnlyChange [
 	self
 		assert: history methodHistories first latestChange changeResult newStateMethodSourceCode
 		equals: 'sharedSelector ^ 42'.
+	blueprint := GtLClassChangeBlueprint on: history.
+	self
+		assert: (history variableChangeHistories collect: [ :slot | slot variableName asSymbol ])
+				asSet
+		equals: #(stableSlot removedSlot movedSlot removedClassSlot OldShared) asSet.
+	self
+		assert: (blueprint variableHistories
+				allSatisfy: [ :slot | (blueprint nodeStatuses at: slot) = #unchanged ]).
 	^ history
 ]
 
