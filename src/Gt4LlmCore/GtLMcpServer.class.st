@@ -23,7 +23,6 @@ Class {
 		'prompts',
 		'server',
 		'history',
-		'toolMessagesByToolCallId',
 		'errors',
 		'debug',
 		'asynchronous',
@@ -287,17 +286,13 @@ GtLMcpServer >> clearErrors [
 
 { #category : #actions }
 GtLMcpServer >> clearHistory [
-	| anAnnouncement |
-	history
-		lock: [ :aHistory | 
-			anAnnouncement := GtLMcpServerHistoryItemsRemovedAnnouncement new
-					mcpServer: self;
-					removedItems: aHistory asArray;
-					yourself.
-			aHistory removeAll.
-			toolMessagesByToolCallId := nil ].
-
-	self announce: anAnnouncement
+	| removedMessages |
+	removedMessages := self privateHistory removeAll.
+	self
+		announce: (GtLMcpServerHistoryItemsRemovedAnnouncement new
+				mcpServer: self;
+				removedItems: removedMessages;
+				yourself)
 ]
 
 { #category : #actions }
@@ -1034,7 +1029,7 @@ GtLMcpServer >> handleToolsList: aJsonRpc [
 
 { #category : #accessing }
 GtLMcpServer >> historySnapshot [
-	^ history lock: [ :aHistory | aHistory asArray ]
+	^ self privateHistory snapshot
 ]
 
 { #category : #initialization }
@@ -1047,7 +1042,7 @@ GtLMcpServer >> initialize [
 	toolsLock := Mutex new.
 	resources := GtLMcpResources new.
 	prompts := GtLMessagesGroup new.
-	history := AsyncMutex for: OrderedCollection new.
+	history := GtLMcpServerHistory new.
 	errors := AsyncMutex for: OrderedCollection new.
 	runningRequests := AsyncMutex for: OrderedCollection new.
 	objectStorage := GtLObjectStorage new.
@@ -1180,37 +1175,26 @@ GtLMcpServer >> privateAddErrorRecord: anErrorRecord [
 
 { #category : #private }
 GtLMcpServer >> privateAddToolMessage: aToolMessage [
-	| anAnnouncement |
-	history
-		lock: [ :aHistory | 
-			aHistory add: aToolMessage.
-			self
-				privateIndexToolMessage: aToolMessage
-				in: (self privateToolMessagesByToolCallIdIn: aHistory).
-			anAnnouncement := GtLMcpServerHistoryItemAddedAnnouncement new
-					mcpServer: self;
-					message: aToolMessage;
-					yourself ].
-	self announce: anAnnouncement
+	self privateHistory add: aToolMessage.
+	self
+		announce: (GtLMcpServerHistoryItemAddedAnnouncement new
+				mcpServer: self;
+				message: aToolMessage;
+				yourself)
 ]
 
 { #category : #private }
-GtLMcpServer >> privateIndexToolMessage: aToolMessage in: anIndex [
-	"The first message of a tool call id stays, as in a search of the history from its start"
+GtLMcpServer >> privateHistory [
+	"A server created before GtLMcpServerHistory existed holds its tool messages in an AsyncMutex. They are wrapped once, in that lock, so that requests running at the same time all get the same history"
 
-	aToolMessage toolCall id
-		ifNotNil: [ :aToolCallId | anIndex at: aToolCallId ifAbsentPut: [ aToolMessage ] ]
-]
-
-{ #category : #private }
-GtLMcpServer >> privateToolMessagesByToolCallIdIn: aHistory [
-	"Sent with the history lock held. Built from the history when first needed, so that a server created before this index existed indexes its history too"
-
-	^ toolMessagesByToolCallId
-		ifNil: [ | anIndex |
-			anIndex := Dictionary new.
-			aHistory do: [ :each | self privateIndexToolMessage: each in: anIndex ].
-			toolMessagesByToolCallId := anIndex ]
+	| aHistory |
+	aHistory := history.
+	(aHistory isKindOf: AsyncMutex) ifFalse: [ ^ aHistory ].
+	^ aHistory
+		lock: [ :aCollection | 
+			history == aHistory
+				ifTrue: [ history := GtLMcpServerHistory onMessages: aHistory ].
+			history ]
 ]
 
 { #category : #accessing }
@@ -1495,11 +1479,7 @@ GtLMcpServer >> toolCallResultWithContent: aContentCollection isError: aBoolean 
 GtLMcpServer >> toolMessageWithToolCallId: aToolCallId [
 	"The first tool message in my history whose tool call has aToolCallId, or nil"
 
-	^ history
-		lock: [ :aHistory | 
-			(self privateToolMessagesByToolCallIdIn: aHistory)
-				at: aToolCallId
-				ifAbsent: [ nil ] ]
+	^ self privateHistory toolMessageWithToolCallId: aToolCallId
 ]
 
 { #category : #accessing }
