@@ -51,6 +51,7 @@ GtLSmalltalkCodeEvaluationExceptionDomainObject >> gtCodeFor: aView [
 						margin: (BlInsets all: 10);
 						background: container theme default contentBackground;
 						addAptitude: BrShadowAptitude;
+						addAptitude: BrGlamorousWithVerticalResizerAptitude;
 						vFitContentLimited);
 				addChild: ((self exception gtViewsFor: GtPhlowEmptyView new) asElement
 						margin: (BlInsets all: 10);
