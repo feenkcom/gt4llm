@@ -16,19 +16,19 @@ GtLConversationOverview >> beginStoredSessionSearch [
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> gtClaudeCodeStoredSessionsFor: aSearch [
 	<gtSearch>
-	^ self
+	^ (self
 		storedSessionSearchFor: aSearch
 		storeClass: GtLACPClaudeCodeSessionStore
-		title: 'Claude Code sessions'
+		title: 'Claude Code sessions') priority: 10
 ]
 
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> gtCodexStoredSessionsFor: aSearch [
 	<gtSearch>
-	^ self
+	^ (self
 		storedSessionSearchFor: aSearch
 		storeClass: GtLACPCodexSessionStore
-		title: 'Codex sessions'
+		title: 'Codex sessions') priority: 20
 ]
 
 { #category : #'*Gt4Llm-ACP' }
