@@ -41,6 +41,6 @@ GtLConnectionRegistryExamples >> standardDefaultConnection [
 	connection := GtLConnectionRegistry new standardDefaultConnection.
 
 	self assert: connection providerClass equals: GtLOpenAiResponsesProvider.
-	self assert: connection modelName equals: 'gpt-6.1-sol'.
+	self assert: connection modelName equals: 'gpt-6.3-astra'.
 	^ connection
 ]
