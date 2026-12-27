@@ -23,6 +23,19 @@ GtLACPFileStoredSession >> file [
 	^ self subclassResponsibility
 ]
 
+{ #category : #'gt - views' }
+GtLACPFileStoredSession >> gtDetailsFor: aView [
+	"Which identity and project metadata describe this stored session?"
+	| valueText |
+	
+	valueText := [ :value | value ifNil: [ '(unknown)' ] ifNotNil: [ :aValue | aValue asString ] ].
+	^ (super gtDetailsFor: aView)
+		row: 'Total token usage'
+			value: [ self totalTokenUsage ifNotNil:
+				[ :v | v humanReadableSISizeString allButLast ] ]
+			text: valueText
+]
+
 { #category : #testing }
 GtLACPFileStoredSession >> hasParsedRecords [
 	^ allRecords isNotNil
@@ -142,4 +155,19 @@ GtLACPFileStoredSession >> recordKinds [
 			kind isString ifFalse: [ kind := 'invalid type' ].
 			counts at: kind put: (counts at: kind ifAbsent: [ 0 ]) + 1 ].
 	^ counts
+]
+
+{ #category : #accessing }
+GtLACPFileStoredSession >> totalTokenUsage [
+	| records index record payload usage |
+	records := self allRecords.
+	index := records
+			reverseDetectIndex: [ :each | each kind = 'token_usage_record' ]
+			ifNone: [ ^ nil ].
+	record := records at: index.
+	payload := record rawData at: 'payload' ifAbsent: [ ^ nil ].
+	payload ifNil: [ ^ nil ].
+	usage := payload at: 'thread_token_usage' ifAbsent: [ ^ nil ].
+	usage ifNil: [ ^ nil ].
+	^ usage at: 'total_tokens' ifAbsent: [ nil ]
 ]
