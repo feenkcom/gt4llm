@@ -199,6 +199,26 @@ GtLACPContextWindowExamples >> earlierTurnContextIsPreserved [
 ]
 
 { #category : #examples }
+GtLACPContextWindowExamples >> latestUsageChecksEachUpdateOnce [
+	"Finding the latest usage report looks only at the updates added since it was last asked for, so receiving the updates of a long replayed session takes time in proportion to their number."
+
+	<gtExample>
+	| session updates |
+	session := GtLACPSession new.
+	updates := (1 to: 50)
+			collect: [ :index | 
+				GtLACPCountingSessionUpdate new
+					data: {'sessionUpdate' -> 'agent_message_chunk'} asDictionary;
+					yourself ].
+	updates
+		do: [ :each | 
+			session updates add: each.
+			self assert: session latestContextUsageUpdate isNil ].
+	self assert: (updates collect: #checkCount) asSet equals: #(1) asSet.
+	^ session
+]
+
+{ #category : #examples }
 GtLACPContextWindowExamples >> malformedUsagePreservesLastValidContext [
 	<gtExample>
 	| session previous derived |
@@ -473,4 +493,68 @@ GtLACPContextWindowExamples >> toolUpdatesCaptureTurnContext [
 	self
 		assert: turn lastReceivedUpdate contextUsageUpdate == session latestContextUsageUpdate.
 	^ turn
+]
+
+{ #category : #examples }
+GtLACPContextWindowExamples >> usageAddedDuringAScanIsFoundNextTime [
+	"A usage report added to updates while the latest is looked for is found at the next call, not skipped: the scan takes the size once, for the updates it looks at, the count it keeps and the update it remembers. The fixture collection adds the report while the scan reads the updates, as another process could."
+
+	<gtExample>
+	| session updates first added |
+	session := GtLACPSession new.
+	updates := GtLACPUpdatesChangedDuringAScan new.
+	session updates: updates.
+	first := self usageUpdateUsing: 10.
+	added := self usageUpdateUsing: 20.
+	updates add: first.
+	self assert: session latestContextUsageUpdate == first.
+	updates
+		add: (GtLACPSessionUpdate new
+				data: {'sessionUpdate' -> 'agent_message_chunk'} asDictionary;
+				yourself).
+	updates onNextAt: [ updates onNextAt: [ updates add: added ] ].
+	self assert: session latestContextUsageUpdate == first.
+	self assert: updates size equals: 3.
+	self assert: session latestContextUsageUpdate == added.
+	^ session
+]
+
+{ #category : #examples }
+GtLACPContextWindowExamples >> usageCacheFollowsUpdatesChangedFromOutside [
+	"The latest usage report stays right when updates is added to, shortened or replaced from outside, as GtLACPConversationOverviewExamples does, and not only through receiveUpdate:."
+
+	<gtExample>
+	| session usage other |
+	session := GtLACPSession new.
+	self assert: session latestContextUsageUpdate isNil.
+	session
+		receiveUpdate: {'sessionUpdate' -> 'usage_update'.
+				'used' -> 10.
+				'size' -> 100} asDictionary.
+	usage := session updates last.
+	self assert: session latestContextUsageUpdate == usage.
+	other := GtLACPSessionUpdate new
+			data: {'sessionUpdate' -> 'usage_update'.
+					'used' -> 20.
+					'size' -> 100} asDictionary;
+			yourself.
+	session updates add: other.
+	self assert: session latestContextUsageUpdate == other.
+	session updates removeLast.
+	self assert: session latestContextUsageUpdate == usage.
+	session updates removeLast.
+	session updates add: other.
+	self assert: session latestContextUsageUpdate == other.
+	session updates: OrderedCollection new.
+	self assert: session latestContextUsageUpdate isNil.
+	^ session
+]
+
+{ #category : #private }
+GtLACPContextWindowExamples >> usageUpdateUsing: aNumber [
+	^ GtLACPSessionUpdate new
+		data: {'sessionUpdate' -> 'usage_update'.
+				'used' -> aNumber.
+				'size' -> 100} asDictionary;
+		yourself
 ]

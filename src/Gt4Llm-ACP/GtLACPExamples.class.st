@@ -34,6 +34,35 @@ GtLACPExamples >> cancelledTurn [
 	^ turn
 ]
 
+{ #category : #fixtures }
+GtLACPExamples >> claudeAgentAcpTransport [
+	"An in-memory claude-agent-acp: it names itself as the adapter does, and it creates, loads and resumes sessions."
+
+	^ GtLACPMemoryTransport new
+		responder: [ :message :transport | 
+			| method |
+			method := message at: 'method' ifAbsent: [ '' ].
+			method = 'initialize'
+				ifTrue: [ transport
+						replyTo: message
+						result: {'protocolVersion' -> 1.
+								'agentInfo'
+									-> {'name' -> '@agentclientprotocol/claude-agent-acp'.
+											'version' -> '0.114.0'} asDictionary.
+								'agentCapabilities'
+									-> {'loadSession' -> true.
+											'sessionCapabilities' -> {'resume' -> Dictionary new} asDictionary}
+											asDictionary.
+								'authMethods' -> #()} asDictionary ].
+			method = 'session/new'
+				ifTrue: [ transport
+						replyTo: message
+						result: {'sessionId' -> ('session-' , (message at: 'id') asString)} asDictionary ].
+			(#('session/load' 'session/resume') includes: method)
+				ifTrue: [ transport replyTo: message result: Dictionary new ] ];
+		yourself
+]
+
 { #category : #examples }
 GtLACPExamples >> claudeClient [
  <gtExample>
@@ -41,6 +70,46 @@ GtLACPExamples >> claudeClient [
  client := GtLACPClaudeCodeClient new.
  self assert: client configuration class equals: GtLACPClaudeCodeClientConfiguration.
  ^ client
+]
+
+{ #category : #examples }
+GtLACPExamples >> claudeThroughAcpStrictSendsStrictMcpConfig [
+	"The Claude Code SDK options of the configuration reach claude-agent-acp in the _meta of session/new, session/load and session/resume, beside the raw messages it is asked to emit; strictMcpConfig makes the agent use only the session's MCP servers."
+
+	<gtExample>
+	| transport client session loaded requests |
+	transport := self claudeAgentAcpTransport.
+	client := GtLACPClaudeCodeClientForExamples withAnEmptyUsersStore
+			transportFactory: [ :configuration :directory | transport ];
+			yourself.
+	client configuration environment: Dictionary new.
+	client configuration sdkOptions: {'strictMcpConfig' -> true} asDictionary.
+	[ session := client startSessionIn: FileLocator temp.
+	session close.
+	session reopen.
+	loaded := client loadSession: session remoteSessionId in: FileLocator temp.
+	self assert: loaded isReady.
+	requests := transport sentMessages
+			select: [ :each | 
+				#('session/new' 'session/load' 'session/resume')
+					includes: (each at: 'method' ifAbsent: [ nil ]) ].
+	self
+		assert: (requests collect: [ :each | each at: 'method' ]) asArray
+		equals: #('session/new' 'session/resume' 'session/load').
+	requests
+		do: [ :each | 
+			| claudeCode |
+			claudeCode := ((each at: 'params') at: '_meta') at: 'claudeCode'.
+			self
+				assert: (claudeCode at: 'options')
+				equals: {'strictMcpConfig' -> true} asDictionary.
+			self assert: (claudeCode includesKey: 'emitRawSDKMessages') ] ]
+		ensure: [ client stop ].
+	client configuration sdkOptions: Dictionary new.
+	self
+		assert: (((client sessionCreationMetadataFor: session connection) at: 'claudeCode')
+				includesKey: 'options') not.
+	^ session
 ]
 
 { #category : #examples }

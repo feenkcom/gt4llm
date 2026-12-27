@@ -1,6 +1,6 @@
 "
 I export Lepiter pages and snippets to markdown for LLMs.
-I expand the annotations of text snippets, such as {{gtMethod:...}} and {{gtClass:...}}, into the code they refer to, and inline the source of example snippets, so I read the current code of the image.
+I expand the annotations of text snippets, such as `{{gtMethod:...}}` and `{{gtClass:...}}`, into the code they refer to, and inline the source of example snippets, so I read the current code of the image.
 I need text snippets that were parsed, as loaded pages are.
 "
 Class {

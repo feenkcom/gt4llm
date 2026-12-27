@@ -24,7 +24,11 @@ Class {
 		'availableCommands',
 		'chatViewModel',
 		'systemPrompt',
-		'lastChange'
+		'lastChange',
+		'latestContextUsage',
+		'contextUsageScannedCount',
+		'lastScannedUpdate',
+		'note'
 	],
 	#classVars : [
 		'McpServer'
@@ -554,9 +558,15 @@ GtLACPSession >> gtSessionFor: aView [
 				'Status' -> self state.
 				'Context window' -> self contextWindow.
 				'Client' -> client.
-				'Connection' -> connection} ];
+				'Connection' -> connection}
+				, (note ifNil: [ #() ] ifNotNil: [ :aNote | {'Note' -> aNote} ]) ];
 		column: 'Session' text: #key;
-		column: 'Value' text: [ :entry | entry value printString ];
+		column: 'Value'
+			text: [ :entry | 
+				entry value isString
+					ifTrue: [ entry value ]
+					ifFalse: [ entry value printString ] ]
+			weight: 3;
 		send: #value;
 		updateWhen: GtLACPSessionChanged in: [ self announcer ];
 		actionUpdateButtonTooltip: 'Refresh session'
@@ -754,11 +764,25 @@ GtLACPSession >> lastChange [
 
 { #category : #accessing }
 GtLACPSession >> latestContextUsageUpdate [
-	"Find raw evidence, including reports between turns. Ignore invalid reports."
+	"The latest valid usage report, including reports between turns; invalid reports are ignored. Only the updates added since the last call are looked at. updates may also be changed from outside: appending, shortening and replacing the collection are followed, because when the update looked at last is no longer where it was, all are looked at again. An update added while I look is looked at next time."
 
-	updates
-		reverseDo: [ :update | update isValidContextUsage ifTrue: [ ^ update ] ].
-	^ nil
+	| size count |
+	updates ifNil: [ ^ nil ].
+	size := updates size.
+	count := contextUsageScannedCount ifNil: [ 0 ].
+	(count > 0
+		and: [ count > size or: [ (updates at: count) ~~ lastScannedUpdate ] ])
+		ifTrue: [ count := 0 ].
+	count = 0 ifTrue: [ latestContextUsage := nil ].
+	count + 1
+		to: size
+		do: [ :index | 
+			| update |
+			update := updates at: index.
+			update isValidContextUsage ifTrue: [ latestContextUsage := update ] ].
+	contextUsageScannedCount := size.
+	lastScannedUpdate := size = 0 ifTrue: [ nil ] ifFalse: [ updates at: size ].
+	^ latestContextUsage
 ]
 
 { #category : #lifecycle }
@@ -822,6 +846,18 @@ GtLACPSession >> newObservedTurn [
 	turn parentTurn
 		ifNotNil: [ :parent | parent session announceMessageChanged: parent assistantMessage ].
 	^ turn
+]
+
+{ #category : #accessing }
+GtLACPSession >> note [
+	"What the user should know of how I was opened, or nil: a stored Codex session whose adapter cannot resume was loaded by a replay instead (GtLStoredSession>>#noteOfLoadWithoutResume)."
+
+	^ note
+]
+
+{ #category : #accessing }
+GtLACPSession >> note: aStringOrNil [
+	note := aStringOrNil
 ]
 
 { #category : #accessing }
@@ -1184,6 +1220,8 @@ GtLACPSession >> receiveSubagentUpdate: aDictionary [
 
 { #category : #receiving }
 GtLACPSession >> receiveUpdate: aDictionary [
+	"Keep the update with its time, GtLACPClock now: when it arrived, or, while a stored session is built from its entries, its record's time (GtLACPRecordedTime); and with the latest context usage before it. Then apply it to my state or to the turn it belongs to."
+
 	| kind turn changedMessage receivedUpdate |
 	[ receivedUpdate := GtLACPSessionUpdate new
 			data: aDictionary deepCopy;
@@ -1537,7 +1575,8 @@ GtLACPSession >> updates [
 
 { #category : #accessing }
 GtLACPSession >> updates: anObject [
- updates := anObject
+	updates := anObject.
+	contextUsageScannedCount := nil
 ]
 
 { #category : #actions }

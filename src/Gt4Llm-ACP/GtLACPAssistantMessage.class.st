@@ -35,9 +35,9 @@ GtLACPAssistantMessage >> chatElementClass [
 
 { #category : #accessing }
 GtLACPAssistantMessage >> chatLabel [
- ^ turn session isSubagent
-  ifTrue: [ turn session conversationTitle ]
-  ifFalse: [ turn session client displayName ]
+	"Who answered: a sub-agent's conversation title, else the client's agent; 'Agent' for a session without a client (one built from a stored session, before Continue gives it one)."
+	turn session isSubagent ifTrue: [ ^ turn session conversationTitle ].
+	^ turn session client ifNil: [ 'Agent' ] ifNotNil: [ :aClient | aClient displayName ]
 ]
 
 { #category : #accessing }
