@@ -704,12 +704,12 @@ GtLACPStoredSessionExamples >> noExampleReadsTheUsersStore [
 
 { #category : #examples }
 GtLACPStoredSessionExamples >> oldNamesMakeTheirOldClasses [
-	"A store made by an old GtLACP… name makes the old classes all the way down, as before the move to Gt4Llm-AgentSessions: its sessions, their metadata, title and rollout records, sources, read problems and queries. Released code that checks their classes keeps working; the layer's names make the layer's classes."
+	"A store made by an old GtLACP… name makes the old classes all the way down, as before the move to Gt4Llm-AgentSessions: its sessions, their metadata, title and rollout records, sources, read problems and queries. Released code that checks their classes keeps working; the layer's names make the layer's classes. Sessions are taken by id: the order of a store follows file times, which can be equal."
 
 	<gtExample>
 	| aClaude aCodex aSession aTitled aFile aCodexSession |
 	aClaude := (GtLACPClaudeCodeSessionStore on: self claudeRoot) read.
-	aSession := aClaude sessions first.
+	aSession := aClaude sessionWithId: self secondId.
 	self assert: aSession class equals: GtLACPClaudeCodeStoredSession.
 	self
 		assert: (aSession records collect: [ :each | each class ]) asSet asArray
@@ -736,7 +736,7 @@ GtLACPStoredSessionExamples >> oldNamesMakeTheirOldClasses [
 		assert: (aTitled issues collect: [ :each | each class ]) asSet asArray
 		equals: {GtLACPStoredSessionReadIssue}.
 	aCodex := (GtLACPCodexSessionStore on: self codexRoot) read.
-	aCodexSession := aCodex sessions first.
+	aCodexSession := aCodex sessionWithId: self firstId.
 	self assert: aCodexSession class equals: GtLACPCodexStoredSession.
 	self
 		assert: (aCodex sessions
@@ -752,8 +752,8 @@ GtLACPStoredSessionExamples >> oldNamesMakeTheirOldClasses [
 		assert: (aCodex issues collect: [ :each | each class ]) asSet asArray
 		equals: {GtLACPStoredSessionReadIssue}.
 	self
-		assert: ((GtLCodexSessionStore on: self codexRoot) read sessions first allRecords
-				collect: [ :each | each class ]) asSet asArray
+		assert: (((GtLCodexSessionStore on: self codexRoot) read sessionWithId: self firstId)
+				allRecords collect: [ :each | each class ]) asSet asArray
 		equals: {GtLCodexRolloutLine}.
 	^ aClaude
 ]
