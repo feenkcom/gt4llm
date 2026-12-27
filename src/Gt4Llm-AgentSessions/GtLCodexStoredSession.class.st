@@ -6,7 +6,7 @@ Codex spreads what is known of a thread over several files, so I keep each recor
 - {{gtClass:GtLCodexSessionMetaRecord}}: the session_meta of a rollout, with the project folder, the start time and where the thread came from;
 - {{gtClass:GtLCodexCompressedRolloutRecord}}: a compressed rollout, known by its name only.
 
-My folder comes from the first rollout header that names one (a different one in another is an issue), my update time from the index line updated last. My title ({{gtMethod:GtLCodexStoredSession>>#title}}) follows one rule, the same for the list and for the plain view of the conversation ({{gtMethod:GtLSessionEntries>>#title}}): the latest thread name, else the first line of the first prompt near the start of my rollout. My Title evidence, Directory evidence and Agent origin views show why each value was chosen.
+My folder comes from the first rollout header that names one (a different one in another is an issue), my update time from the index line updated last. My title ({{gtMethod:GtLCodexStoredSession>>#title}}) follows one rule, the same for the list and for the plain view of the conversation ({{gtMethod:GtLSessionEntries>>#title}}): the latest thread name, else the first line of the first prompt near the start of my rollout. My Title evidence, Directory evidence and Agent origin views show why each value was chosen. Once my rollout was read, my Details view also gives the tokens the thread has used ({{gtMethod:GtLCodexStoredSession>>#totalTokenUsage}}).
 
 Listing me reads at most the start of my rollout, for the first prompt when the index gives no name. {{gtMethod:GtLFileStoredSession>>#readEntries}} reads the whole conversation from my first uncompressed rollout ({{gtMethod:GtLCodexStoredSession>>#file}}); a thread known only from the index or a compressed rollout has no file, so no conversation to read.
 
@@ -137,6 +137,19 @@ GtLCodexStoredSession >> firstPromptLineIn: theLines [
 GtLCodexStoredSession >> forgetWhatWasRead [
 	super forgetWhatWasRead.
 	originRecord := nil
+]
+
+{ #category : #'gt - views' }
+GtLCodexStoredSession >> gtDetailsFor: aView [
+	<gtView>
+	^ (super gtDetailsFor: aView)
+		question: 'Which agent recorded this Codex thread, under which id and project folder, with which title, when was it created and last updated, and how many tokens has it used, once its rollout was read?';
+		row: 'Total token usage'
+			value: [ self hasParsedRecords ifTrue: [ self totalTokenUsage ] ]
+			text: [ :aCount | 
+				aCount
+					ifNil: [ '(unknown)' ]
+					ifNotNil: [ aCount humanReadableSISizeString allButLast trimBoth ] ]
 ]
 
 { #category : #views }
@@ -404,6 +417,21 @@ GtLCodexStoredSession >> titleRecord [
 { #category : #accessing }
 GtLCodexStoredSession >> toolUseId [
 	^ nil
+]
+
+{ #category : #accessing }
+GtLCodexStoredSession >> totalTokenUsage [
+	"The tokens my thread has used so far: the total of the thread's usage in the latest token_usage_record of my rollout (Codex writes one after each model request), or nil when there is none or that record does not give it."
+
+	| aRecord aPayload aUsage |
+	aRecord := self allRecords reverse
+			detect: [ :each | each kind = 'token_usage_record' ]
+			ifNone: [ ^ nil ].
+	aPayload := aRecord rawData at: 'payload' ifAbsent: [ nil ].
+	aPayload isDictionary ifFalse: [ ^ nil ].
+	aUsage := aPayload at: 'thread_token_usage' ifAbsent: [ nil ].
+	aUsage isDictionary ifFalse: [ ^ nil ].
+	^ aUsage at: 'total_tokens' ifAbsent: [ nil ]
 ]
 
 { #category : #accessing }

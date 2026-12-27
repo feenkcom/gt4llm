@@ -6,6 +6,7 @@ Codex keeps a thread in a rollout file, `sessions/YYYY/MM/DD/rollout-<time>-<id>
 - the project folder: when two records disagree, the earlier source is kept and the conflict is an issue ({{gtMethod:GtLCodexStoredSessionExamples>>#directoryConflict}})
 - the kind of agent the thread's header names: a session the user started, a sub-agent, or an internal agent (a guardian review, a review, a compaction); a store's sessions leave out the sub-agents and internal agents, and a thread of unknown kind stays listed ({{gtMethod:GtLCodexStoredSessionExamples>>#topLevelSessions}})
 - partial threads: one known only from the index, one only as a compressed rollout, a header that is broken or comes after a long bad line; a broken line in the body is an issue only once the rollout is read
+- token usage: the thread's total in the latest token_usage_record of the rollout, unknown when there is none or it lacks the total, and read again when the rollout's data changes ({{gtMethod:GtLCodexStoredSessionExamples>>#tokenUsageIsTheLatestThreadTotal}})
 - lookups: a store reads only the threads changed in a recent span ({{gtMethod:GtLSessionStore>>#readSince:}}), and finds a thread by its id without reading the store, an archived or compressed one too
 
 {{gtExample:GtLCodexStoredSessionExamples>>#directoryConflict|codeExpanded=false|previewExpanded=true|previewShow=#gtDirectoryEvidenceFor:|previewHeight=150}}
@@ -443,6 +444,15 @@ GtLCodexStoredSessionExamples >> rolloutLinesAreLazy [
 	^ session
 ]
 
+{ #category : #private }
+GtLCodexStoredSessionExamples >> sessionWithRolloutLines: theLines [
+	"The first thread of the Codex store, whose rollout is theLines (one JSON object each, joined by line feeds as in a rollout file)"
+
+	^ (self codexStore sessionWithId: self firstId)
+		rawData: (String lf join: theLines);
+		yourself
+]
+
 { #category : #examples }
 GtLCodexStoredSessionExamples >> titleSelection [
 	<gtExample>
@@ -471,6 +481,65 @@ GtLCodexStoredSessionExamples >> titleSelection [
 	self assert: record selectionReason equals: 'No valid update time'.
 	self assert: session hasRawBytes not.
 	^ session
+]
+
+{ #category : #'examples - token usage' }
+GtLCodexStoredSessionExamples >> tokenUsageFollowsTheRolloutsData [
+	"New raw data replaces what was read: the token usage is that of the new records."
+
+	<gtExample>
+	<return: #GtLCodexStoredSession>
+	| session |
+	session := self tokenUsageIsTheLatestThreadTotal.
+	session
+		rawData: '{"type":"token_usage_record","payload":{"thread_token_usage":{"total_tokens":0}}}'.
+	self assert: session totalTokenUsage equals: 0.
+	session rawData: ''.
+	self assert: session totalTokenUsage isNil.
+	^ session
+]
+
+{ #category : #'examples - token usage' }
+GtLCodexStoredSessionExamples >> tokenUsageIsTheLatestThreadTotal [
+	"The thread's token usage is the thread total of the last token_usage_record in the rollout, whatever the records' times; the totals of a turn, of a request or of other records do not count."
+
+	<gtExample>
+	<return: #GtLCodexStoredSession>
+	| session |
+	session := self
+			sessionWithRolloutLines: #('{"type":"token_usage_record","timestamp":"2026-12-23T12:00:00Z","payload":{"thread_token_usage":{"total_tokens":100}}}' '{"type":"token_usage_record","timestamp":"2026-12-23T11:00:00Z","payload":{"thread_token_usage":{"total_tokens":250},"usage":{"total_tokens":5},"turn_token_usage":{"total_tokens":20}}}' '{"type":"response_item","payload":{"total_tokens":999}}').
+	self assert: session totalTokenUsage equals: 250.
+	^ session
+]
+
+{ #category : #'examples - token usage' }
+GtLCodexStoredSessionExamples >> tokenUsageOfAnIncompleteLatestRecordIsUnknown [
+	"A latest token_usage_record without a payload, without the thread's usage or without its total gives no token usage, even when an earlier record had one."
+
+	<gtExample>
+	<return: #Array>
+	^ #('{"type":"token_usage_record"}' '{"type":"token_usage_record","payload":null}' '{"type":"token_usage_record","payload":"text"}' '{"type":"token_usage_record","payload":{}}' '{"type":"token_usage_record","payload":{"thread_token_usage":null}}' '{"type":"token_usage_record","payload":{"thread_token_usage":{}}}' '{"type":"token_usage_record","payload":{"thread_token_usage":{"total_tokens":null}}}')
+		collect: [ :aLine | 
+			| session |
+			session := self
+					sessionWithRolloutLines: {'{"type":"token_usage_record","payload":{"thread_token_usage":{"total_tokens":100}}}'.
+							aLine}.
+			self assert: session totalTokenUsage isNil.
+			session ]
+]
+
+{ #category : #'examples - token usage' }
+GtLCodexStoredSessionExamples >> tokenUsageWithoutUsageRecordsIsUnknown [
+	"An empty rollout, or one whose only token counts are those of token_count events or of other records, gives no token usage."
+
+	<gtExample>
+	<return: #Array>
+	| sessions |
+	sessions := {self sessionWithRolloutLines: #().
+			self
+				sessionWithRolloutLines: #('{"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":999}}}}' '{"type":"assistant","usage":{"total_tokens":888}}')}.
+	sessions do: [ :each | self assert: each totalTokenUsage isNil ].
+	^ sessions
 ]
 
 { #category : #examples }
