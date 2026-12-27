@@ -18,6 +18,11 @@ LeRemoveSnippetChange >> gtLlmChangeDescription [
 ]
 
 { #category : #'*Gt4LlmCore' }
+LeRemoveSnippetChange >> gtLlmChangedSnippet [
+	^ self snippet
+]
+
+{ #category : #'*Gt4LlmCore' }
 LeRemoveSnippetChange >> gtLlmChangeKind [
 	^ 'removed snippet'
 ]
@@ -25,11 +30,6 @@ LeRemoveSnippetChange >> gtLlmChangeKind [
 { #category : #'*Gt4LlmCore' }
 LeRemoveSnippetChange >> gtLlmChangeTarget [
 	^ self gtLlmTargetOfSnippet: self snippet
-]
-
-{ #category : #'*Gt4LlmCore' }
-LeRemoveSnippetChange >> gtLlmChangedSnippet [
-	^ self snippet
 ]
 
 { #category : #'*Gt4LlmCore' }

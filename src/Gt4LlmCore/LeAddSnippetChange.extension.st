@@ -16,6 +16,11 @@ LeAddSnippetChange >> gtLlmChangeDescription [
 ]
 
 { #category : #'*Gt4LlmCore' }
+LeAddSnippetChange >> gtLlmChangedSnippet [
+	^ self snippet
+]
+
+{ #category : #'*Gt4LlmCore' }
 LeAddSnippetChange >> gtLlmChangeKind [
 	^ 'added snippet'
 ]
@@ -25,11 +30,6 @@ LeAddSnippetChange >> gtLlmChangeTarget [
 	"The snippet is not added yet: it is named by the page of its parent"
 
 	^ self gtLlmTargetOfSnippet: self snippet inPage: self gtLlmPageOfParent
-]
-
-{ #category : #'*Gt4LlmCore' }
-LeAddSnippetChange >> gtLlmChangedSnippet [
-	^ self snippet
 ]
 
 { #category : #'*Gt4LlmCore' }

@@ -6,6 +6,11 @@ LeSnippetChange >> gtLlmAddChangeTargetsTo: aChangeTargets [
 ]
 
 { #category : #'*Gt4LlmCore' }
+LeSnippetChange >> gtLlmChangedSnippet [
+	^ self snippet
+]
+
+{ #category : #'*Gt4LlmCore' }
 LeSnippetChange >> gtLlmChangeKind [
 	^ 'modified snippet'
 ]
@@ -13,11 +18,6 @@ LeSnippetChange >> gtLlmChangeKind [
 { #category : #'*Gt4LlmCore' }
 LeSnippetChange >> gtLlmChangeTarget [
 	^ self gtLlmTargetOfSnippet: self snippet
-]
-
-{ #category : #'*Gt4LlmCore' }
-LeSnippetChange >> gtLlmChangedSnippet [
-	^ self snippet
 ]
 
 { #category : #'*Gt4LlmCore' }

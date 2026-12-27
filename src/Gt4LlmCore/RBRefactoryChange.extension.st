@@ -16,6 +16,13 @@ RBRefactoryChange >> gtLlmChangeDescription [
 ]
 
 { #category : #'*Gt4LlmCore' }
+RBRefactoryChange >> gtLlmChangedSnippet [
+	"Return the Lepiter snippet I change, add or remove, or nil when I change code"
+
+	^ nil
+]
+
+{ #category : #'*Gt4LlmCore' }
 RBRefactoryChange >> gtLlmChangeKind [
 	"Return a short label of the kind of this change, used to describe refactoring previews to an LLM"
 
@@ -27,13 +34,6 @@ RBRefactoryChange >> gtLlmChangeTarget [
 	"Return the name of the method, variable, class or package affected by this change"
 
 	^ self changeString asString
-]
-
-{ #category : #'*Gt4LlmCore' }
-RBRefactoryChange >> gtLlmChangedSnippet [
-	"Return the Lepiter snippet I change, add or remove, or nil when I change code"
-
-	^ nil
 ]
 
 { #category : #'*Gt4LlmCore' }
