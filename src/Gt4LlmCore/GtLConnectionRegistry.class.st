@@ -262,33 +262,37 @@ GtLConnectionRegistry >> knownCodexConnectors [
 	^ {
 		GtLConnection new
 			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 6.1 Sol (Codex)';
-			model: 'gpt-6.1-sol'.
+			label: 'GPT-6.3-ASTRA (Codex)';
+			model: 'gpt-6.3-astra'.
 		GtLConnection new
 			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 6.1 Terra (Codex)';
+			label: 'GPT-6.2-SOL (Codex)';
+			model: 'gpt-6.2-sol'.
+		GtLConnection new
+			providerClass: GtLOpenAiCodexProvider;
+			label: 'GPT-6.2-ASTRA (Codex)';
+			model: 'gpt-6.2-astra'.
+		GtLConnection new
+			providerClass: GtLOpenAiCodexProvider;
+			label: 'GPT-6.1-TERRA (Codex)';
 			model: 'gpt-6.1-terra'.
 		GtLConnection new
 			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 6 Astra (Codex)';
-			model: 'gpt-6-astra'.
+			label: 'GPT-6.1-SOL (Codex)';
+			model: 'gpt-6.1-sol'.
 		GtLConnection new
 			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 6 Luna (Codex)';
+			label: 'GPT-6-LUNA (Codex)';
 			model: 'gpt-6-luna'.
 		GtLConnection new
 			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 5.6 Terra (Codex)';
-			model: 'gpt-5.6-terra'.
+			label: 'GPT-6-SOL (Codex)';
+			model: 'gpt-6-sol'.
 		GtLConnection new
 			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 5.6 Sol (Codex)';
-			model: 'gpt-5.6-sol'.
-		GtLConnection new
-			providerClass: GtLOpenAiCodexProvider;
-			label: 'GPT 5.6 Luna (Codex)';
-			model: 'gpt-5.6-luna'.
-		}
+			label: 'GPT-6-ASTRA (Codex)';
+			model: 'gpt-6-astra'.
+	}
 ]
 
 { #category : #'private - connectors' }
@@ -323,33 +327,37 @@ GtLConnectionRegistry >> knownOpenAiResponsesConnectors [
 	^ {
 		GtLConnection new
 			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 6.1 Sol';
-			model: 'gpt-6.1-sol'.
+			label: 'GPT-6.3-ASTRA';
+			model: 'gpt-6.3-astra'.
 		GtLConnection new
 			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 6.1 Terra';
+			label: 'GPT-6.2-SOL';
+			model: 'gpt-6.2-sol'.
+		GtLConnection new
+			providerClass: GtLOpenAiResponsesProvider;
+			label: 'GPT-6.2-ASTRA';
+			model: 'gpt-6.2-astra'.
+		GtLConnection new
+			providerClass: GtLOpenAiResponsesProvider;
+			label: 'GPT-6.1-TERRA';
 			model: 'gpt-6.1-terra'.
 		GtLConnection new
 			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 6 Astra';
-			model: 'gpt-6-astra'.
+			label: 'GPT-6.1-SOL';
+			model: 'gpt-6.1-sol'.
 		GtLConnection new
 			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 6 Luna';
+			label: 'GPT-6-LUNA';
 			model: 'gpt-6-luna'.
 		GtLConnection new
 			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 5.6 Terra';
-			model: 'gpt-5.6-terra'.
+			label: 'GPT-6-SOL';
+			model: 'gpt-6-sol'.
 		GtLConnection new
 			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 5.6 Sol';
-			model: 'gpt-5.6-sol'.
-		GtLConnection new
-			providerClass: GtLOpenAiResponsesProvider;
-			label: 'GPT 5.6 Luna';
-			model: 'gpt-5.6-luna'.
-		}
+			label: 'GPT-6-ASTRA';
+			model: 'gpt-6-astra'.
+	}
 ]
 
 { #category : #utils }
@@ -381,8 +389,8 @@ GtLConnectionRegistry >> onRemovedAsUniqueInstance [
 GtLConnectionRegistry >> standardDefaultConnection [
 	^ GtLConnection new
 		providerClass: GtLOpenAiResponsesProvider;
-		label: 'GPT 6.1 Sol';
-		model: 'gpt-6.1-sol'.
+		label: 'GPT-6.3-ASTRA';
+		model: 'gpt-6.3-astra'.
 ]
 
 { #category : #subscriptions }

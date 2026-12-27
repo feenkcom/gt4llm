@@ -190,7 +190,7 @@ GtLClassChangeBlueprintExamples >> blueprintWithRelationships [
 GtLClassChangeBlueprintExamples >> blueprintWithUnchangedMethods [
 	<gtExample>
 	<return: #GtLClassChangeBlueprint>
-	| history blueprint caller liveTarget added removed changed |
+	| history blueprint caller liveTarget added removed changed typesSlot |
 	history := GtLClassChangeHistory new targetClassName: GtClassBlueprint name.
 	self
 		addMethod: #widthOfMethod:
@@ -257,6 +257,72 @@ GtLClassChangeBlueprintExamples >> blueprintWithUnchangedMethods [
 				at: {changed.
 						liveTarget})
 		equals: #removed.
+	typesSlot := self
+			variableNamed: #types
+			type: GtLInstanceSlotType
+			in: blueprint.
+	self assert: (blueprint nodeStatuses at: typesSlot) equals: #unchanged.
+	self
+		assert: (blueprint relationshipStatuses
+				at: {GtClassBlueprint >> #types:.
+						typesSlot})
+		equals: #unchanged.
+	^ blueprint
+]
+
+{ #category : #examples }
+GtLClassChangeBlueprintExamples >> blueprintWithUntouchedVariable [
+	<gtExample>
+	<return: #GtLClassChangeBlueprint>
+	| before after history unchangedVariableHistory blueprint addedSlot untouchedSlot element node |
+	before := self
+			definitionWithInstanceSlots: #(untouchedSlot)
+			classSlots: #()
+			classVariables: #().
+	after := self
+			definitionWithInstanceSlots: #(untouchedSlot addedSlot)
+			classSlots: #()
+			classVariables: #().
+	history := GtLClassChangeHistory new targetClassName: self targetClassName.
+	history
+		addBehaviourChange: (self
+				codeChange: (GtLClassModificationResult new
+						originalClass: before;
+						updatedClass: after;
+						yourself)).
+	self
+		addMethod: #addedSlot
+		classSide: false
+		versions: {nil.
+				'addedSlot ^ addedSlot'}
+		to: history.
+	unchangedVariableHistory := history behaviourChangeHistory
+			variableChangeHistories
+			historyForVariableNamed: #untouchedSlot
+			type: GtLInstanceSlotType uniqueInstance.
+	self assert: unchangedVariableHistory notNil.
+	self assert: unchangedVariableHistory changes isEmpty.
+	self
+		assert: (unchangedVariableHistory gtViewChangeDescriptionElement query // BrLabel)
+				anyOne text asString
+		equals: 'Instance slot untouchedSlot'.
+	blueprint := GtLClassChangeBlueprint on: history.
+	addedSlot := self
+			variableNamed: #addedSlot
+			type: GtLInstanceSlotType
+			in: blueprint.
+	self assert: (blueprint nodeStatuses at: addedSlot) equals: #added.
+	untouchedSlot := self
+			variableNamed: #untouchedSlot
+			type: GtLInstanceSlotType
+			in: blueprint.
+	self assert: untouchedSlot changes isEmpty.
+	self assert: (blueprint nodeStatuses at: untouchedSlot) equals: #unchanged.
+	element := blueprint asElement.
+	node := element withAllChildrenBreadthFirst
+			detect: [ :child | child graph model == untouchedSlot ].
+	self assert: node geometry class equals: BlCircleGeometry.
+	self assert: (node userData at: #blueprintStatus) equals: #unchanged.
 	^ blueprint
 ]
 
@@ -472,6 +538,54 @@ GtLClassChangeBlueprintExamples >> definitionWithInstanceSlots: instanceSlotName
 		yourself
 ]
 
+{ #category : #examples }
+GtLClassChangeBlueprintExamples >> hoverBlueprintNodes [
+	<gtExample>
+	<return: #BlScripter>
+	| blueprint element scripter models lines |
+	blueprint := self blueprintWithRelationships.
+	element := blueprint asElement.
+	scripter := BlScripter new element: element.
+	models := {self
+				methodNamed: #fresh
+				classSide: false
+				in: blueprint.
+			self
+				methodNamed: #caller
+				classSide: false
+				in: blueprint.
+			self
+				variableNamed: #SharedValue
+				type: GtLClassVariableType
+				in: blueprint.
+			nil}.
+	lines := element children select: [ :child | child isKindOf: BlCurveElement ].
+	{BrGlamorousLightTheme new.
+		BrGlamorousDarkTheme new}
+		do: [ :theme | 
+			element theme: theme.
+			models
+				do: [ :model | 
+					scripter mouseMoveOver
+						onChildFromBlock: [ :root | 
+							model
+								ifNil: [ root children first ]
+								ifNotNil: [ root withAllChildrenBreadthFirst detect: [ :node | node graph model == model ] ] ];
+						play.
+					lines
+						do: [ :line | 
+							| relationship status color |
+							relationship := line graph model.
+							status := blueprint relationshipStatuses at: relationship.
+							color := (blueprint
+									backgroundColorForStatus: status
+									in: line theme status) rawColor.
+							self
+								assert: (line border paint color blocResolveColorForTheme: line theme)
+								equals: ((relationship includes: model) ifTrue: [ color ] ifFalse: [ color alpha: 0.5 ]) ] ] ].
+	^ scripter
+]
+
 { #category : #'private - setup' }
 GtLClassChangeBlueprintExamples >> methodChangeFrom: oldSource to: newSource reference: aMethodReference [
 	| oldMethod |
@@ -506,6 +620,31 @@ GtLClassChangeBlueprintExamples >> methodWithSource: aSource reference: aMethodR
 ]
 
 { #category : #examples }
+GtLClassChangeBlueprintExamples >> removedCallAffectsLayout [
+	<gtExample>
+	<return: #GtLClassChangeBlueprint>
+	| blueprint relationship element line caller kept |
+	blueprint := self blueprintWithRelationships.
+	relationship := {self
+				methodNamed: #caller
+				classSide: true
+				in: blueprint.
+			self
+				methodNamed: #kept
+				classSide: true
+				in: blueprint}.
+	self assert: (blueprint relationshipStatuses at: relationship) equals: #removed.
+	element := blueprint asElement.
+	element forceLayout.
+	line := element children detect: [ :child | child graph model = relationship ].
+	caller := line fromAnchor referenceElement.
+	kept := line toAnchor referenceElement.
+	self assert: caller parent == kept parent.
+	self assert: caller position x < kept position x.
+	^ blueprint
+]
+
+{ #category : #examples }
 GtLClassChangeBlueprintExamples >> renderedBlueprint [
 	<gtExample>
 	<return: #BlElement>
@@ -524,6 +663,13 @@ GtLClassChangeBlueprintExamples >> renderedBlueprint [
 	self
 		assert: (nodeElements collect: [ :node | node graph model ]) asBag
 		equals: blueprint nodeStatuses keys asBag.
+	nodeElements
+		do: [ :node | 
+			| geometryClass |
+			geometryClass := (blueprint methodNodes includes: node graph model)
+					ifTrue: [ BlRectangleGeometry ]
+					ifFalse: [ BlCircleGeometry ].
+			self assert: node geometry class equals: geometryClass ].
 	self
 		assert: (lines collect: [ :line | line graph model ]) asBag
 		equals: blueprint relationshipStatuses keys asBag.
@@ -556,12 +702,9 @@ GtLClassChangeBlueprintExamples >> renderedBlueprint [
 						equals: (borders at: status) rawColor ].
 			lines
 				do: [ :line | 
-					| relationship status lineColor |
+					| relationship status |
 					relationship := line graph model.
 					status := blueprint relationshipStatuses at: relationship.
-					lineColor := status = #unchanged
-							ifTrue: [ statusTheme neutralBackgroundColor ]
-							ifFalse: [ fills at: status ].
 					self assert: (line userData at: #blueprintStatus) equals: status.
 					self
 						assert: line fromAnchor referenceElement graph model == relationship first.
@@ -569,7 +712,7 @@ GtLClassChangeBlueprintExamples >> renderedBlueprint [
 						assert: line toAnchor referenceElement graph model == relationship second.
 					self
 						assert: (line border paint color blocResolveColorForTheme: line theme)
-						equals: lineColor rawColor ] ].
+						equals: ((fills at: status) rawColor alpha: 0.5) ] ].
 	element removeFromParent.
 	^ element
 ]
@@ -584,6 +727,7 @@ GtLClassChangeBlueprintExamples >> renderedBlueprintWithUnchangedMethods [
 	caller := GtClassBlueprint >> #createLayerForMethods:named:.
 	callerNode := element withAllChildrenBreadthFirst
 			detect: [ :each | each graph model == caller ].
+	self assert: callerNode geometry class equals: BlRectangleGeometry.
 	self assert: (callerNode userData at: #blueprintStatus) equals: #unchanged.
 	expectedRelationships := blueprint relationshipStatuses keys
 			select: [ :edge | edge first == caller ].
@@ -601,7 +745,7 @@ GtLClassChangeBlueprintExamples >> renderedBlueprintWithUnchangedMethods [
 GtLClassChangeBlueprintExamples >> sharedLayerHeadings [
 	<gtExample>
 	<return: #BlElement>
-	| element holder title grid cells headings sideHeadings |
+	| element holder title grid cells expectedHeadings columnCount headings sideHeadings |
 	element := self blueprint asElement.
 	holder := BrVerticalPane new
 			addChild: element;
@@ -609,15 +753,18 @@ GtLClassChangeBlueprintExamples >> sharedLayerHeadings [
 	title := element children first.
 	grid := element children second.
 	cells := grid children asArray.
-	headings := cells copyFrom: 2 to: 6.
-	sideHeadings := {(cells at: 7) children first.
-			(cells at: 13) children first}.
+	expectedHeadings := #('Initializers' 'Logic' 'Accessors' 'Variables').
+	columnCount := expectedHeadings size + 1.
+	self assert: cells size equals: 3 * columnCount.
+	headings := cells copyFrom: 2 to: columnCount.
+	sideHeadings := {(cells at: columnCount + 1) children first.
+			(cells at: 2 * columnCount + 1) children first}.
 	self
 		assert: (element children reject: [ :child | child isKindOf: BlCurveElement ]) size
 		equals: 2.
 	self
 		assert: (headings collect: [ :label | label text asString ])
-		equals: #('Initializers' 'Interface' 'Internal' 'Accessors' 'Variables').
+		equals: expectedHeadings.
 	self
 		assert: (sideHeadings collect: [ :label | label text asString ])
 		equals: #('Instance' 'Class').
@@ -631,14 +778,17 @@ GtLClassChangeBlueprintExamples >> sharedLayerHeadings [
 			bounds := label bounds inParent bounds.
 			self assert: (bounds width - label height) abs < 0.01.
 			self assert: (bounds height - label width) abs < 0.01 ].
-	self assert: (cells at: 7) position x equals: (cells at: 13) position x.
+	self
+		assert: (cells at: columnCount + 1) position x
+		equals: (cells at: 2 * columnCount + 1) position x.
 	2
-		to: 6
+		to: columnCount
 		do: [ :column | 
 			| heading centerX |
 			heading := cells at: column.
 			centerX := heading position x + (heading width / 2).
-			#(6 12)
+			{columnCount.
+				2 * columnCount}
 				do: [ :offset | 
 					| cell cellCenterX |
 					cell := cells at: column + offset.
@@ -667,6 +817,33 @@ GtLClassChangeBlueprintExamples >> sharedLayerHeadings [
 { #category : #'private - setup' }
 GtLClassChangeBlueprintExamples >> targetClassName [
 	^ 'GtLClassChangeBlueprintExampleTarget'
+]
+
+{ #category : #examples }
+GtLClassChangeBlueprintExamples >> unifiedMethodsLayer [
+	<gtExample>
+	<return: #GtLClassChangeBlueprint>
+	| blueprint element layers |
+	blueprint := self blueprintWithRelationships.
+	element := blueprint asElement.
+	layers := blueprint methodLayers.
+	{false -> #(caller kept fresh temporary).
+		true -> #(caller kept shadow)}
+		do: [ :side | 
+			| nodes |
+			nodes := side value
+					collect: [ :selector | 
+						| method |
+						method := self
+								methodNamed: selector
+								classSide: side key
+								in: blueprint.
+						self assert: (layers at: method) equals: #logic.
+						element withAllChildrenBreadthFirst
+							detect: [ :node | node graph model == method ] ].
+			self
+				assert: (nodes allSatisfy: [ :node | node parent == nodes first parent ]) ].
+	^ blueprint
 ]
 
 { #category : #'private - accessing' }

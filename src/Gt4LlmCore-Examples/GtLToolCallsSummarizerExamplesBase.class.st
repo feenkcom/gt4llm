@@ -44,7 +44,7 @@ GtLToolCallsSummarizerExamplesBase >> codeChangesSummarizerForToolCalls: aCollec
 	aGroup := GtLMessagesGroup new.
 	aCollectionOfToolCalls do: [ :each | aGroup add: (self toolMessageFrom: each) ].
 	^ aGroup toolCallsSummarizers
-		detect: [ :each | each class = GtLCodeChangesToolCallsSummarizer ]
+		summarizerKindOf: GtLCodeChangesToolCallsSummarizer
 ]
 
 { #category : #private }

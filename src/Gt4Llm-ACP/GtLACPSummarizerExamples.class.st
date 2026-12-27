@@ -382,7 +382,7 @@ GtLACPSummarizerExamples >> replayedSummaries [
 	self assert: session turns size equals: 2.
 	self assert: session mcpToolMessages size equals: 2.
 	byType := session gtInspectorTargetModels
-			detect: [ :each | each class = GtLToolCallsByTypeSummarizer ].
+			summarizerKindOf: GtLToolCallsByTypeSummarizer.
 	self assert: byType relevantToolCalls size equals: 2.
 	^ session
 ]
@@ -503,20 +503,21 @@ GtLACPSummarizerExamples >> sessionToolWithoutToolCalls [
 
 { #category : #examples }
 GtLACPSummarizerExamples >> sessionWithSummaries [
- <gtExample>
- | session turn message |
- session := self session.
- turn := session prompt: 'Inspect Object'.
- message := self messageWithId: 'summary-call'.
- session mcpServer privateAddToolMessage: message.
- self addCallWithId: message toolCall id to: session.
- self assert: session summarizersRegistry relevantCurrentSummarizers isEmpty.
- self finish: turn in: session.
- self assert: session mcpToolMessages size equals: 1.
- self assert: session mcpToolMessages first == message.
- self assert: (session summarizersRegistry relevantCurrentSummarizers
-  anySatisfy: [ :each | each class = GtLToolCallsByTypeSummarizer ]).
- ^ session
+	<gtExample>
+	| session turn message |
+	session := self session.
+	turn := session prompt: 'Inspect Object'.
+	message := self messageWithId: 'summary-call'.
+	session mcpServer privateAddToolMessage: message.
+	self addCallWithId: message toolCall id to: session.
+	self assert: session summarizersRegistry relevantCurrentSummarizers isEmpty.
+	self finish: turn in: session.
+	self assert: session mcpToolMessages size equals: 1.
+	self assert: session mcpToolMessages first == message.
+	self
+		assert: (session summarizersRegistry relevantCurrentSummarizers
+				anySatisfy: [ :each | each isKindOf: GtLToolCallsByTypeSummarizer ]).
+	^ session
 ]
 
 { #category : #examples }

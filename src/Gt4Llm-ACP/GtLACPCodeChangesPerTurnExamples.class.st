@@ -26,10 +26,10 @@ GtLACPCodeChangesPerTurnExamples >> assistantMessageHasNoCodeChangesPerTurn [
 	assistantMessage := session turns first assistantMessage.
 	self
 		assert: (assistantMessage toolCallsSummarizers
-				anySatisfy: [ :each | each class = GtLCodeChangesPerTurnSummarizer ]) not.
+				anySatisfy: [ :each | each isKindOf: GtLCodeChangesPerTurnSummarizer ]) not.
 	self
 		assert: (assistantMessage toolCallsSummarizers
-				anySatisfy: [ :each | each class = GtLCodeChangesToolCallsSummarizer ]).
+				anySatisfy: [ :each | each isKindOf: GtLCodeChangesToolCallsSummarizer ]).
 	^ assistantMessage
 ]
 
@@ -43,7 +43,7 @@ GtLACPCodeChangesPerTurnExamples >> codeChangesPerTurnAddUpToCodeChangesOfSessio
 		assert: (conversation turns flatCollect: [ :each | each messages items ]) asArray
 		equals: session mcpToolMessages items asArray.
 	codeChanges := session summarizersRegistry currentSummarizers
-			detect: [ :each | each class = GtLCodeChangesToolCallsSummarizer ].
+			summarizerKindOf: GtLCodeChangesToolCallsSummarizer.
 	self
 		assert: (self perTurnSummarizerOf: session) codeChangesCount
 		equals: codeChanges codeChanges size.
@@ -251,9 +251,8 @@ GtLACPCodeChangesPerTurnExamples >> orphanSubagentTurnIsOwnTurnOfParent [
 ]
 
 { #category : #private }
-GtLACPCodeChangesPerTurnExamples >> perTurnSummarizerIn: aCollectionOfSummarizers [
-	^ aCollectionOfSummarizers
-		detect: [ :each | each class = GtLCodeChangesPerTurnSummarizer ]
+GtLACPCodeChangesPerTurnExamples >> perTurnSummarizerIn: aSummarizersGroup [
+	^ aSummarizersGroup summarizerKindOf: GtLCodeChangesPerTurnSummarizer
 ]
 
 { #category : #private }
@@ -357,7 +356,7 @@ GtLACPCodeChangesPerTurnExamples >> sharedToolCallCountsInFirstTurn [
 		equals: {'First' -> 1.
 				'Second' -> 1}.
 	codeChanges := session summarizersRegistry currentSummarizers
-			detect: [ :each | each class = GtLCodeChangesToolCallsSummarizer ].
+			summarizerKindOf: GtLCodeChangesToolCallsSummarizer.
 	self assert: summarizer codeChangesCount equals: codeChanges codeChanges size.
 	^ summarizer
 ]

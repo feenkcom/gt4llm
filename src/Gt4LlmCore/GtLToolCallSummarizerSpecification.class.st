@@ -20,10 +20,11 @@ GtLToolCallSummarizerSpecification class >> forSummarizerClass: aClass [
 ]
 
 { #category : #building }
-GtLToolCallSummarizerSpecification >> buildForConversation: aSummarizedConversation [
+GtLToolCallSummarizerSpecification >> buildForConversation: aSummarizedConversation specifications: aSpecificationsGroup [
 	^ self summarizerClass new
 		summarizerSpecification: self;
-		initializeWithConversation: aSummarizedConversation;
+		initializeWithConversation: aSummarizedConversation
+			specifications: aSpecificationsGroup;
 		yourself
 ]
 
@@ -57,6 +58,11 @@ GtLToolCallSummarizerSpecification >> gtDetailsFor: aView [
 		column: 'Value' text: [ :each | each value ]
 ]
 
+{ #category : #testing }
+GtLToolCallSummarizerSpecification >> hasSummarizerClass [
+	^ self class environment hasClassOrTraitNamed: self summarizerClassName
+]
+
 { #category : #accessing }
 GtLToolCallSummarizerSpecification >> id [
 	^ id
@@ -88,8 +94,7 @@ GtLToolCallSummarizerSpecification >> isActive [
 
 { #category : #testing }
 GtLToolCallSummarizerSpecification >> isApplicableInTheCurrentSystem [
-	^ self isActive and: [
-			self class environment hasClassOrTraitNamed: self summarizerClassName ]
+	^ self isActive and: [ self hasSummarizerClass ]
 ]
 
 { #category : #testing }
@@ -129,4 +134,12 @@ GtLToolCallSummarizerSpecification >> summarizerClass [
 { #category : #accessing }
 GtLToolCallSummarizerSpecification >> summarizerClassName [
 	^ summarizerClassName
+]
+
+{ #category : #testing }
+GtLToolCallSummarizerSpecification >> summarizesKindOf: aSummarizerClass [
+	"Also true for an inactive specification: it still tells which class summarizes"
+
+	^ self hasSummarizerClass
+		and: [ self summarizerClass includesBehavior: aSummarizerClass ]
 ]

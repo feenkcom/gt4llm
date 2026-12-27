@@ -137,7 +137,7 @@ GtLACPCommandExamples >> annotationCompletionInChat [
 	text := source asRopedText.
 	position := (source indexOf: $}) - 1.
 	strategy := completer strategyAt: position in: text.
-	self assert: strategy class equals: LeCompletionStrategy.
+	self assert: strategy class equals: GtLACPInputCompletionStrategy.
 	self
 		assert: (strategy
 				completionResultFor: text
@@ -533,6 +533,31 @@ GtLACPCommandExamples >> completingSkillInChat [
 	^ scripter
 ]
 
+{ #category : #'examples - completion' }
+GtLACPCommandExamples >> completionBeforeStyling [
+	<gtExample>
+	| strategy text result actions source position |
+	strategy := GtLACPInputCompletionStrategy new session: self argumentSession.
+	text := '/effort xh keep this' asRopedText.
+	self assert: (text attributesAt: 10) isEmpty.
+	result := strategy
+			completionResultFor: text
+			at: 10
+			requested: true.
+	actions := OrderedCollection new.
+	result
+		completionActionsWithIndexDo: [ :action :index | actions add: action text ].
+	self assert: actions asArray equals: #('xhigh').
+	source := '/review {{gtClass:GtLMessageSty}}'.
+	position := (source indexOf: $}) - 1.
+	self
+		assert: (strategy
+				completionResultFor: source asRopedText
+				at: position
+				requested: true) hasCompletionActions.
+	^ strategy
+]
+
 { #category : #'examples - arguments' }
 GtLACPCommandExamples >> effortArgumentCompletionPopup [
 	<gtExample>
@@ -564,10 +589,13 @@ GtLACPCommandExamples >> inputCompletionStyling [
 	text := styler style: '/review arguments' asRopedText.
 	self
 		assert: ((text attributesAt: 1)
-				anySatisfy: [ :attribute | attribute isKindOf: GtCompletionStrategyAttribute ]).
+				anySatisfy: [ :attribute | attribute isKindOf: BlFontWeightAttribute ]).
+	self
+		assert: ((text attributesAt: 1)
+				noneSatisfy: [ :attribute | attribute isKindOf: GtCompletionStrategyAttribute ]).
 	self
 		assert: ((text attributesAt: 9)
-				noneSatisfy: [ :attribute | attribute isKindOf: GtCompletionStrategyAttribute ]).
+				noneSatisfy: [ :attribute | attribute isKindOf: BlFontWeightAttribute ]).
 	^ text
 ]
 

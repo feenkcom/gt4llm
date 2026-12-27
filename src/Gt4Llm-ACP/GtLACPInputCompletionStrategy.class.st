@@ -1,11 +1,12 @@
 "
-Completes the leading slash command from the session's current commands and skills.
+Selects ACP command completion for the leading invocation and its arguments, and Lepiter completion elsewhere in the chat input.
 "
 Class {
 	#name : #GtLACPInputCompletionStrategy,
 	#superclass : #GtStreamedCompletionStrategy,
 	#instVars : [
-		'session'
+		'session',
+		'lepiterStrategy'
 	],
 	#category : #'Gt4Llm-ACP-UI'
 }
@@ -99,13 +100,41 @@ GtLACPInputCompletionStrategy >> completionPrefixAt: anIndex in: aText [
 	^ (token first: anIndex) allButFirst
 ]
 
+{ #category : #completing }
+GtLACPInputCompletionStrategy >> completionResultFor: aText at: anIndex requested: isRequested [
+	^ (self usesCommandCompletionAt: anIndex in: aText)
+		ifTrue: [ super
+				completionResultFor: aText
+				at: anIndex
+				requested: isRequested ]
+		ifFalse: [ lepiterStrategy
+				completionResultFor: aText
+				at: anIndex
+				requested: isRequested ]
+]
+
 { #category : #completion }
 GtLACPInputCompletionStrategy >> hasCompletionsAt: anIndex in: aText [
-	^ (self commandsFor: aText at: anIndex) notEmpty
-		or: [ (self argumentCompletionActionsFor: aText at: anIndex) notEmpty ]
+	^ (self usesCommandCompletionAt: anIndex in: aText)
+		ifTrue: [ (self commandsFor: aText at: anIndex) notEmpty
+				or: [ (self argumentCompletionActionsFor: aText at: anIndex) notEmpty ] ]
+		ifFalse: [ lepiterStrategy hasCompletionsAt: anIndex in: aText ]
 ]
 
 { #category : #accessing }
 GtLACPInputCompletionStrategy >> session: aSession [
-	session := aSession
+	session := aSession.
+	lepiterStrategy := LeCompletionStrategy new
+			database: LeDatabasesRegistry defaultLogicalDatabase
+]
+
+{ #category : #completion }
+GtLACPInputCompletionStrategy >> usesCommandCompletionAt: anIndex in: aText [
+	| token command |
+	token := self commandTokenIn: aText.
+	(token isEmpty or: [ anIndex < 1 or: [ anIndex > aText size ] ])
+		ifTrue: [ ^ false ].
+	anIndex <= token size ifTrue: [ ^ true ].
+	command := self commandFor: aText.
+	^ command notNil and: [ command argumentChoices notEmpty ]
 ]

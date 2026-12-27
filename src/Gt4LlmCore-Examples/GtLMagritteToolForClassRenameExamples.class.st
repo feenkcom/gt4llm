@@ -730,7 +730,7 @@ GtLMagritteToolForClassRenameExamples >> summaryOfRenamedClass [
 				output: call result;
 				yourself).
 	summarizer := aGroup toolCallsSummarizers
-			detect: [ :each | each class = GtLCodeChangesToolCallsSummarizer ].
+			summarizerKindOf: GtLCodeChangesToolCallsSummarizer.
 	self assert: summarizer relevantToolCalls size equals: 1.
 	self
 		assert: (summarizer codeChanges collect: [ :each | each label ]) asSet

@@ -74,7 +74,7 @@ Object >> gtViewDefinedLlmDataViewsFor: aView [
 			title: 'LLM views';
 			priority: 120;
 			items: [ self llmDataViewsInContext:  GtLDataViewContext new ];
-			column: 'Title' text: [ :aDataView | aDataView title ifNil: [ 'Untitled' ] ];
+			column: 'Title' text: [ :aDataView | aDataView title ifNil: [ aDataView allDefiningMethods fullName ] ];
 			column: 'Priority' 
 				text: [ :aDataView | aDataView priority ifNil: [ '-' ] ]
 				width: 200;

@@ -350,6 +350,35 @@ GtLACPSubagentExamples >> childToolCallsDisplayed [
 ]
 
 { #category : #examples }
+GtLACPSubagentExamples >> childUsesParentSummarizerSpecifications [
+	"A subagent session summarizes with the specifications of its parent, also when the parent's registry is customized"
+
+	<gtExample>
+	| root registry child grandchild |
+	root := GtLACPSummarizerExamples new session.
+	registry := GtLToolCallSummarizersRegistry new
+			addSpecification: GtLToolCallsByTypeSummarizer asSpecification;
+			yourself.
+	root summarizersRegistry: registry.
+	child := self
+			announce: 'customized-child'
+			title: 'Worker'
+			in: root.
+	grandchild := self
+			announce: 'customized-grandchild'
+			title: 'Nested'
+			in: child.
+	{child.
+		grandchild}
+		do: [ :each | 
+			self assert: each summarizersRegistry ~~ registry.
+			self
+				assert: each summarizersRegistry specifications asArray
+				equals: registry specifications asArray ].
+	^ child
+]
+
+{ #category : #examples }
 GtLACPSubagentExamples >> childUsesScopedMcpSummaries [
  <gtExample>
  | examples root child message |
@@ -1130,8 +1159,7 @@ GtLACPSubagentExamples >> delegatedToolCallsInMainChat [
 		equals: 1.
 	self
 		assert: (root summarizersRegistry relevantCurrentSummarizers
-				detect: [ :each | each class = GtLToolCallsByTypeSummarizer ])
-				relevantToolCalls size
+				summarizerKindOf: GtLToolCallsByTypeSummarizer) relevantToolCalls size
 		equals: 3.
 	self
 		assert: turn assistantMessage relevantToolCallsSummarizers first relevantToolCalls size
@@ -1731,6 +1759,73 @@ GtLACPSubagentExamples >> replayedChildren [
 				'state' -> {'state' -> 'idle'} asDictionary} asDictionary
 		for: root.
 	self assert: child conversationState equals: #idle.
+	^ root
+]
+
+{ #category : #examples }
+GtLACPSubagentExamples >> replayedCoordinationStaysWithItsPrompt [
+	<gtExample>
+	| root child first |
+	root := GtLACPExamples new session.
+	[ root connection transport
+		responder: [ :request :transport | 
+			(request at: 'method' ifAbsent: [ '' ]) = 'session/load'
+				ifTrue: [ self
+						update: {'sessionUpdate' -> 'user_message_chunk'.
+								'content'
+									-> {'type' -> 'text'.
+											'text' -> 'Inspect the project'} asDictionary} asDictionary
+						for: root.
+					self reply: 'I will delegate the inspection.' in: root.
+					child := self
+							announce: 'replayed-worker'
+							title: 'Worker'
+							in: root.
+					self
+						task: 'Inspect the project'
+						from: root
+						to: child
+						id: 'assignment'.
+					self
+						update: {'sessionUpdate' -> 'session_message_chunk'.
+								'messageId' -> 'report'.
+								'content'
+									-> {'type' -> 'text'.
+											'text' -> 'Inspection complete'} asDictionary} asDictionary
+						for: root.
+					self
+						update: {'sessionUpdate' -> 'session_message'.
+								'messageId' -> 'report'.
+								'senderSessionId' -> child remoteSessionId.
+								'recipientSessionId' -> root remoteSessionId} asDictionary
+						for: root.
+					self reply: 'First answer' in: root.
+					self
+						update: {'sessionUpdate' -> 'user_message_chunk'.
+								'content'
+									-> {'type' -> 'text'.
+											'text' -> 'Summarize the findings'} asDictionary} asDictionary
+						for: root.
+					self reply: 'Second answer' in: root.
+					transport replyTo: request result: Dictionary new ] ].
+	root load: root remoteSessionId.
+	self assert: root turns size equals: 2.
+	first := root turns first.
+	self assert: first userMessages first text equals: 'Inspect the project'.
+	self assert: first finalMessage text equals: 'First answer'.
+	self
+		assert: first childCoordinationMessages asArray
+		equals: root interSessionMessages asArray.
+	self assert: first childCoordinationMessages size equals: 2.
+	self
+		assert: first childCoordinationMessages last text
+		equals: 'Inspection complete'.
+	self
+		assert: root currentTurn userMessages first text
+		equals: 'Summarize the findings'.
+	self assert: root currentTurn finalMessage text equals: 'Second answer'.
+	self assert: root asChatViewModel messageViewModels size equals: 4 ]
+		ensure: [ root close ].
 	^ root
 ]
 

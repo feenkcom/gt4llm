@@ -89,7 +89,7 @@ GtLToolCallsSummarizerExamples >> overallExampleSummarizerKeyedByExample [
 						output: aToolCall result;
 						yourself) ].
 	aSummarizer := aGroup toolCallsSummarizers
-			detect: [ :each | each class = GtLOverallExampleExecutionsSummarizer ].
+			summarizerKindOf: GtLOverallExampleExecutionsSummarizer.
 	self assert: aSummarizer numberOfExamples equals: 1.
 	self assert: aSummarizer totalRuns equals: 2.
 	self

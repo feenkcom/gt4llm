@@ -81,6 +81,7 @@ GtLSmalltalkCodeEvaluationResult >> gtCodeFor: aView [
 								margin: (BlInsets all: 10);
 								background: container theme default contentBackground;
 								addAptitude: BrShadowAptitude;
+								addAptitude: BrGlamorousWithVerticalResizerAptitude;
 								vFitContentLimited);
 						addChild: (object gtDefaultInspectorTool asElement
 								margin: (BlInsets all: 10);

@@ -133,15 +133,29 @@ GtLClassDefinitionChangeHistory >> isLatestChangeRemoval [
 
 { #category : #private }
 GtLClassDefinitionChangeHistory >> newVariableChangeHistoryFor: aVariableChangeResult [
+	^ self
+		newVariableChangeHistoryNamed: aVariableChangeResult variableName
+		type: aVariableChangeResult variableType
+]
+
+{ #category : #private }
+GtLClassDefinitionChangeHistory >> newVariableChangeHistoryNamed: aName type: aType [
 	^ GtLVariableChangeHistory new
-		variableName: aVariableChangeResult variableName;
-		variableType: aVariableChangeResult variableType;
+		variableName: aName;
+		variableType: aType;
 		classDefinitionHistory: self;
 		yourself
 ]
 
 { #category : #accessing }
-GtLClassDefinitionChangeHistory >> variableChangeHistories [
+GtLClassDefinitionChangeHistory >> recordedVariableChangeHistories [
+	^ GtLVariableChangeHistoriesGroup new
+		addItems: self recordedVariableChangeHistoriesByKey values;
+		yourself
+]
+
+{ #category : #private }
+GtLClassDefinitionChangeHistory >> recordedVariableChangeHistoriesByKey [
 	| histories |
 	histories := OrderedDictionary new.
 	self changes
@@ -152,9 +166,35 @@ GtLClassDefinitionChangeHistory >> variableChangeHistories [
 					aVariableChangeResult := aVariableChange changeResult.
 					(histories
 						at: {aVariableChangeResult variableType.
-								aVariableChangeResult variableName}
+								aVariableChangeResult variableName asString}
 						ifAbsentPut: [ self newVariableChangeHistoryFor: aVariableChangeResult ])
 						addChange: aVariableChange ] ].
+	^ histories
+]
+
+{ #category : #accessing }
+GtLClassDefinitionChangeHistory >> variableChangeHistories [
+	^ self variableChangeHistoriesWithDefinitionFallback: [ nil ]
+]
+
+{ #category : #accessing }
+GtLClassDefinitionChangeHistory >> variableChangeHistoriesWithDefinitionFallback: aDefinitionBlock [
+	| histories |
+	histories := self recordedVariableChangeHistoriesByKey.
+	(self isInitialChangeAddition or: [ self isLatestChangeRemoval ])
+		ifFalse: [ | definition |
+			definition := (self latestChange
+					ifNotNil: [ :change | change changeResult affectedBehaviour ])
+					ifNil: aDefinitionBlock.
+			definition
+				ifNotNil: [ GtLVariableType all
+						do: [ :type | 
+							(type namesIn: definition)
+								do: [ :name | 
+									histories
+										at: {type.
+												name}
+										ifAbsentPut: [ self newVariableChangeHistoryNamed: name type: type ] ] ] ] ].
 	^ GtLVariableChangeHistoriesGroup new
 		addItems: histories values;
 		yourself

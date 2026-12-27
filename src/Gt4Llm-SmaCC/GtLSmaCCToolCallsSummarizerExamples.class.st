@@ -228,7 +228,7 @@ GtLSmaCCToolCallsSummarizerExamples >> mixedParserActivity [
 	registry := GtLToolCallSummarizersRegistry new.
 	registry addDefaultSpecifications.
 	summarizer := (registry relevantSummarizersForMessages: group)
-			detect: [ :each | each class = GtLSmaCCToolCallsSummarizer ].
+			summarizerKindOf: GtLSmaCCToolCallsSummarizer.
 	activities := summarizer parserActivities.
 	self
 		assert: (activities collect: #parserClass) asArray

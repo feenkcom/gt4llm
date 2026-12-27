@@ -11,7 +11,10 @@ Class {
 GtLToolCallSummarizerSpecificationsGroup >> buildForConversation: aSummarizedConversation [
 	^ GtLToolCallsSummarizerGroup
 		withAll: ((self selectApplicableToConversation: aSummarizedConversation)
-				collect: [ :aSpecification | aSpecification buildForConversation: aSummarizedConversation ])
+				collect: [ :aSpecification | 
+					aSpecification
+						buildForConversation: aSummarizedConversation
+						specifications: self ])
 ]
 
 { #category : #enumerating }
@@ -55,4 +58,20 @@ GtLToolCallSummarizerSpecificationsGroup >> selectApplicableToMessages: aMessage
 { #category : #enumerating }
 GtLToolCallSummarizerSpecificationsGroup >> selectApplicableToToolCalls: aToolCallGroup [
 	^ self select: [ :each | each isApplicableToToolCalls: aToolCallGroup ]
+]
+
+{ #category : #enumerating }
+GtLToolCallSummarizerSpecificationsGroup >> specificationKindOf: aSummarizerClass ifNone: aBlock [
+	"The specification of aSummarizerClass or of a subclass replacing it"
+
+	^ self
+		detect: [ :each | each summarizesKindOf: aSummarizerClass ]
+		ifNone: aBlock
+]
+
+{ #category : #enumerating }
+GtLToolCallSummarizerSpecificationsGroup >> withoutSummarizerClass: aSummarizerClass [
+	"A copy without the specification of aSummarizerClass; the classes of the specifications are not resolved"
+
+	^ self reject: [ :each | each summarizerClassName = aSummarizerClass name ]
 ]

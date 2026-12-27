@@ -94,7 +94,7 @@ GtLCodeChangesPerTurnSummarizerExamples >> codeChangesPerTurnAddUpToCodeChangesO
 	perTurn := self
 			perTurnSummarizerIn: chat summarizersRegistry currentSummarizers.
 	codeChanges := chat summarizersRegistry currentSummarizers
-			detect: [ :each | each class = GtLCodeChangesToolCallsSummarizer ].
+			summarizerKindOf: GtLCodeChangesToolCallsSummarizer.
 	self assert: perTurn codeChangesCount equals: codeChanges codeChanges size.
 	^ perTurn
 ]
@@ -176,7 +176,9 @@ GtLCodeChangesPerTurnSummarizerExamples >> codeChangesPerTurnOnlyForConversation
 			collect: [ :each | each class ].
 	self
 		assert: (reply toolCallsSummarizers items collect: [ :each | each class ]) asArray
-		equals: (chatSummarizerClasses copyWithout: GtLCodeChangesPerTurnSummarizer) asArray.
+		equals: (chatSummarizerClasses
+				reject: [ :each | each includesBehavior: GtLCodeChangesPerTurnSummarizer ])
+				asArray.
 	^ chat
 ]
 
@@ -294,7 +296,7 @@ GtLCodeChangesPerTurnSummarizerExamples >> hasObjectLinkButtonIn: anEditor [
 { #category : #private }
 GtLCodeChangesPerTurnSummarizerExamples >> hasPerTurnSummarizerIn: aCollectionOfSummarizers [
 	^ aCollectionOfSummarizers
-		anySatisfy: [ :each | each class = GtLCodeChangesPerTurnSummarizer ]
+		anySatisfy: [ :each | each isKindOf: GtLCodeChangesPerTurnSummarizer ]
 ]
 
 { #category : #private }
@@ -339,9 +341,8 @@ GtLCodeChangesPerTurnSummarizerExamples >> partialTurnElementSaysWhereChangesSta
 ]
 
 { #category : #private }
-GtLCodeChangesPerTurnSummarizerExamples >> perTurnSummarizerIn: aCollectionOfSummarizers [
-	^ aCollectionOfSummarizers
-		detect: [ :each | each class = GtLCodeChangesPerTurnSummarizer ]
+GtLCodeChangesPerTurnSummarizerExamples >> perTurnSummarizerIn: aSummarizersGroup [
+	^ aSummarizersGroup summarizerKindOf: GtLCodeChangesPerTurnSummarizer
 ]
 
 { #category : #private }
@@ -543,6 +544,78 @@ GtLCodeChangesPerTurnSummarizerExamples >> turnWithoutReplyTextHasNoReplyTab [
 				collect: [ :each | each tabLabel text asString ]) asArray
 		equals: #('Changes by package').
 	^ element
+]
+
+{ #category : #examples }
+GtLCodeChangesPerTurnSummarizerExamples >> turnsSkipAnInactiveCodeChangesSpecification [
+	"An inactive code changes specification is not used per turn, as it builds no summary for the whole conversation either"
+
+	<gtExample>
+	| chat inactive registry summarizers perTurn |
+	chat := self chatWithCodeChangesInTwoReplies.
+	inactive := GtLCodeChangesToolCallsSummarizer asSpecification.
+	inactive instVarNamed: #isActive put: false.
+	registry := GtLToolCallSummarizersRegistry new
+			addSpecification: GtLCodeChangesPerTurnSummarizer asSpecification;
+			addSpecification: inactive;
+			yourself.
+	summarizers := registry summarizersForConversation: chat summarizedConversation.
+	self
+		assert: (summarizers
+				anySatisfy: [ :each | each isKindOf: GtLCodeChangesToolCallsSummarizer ])
+				not.
+	perTurn := self perTurnSummarizerIn: summarizers.
+	self
+		assert: (perTurn turnCodeChanges collect: [ :each | each codeChangesCount ]) asArray
+		equals: #(1 2).
+	self
+		assert: (perTurn turnCodeChanges
+				noneSatisfy: [ :each | each codeChangesSummarizer summarizerSpecification == inactive ]).
+	^ perTurn
+]
+
+{ #category : #examples }
+GtLCodeChangesPerTurnSummarizerExamples >> turnsUseTheCodeChangesSpecificationOfTheChat [
+	"The turns are summarized by the code changes specification of the chat's registry, so a subclass replacing the summarizer is used per turn too"
+
+	<gtExample>
+	| chat specification perTurn |
+	chat := self chatWithCodeChangesInTwoReplies.
+	specification := chat summarizersRegistry specifications
+			specificationKindOf: GtLCodeChangesToolCallsSummarizer
+			ifNone: [ nil ].
+	perTurn := self
+			perTurnSummarizerIn: chat summarizersRegistry currentSummarizers.
+	self assert: perTurn turnCodeChanges size equals: 2.
+	self
+		assert: (perTurn turnCodeChanges
+				allSatisfy: [ :each | each codeChangesSummarizer summarizerSpecification == specification ]).
+	^ perTurn
+]
+
+{ #category : #examples }
+GtLCodeChangesPerTurnSummarizerExamples >> turnsWithoutCodeChangesSpecificationUseTheDefaultOne [
+	"A registry without a code changes specification falls back to the default one"
+
+	<gtExample>
+	| chat registry perTurn |
+	chat := self chatWithCodeChangesInTwoReplies.
+	registry := GtLToolCallSummarizersRegistry new
+			addSpecification: GtLCodeChangesPerTurnSummarizer asSpecification;
+			yourself.
+	perTurn := self
+			perTurnSummarizerIn: (registry summarizersForConversation: chat summarizedConversation).
+	self
+		assert: (perTurn turnCodeChanges collect: [ :each | each codeChangesCount ]) asArray
+		equals: #(1 2).
+	self
+		assert: (perTurn turnCodeChanges
+				allSatisfy: [ :each | 
+					each codeChangesSummarizer summarizerSpecification summarizerClassName
+						= (GtLToolCallSummarizersRegistry defaultSpecifications
+								specificationKindOf: GtLCodeChangesToolCallsSummarizer
+								ifNone: [ nil ]) summarizerClassName ]).
+	^ perTurn
 ]
 
 { #category : #'examples - turns' }

@@ -54,13 +54,13 @@ GtLExampleWithResult >> gtExampleSourceAndResultFor: aView [
 						margin: (BlInsets all: 10);
 						background: container theme default contentBackground;
 						addAptitude: BrShadowAptitude;
+						addAptitude: BrGlamorousWithVerticalResizerAptitude;
 						vFitContentLimited);
 				addChild: (exampleWithResult returnValue gtDefaultInspectorTool asElement
 						margin: (BlInsets all: 10);
 						background: container theme default contentBackground;
 						addAptitude: BrShadowAptitude;
-						vFitContentLimited;
-						hMatchParent) ]
+						matchParent) ]
 ]
 
 { #category : #'llm views' }

@@ -562,6 +562,27 @@ GtLMcpServerExamples >> serverClearAllRemovesHistoryAndErrors [
 ]
 
 { #category : #'examples - history' }
+GtLMcpServerExamples >> serverCreatedBeforeTheHistoryKeepsItsToolMessages [
+	"A server created before GtLMcpServerHistory existed holds its tool messages in an AsyncMutex. Its first use replaces them with a history that keeps that lock, so the messages added through the server go to the same collection"
+
+	<gtExample>
+	| server lock |
+	server := self simpleServer.
+	lock := AsyncMutex
+			for: (OrderedCollection with: (self toolMessageWithId: 'call-1')).
+	server instVarNamed: #history put: lock.
+	server privateAddToolMessage: (self toolMessageWithId: 'call-2').
+	self assert: (server instVarNamed: #history) class equals: GtLMcpServerHistory.
+	self
+		assert: (lock lock: [ :aCollection | aCollection asArray ])
+		equals: server historySnapshot.
+	self
+		assert: (server historySnapshot collect: [ :each | each toolCall id ])
+		equals: #('call-1' 'call-2').
+	^ server
+]
+
+{ #category : #'examples - history' }
 GtLMcpServerExamples >> serverFindsToolMessageByToolCallId [
 	<gtExample>
 	| server first repeated withoutId |
@@ -635,17 +656,25 @@ GtLMcpServerExamples >> serverStoresClaudeCodeToolCallId [
 	<gtExample>
 	| server request response json |
 	server := self serverWithTool.
-	request := self serverRequestWithEntity:
-		{'jsonrpc' -> '2.0'. 'id' -> 42. 'method' -> 'tools/call'.
-		'params' -> {'name' -> 'Tool'.
-			'arguments' -> {'param' -> 'hello'} asDictionary.
-			'_meta' -> {'claudecode/toolUseId' -> 'toolu_example'.
-				'progressToken' -> 'progress'} asDictionary} asDictionary} asDictionary.
+	request := self
+			serverRequestWithEntity: {'jsonrpc' -> '2.0'.
+					'id' -> 42.
+					'method' -> 'tools/call'.
+					'params'
+						-> {'name' -> 'Tool'.
+								'arguments' -> {'param' -> 'hello'} asDictionary.
+								'_meta'
+									-> {'claudecode/toolUseId' -> 'toolu_example'.
+											'progressToken' -> 'progress'} asDictionary} asDictionary}
+					asDictionary.
 	response := server handleRequest: request.
 	json := STONJSON fromString: response entity contents.
 	self assert: (json at: 'id') equals: 42.
 	self assert: ((json at: 'result') at: 'isError') equals: false.
 	self assert: server historySnapshot last toolCall id equals: 'toolu_example'.
+	self
+		assert: (server toolMessageWithToolCallId: 'toolu_example')
+				== server historySnapshot last.
 	^ server
 ]
 
@@ -654,17 +683,25 @@ GtLMcpServerExamples >> serverStoresCodexToolCallId [
 	<gtExample>
 	| server request response json |
 	server := self serverWithTool.
-	request := self serverRequestWithEntity:
-		{'jsonrpc' -> '2.0'. 'id' -> 42. 'method' -> 'tools/call'.
-		'params' -> {'name' -> 'Tool'.
-			'arguments' -> {'param' -> 'hello'} asDictionary.
-			'_meta' -> {'callId' -> 'call_example'.
-				'progressToken' -> 'progress'} asDictionary} asDictionary} asDictionary.
+	request := self
+			serverRequestWithEntity: {'jsonrpc' -> '2.0'.
+					'id' -> 42.
+					'method' -> 'tools/call'.
+					'params'
+						-> {'name' -> 'Tool'.
+								'arguments' -> {'param' -> 'hello'} asDictionary.
+								'_meta'
+									-> {'callId' -> 'call_example'.
+											'progressToken' -> 'progress'} asDictionary} asDictionary}
+					asDictionary.
 	response := server handleRequest: request.
 	json := STONJSON fromString: response entity contents.
 	self assert: (json at: 'id') equals: 42.
 	self assert: ((json at: 'result') at: 'isError') equals: false.
 	self assert: server historySnapshot last toolCall id equals: 'call_example'.
+	self
+		assert: (server toolMessageWithToolCallId: 'call_example')
+				== server historySnapshot last.
 	^ server
 ]
 
@@ -1349,21 +1386,6 @@ GtLMcpServerExamples >> serverWithToolWithoutArgumentsInRequest [
 	self
 		assert: (((result at: 'content') first at: 'text') includesSubstring: '42').
 	self assert: server errorsSnapshot size equals: errorsCount.
-	^ server
-]
-
-{ #category : #'examples - history' }
-GtLMcpServerExamples >> serverWithoutIndexIndexesItsHistory [
-	<gtExample>
-	| server first |
-	server := self simpleServer.
-	first := self toolMessageWithId: 'call-1'.
-	server privateAddToolMessage: first.
-	server instVarNamed: #toolMessagesByToolCallId put: nil.
-	server privateAddToolMessage: (self toolMessageWithId: 'call-1').
-	self assert: (server toolMessageWithToolCallId: 'call-1') == first.
-	server instVarNamed: #toolMessagesByToolCallId put: nil.
-	self assert: (server toolMessageWithToolCallId: 'call-1') == first.
 	^ server
 ]
 

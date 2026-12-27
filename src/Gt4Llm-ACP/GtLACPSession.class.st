@@ -1099,23 +1099,34 @@ GtLACPSession >> receiveElicitation: params requestId: anId [
 
 { #category : #updating }
 GtLACPSession >> receiveInterSessionMessage: aDictionary [
- | message turn |
- message := self interSessionMessages
-  detect: [ :each | each messageId = (aDictionary at: 'messageId') ] ifNone: [ nil ].
- message ifNil: [
-  turn := self currentTurn.
-  (turn isNil or: [ turn isActive not and: [ turn activity notEmpty ] ])
-   ifTrue: [ turn := self newObservedTurn ].
-  message := GtLACPInterSessionMessage new
-   session: self; turn: turn; messageId: (aDictionary at: 'messageId'); yourself.
-  self interSessionMessages add: message.
-  turn messages add: message ].
- message updateFrom: aDictionary.
- message isOutgoing
-  ifTrue: [ (message turn activity includes: message) ifFalse: [ message turn activity add: message ] ]
-  ifFalse: [ message turn activity remove: message ifAbsent: [ ] ].
- self announceMessageChanged: (message isOutgoing ifTrue: [ message turn assistantMessage ] ifFalse: [ message ]).
- ^ message
+	| message turn |
+	message := self interSessionMessages
+			detect: [ :each | each messageId = (aDictionary at: 'messageId') ]
+			ifNone: [ nil ].
+	message
+		ifNil: [ turn := self currentTurn.
+			(turn isNil
+				or: [ self isReplaying
+						ifTrue: [ turn isReplayed not ]
+						ifFalse: [ turn isActive not and: [ turn activity notEmpty ] ] ])
+				ifTrue: [ turn := self newObservedTurn ].
+			message := GtLACPInterSessionMessage new
+					session: self;
+					turn: turn;
+					messageId: (aDictionary at: 'messageId');
+					yourself.
+			self interSessionMessages add: message.
+			turn messages add: message ].
+	message updateFrom: aDictionary.
+	message isOutgoing
+		ifTrue: [ (message turn activity includes: message)
+				ifFalse: [ message turn activity add: message ] ]
+		ifFalse: [ message turn activity remove: message ifAbsent: [  ] ].
+	self
+		announceMessageChanged: (message isOutgoing
+				ifTrue: [ message turn assistantMessage ]
+				ifFalse: [ message ]).
+	^ message
 ]
 
 { #category : #updating }
@@ -1190,6 +1201,7 @@ GtLACPSession >> receiveSubagentUpdate: aDictionary [
 			child
 				parentSubagent: association;
 				remoteSessionId: childId;
+				summarizersRegistry: self summarizersRegistry copy;
 				state: GtLACPSessionObservingState new.
 			self subagents add: association.
 			connection registerSession: child ].
