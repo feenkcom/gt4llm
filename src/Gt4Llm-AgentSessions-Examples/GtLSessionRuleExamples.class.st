@@ -65,6 +65,52 @@ GtLSessionRuleExamples >> aStoreWithoutARootRefusesEveryLookup [
 ]
 
 { #category : #examples }
+GtLSessionRuleExamples >> classViewsDescribeTheExamplesPackage [
+	"The class views of this examples package, in place of a package comment that would fall out of date: the manifest lists the package's classes that hold examples with the first sentence of each comment, and the fixtures show their folders, sessions, records and what the reading layer makes of the records. Each renders and says its question, and the listed sentences show annotations as the names they link to."
+
+	<gtExample>
+	<return: #Array>
+	| aFixtures aManifest theClasses |
+	aFixtures := GtLStoredSessionFixtures new.
+	aManifest := ManifestGt4LlmAgentSessionsExamples.
+	theClasses := {aManifest.
+			GtLStoredSessionFixtures.
+			GtLSessionFixtures}.
+	theClasses
+		do: [ :aClass | 
+			| theMethods |
+			theMethods := aClass class methods
+					select: [ :aMethod | aMethod hasPragmaNamed: #gtClassView ].
+			self assert: theMethods notEmpty.
+			theMethods
+				do: [ :aMethod | 
+					| aView |
+					aView := aClass perform: aMethod selector with: GtPhlowView empty.
+					aFixtures
+						assertView: aView
+						of: aClass
+						renders: aMethod.
+					self
+						assert: (aView questions anySatisfy: [ :aQuestion | aQuestion string trimBoth notEmpty ]) ] ].
+	self assert: (aManifest classesWithExamples includes: self class).
+	self
+		assert: (aManifest classesWithExamples
+				includesAny: {aManifest.
+						GtLStoredSessionFixtures.
+						GtLSessionFixtures}) not.
+	aManifest classesWithExamples
+		do: [ :aClass | 
+			| aSentence |
+			aSentence := aManifest firstSentenceOfCommentOf: aClass.
+			self assert: aSentence notEmpty.
+			self assert: (aSentence includesSubstring: '{{') not ].
+	self
+		assert: (GtLSessionFixtures readRecordSets
+				allSatisfy: [ :each | each value entries notEmpty ]).
+	^ theClasses
+]
+
+{ #category : #examples }
 GtLSessionRuleExamples >> codexLookupsById [
 	"The Codex lookups on the store: a thread's rollout anywhere and among recent day folders, and its stored session by id without reading the store, with the title and update time session_index.jsonl gives it as a store read does; a sub-agent's thread too, with its title."
 

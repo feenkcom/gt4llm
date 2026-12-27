@@ -18,6 +18,43 @@ Class {
 	#category : #'Gt4Llm-AgentSessions-Examples-Support'
 }
 
+{ #category : #'gt - views' }
+GtLStoredSessionFixtures class >> gtFixtureFoldersFor: aView [
+	<gtView>
+	<gtClassView>
+	^ aView columnedTree
+		title: 'Fixture folders';
+		priority: 6;
+		question: 'Which files do the Claude Code and Codex fixture folders hold, in the layout each agent writes?';
+		items: [ | aFixtures |
+			aFixtures := self new.
+			{aFixtures claudeRoot.
+				aFixtures codexRoot} ];
+		children: [ :aFile | 
+			aFile isDirectory
+				ifTrue: [ aFile children sorted: [ :a :b | a basename < b basename ] ]
+				ifFalse: [ #() ] ];
+		column: 'Name' text: [ :aFile | aFile basename ];
+		column: 'Size'
+			text: [ :aFile | aFile isDirectory ifTrue: [ '' ] ifFalse: [ aFile size printString , ' bytes' ] ]
+			width: 100;
+		expandUpTo: 3
+]
+
+{ #category : #'gt - views' }
+GtLStoredSessionFixtures class >> gtFixtureSessionsFor: aView [
+	<gtView>
+	<gtClassView>
+	^ (GtLStoredSession
+		sessionsView: aView
+		items: [ | aFixtures |
+			aFixtures := self new.
+			aFixtures claudeStore sessions , aFixtures codexStore sessions ])
+		title: 'Fixture sessions';
+		priority: 5;
+		question: 'Which sessions do the Claude Code and Codex fixture folders hold, as their stores list them?'
+]
+
 { #category : #assertions }
 GtLStoredSessionFixtures >> assertClickOf: aView of: anObject by: aMethod [
 	"A list view's send: block, which runs only when an item is clicked, gives the object of its first item without error."

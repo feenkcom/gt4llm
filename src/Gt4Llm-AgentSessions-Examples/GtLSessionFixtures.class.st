@@ -20,6 +20,98 @@ Class {
 	#category : #'Gt4Llm-AgentSessions-Examples-Support'
 }
 
+{ #category : #'gt - views' }
+GtLSessionFixtures class >> gtFixtureEntriesFor: aView [
+	<gtView>
+	<gtClassView>
+	^ aView columnedList
+		title: 'Read entries';
+		priority: 6;
+		question: 'What does the reading layer make of each record set, read from a file as a session file is: how many entries and problems, and which conversation?';
+		items: [ self readRecordSets ];
+		column: 'Record set'
+			text: [ :each | each key ]
+			width: 220;
+		column: 'Entries'
+			text: [ :each | each value entries size printString ]
+			width: 70;
+		column: 'Problems'
+			text: [ :each | each value problems size printString ]
+			width: 70;
+		column: 'Read' text: [ :each | each value printString ];
+		send: [ :each | each value ]
+]
+
+{ #category : #'gt - views' }
+GtLSessionFixtures class >> gtFixtureRecordsFor: aView [
+	<gtView>
+	<gtClassView>
+	^ aView columnedTree
+		title: 'Fixture records';
+		priority: 5;
+		question: 'Which records do the fixtures give, set by set, with the type of each record?';
+		items: [ self recordSets ];
+		children: [ :each | each isAssociation ifTrue: [ each value ] ifFalse: [ #() ] ];
+		column: 'Record'
+			text: [ :each | 
+				each isAssociation
+					ifTrue: [ each key ]
+					ifFalse: [ each at: 'type' ifAbsent: [ '(no type)' ] ] ]
+			width: 220;
+		column: 'Content'
+			text: [ :each | 
+				each isAssociation
+					ifTrue: [ each value size printString , ' records' ]
+					ifFalse: [ (STONJSON toString: each) truncateTo: 200 ] ];
+		send: [ :each | each isAssociation ifTrue: [ each value ] ifFalse: [ each ] ]
+]
+
+{ #category : #'gt - views' }
+GtLSessionFixtures class >> gtFixtureSubagentStoreFor: aView [
+	<gtView>
+	<gtClassView>
+	^ aView forward
+		title: 'Sub-agent store';
+		priority: 7;
+		question: 'Which sessions does the fixture store with nested sub-agents list?';
+		object: [ self new nestedSubagentStore ];
+		view: #gtSessionsFor:
+]
+
+{ #category : #private }
+GtLSessionFixtures class >> readRecordSets [
+	"My record sets, each written to a file and read by the reader of its agent, as the reading layer reads a session file"
+
+	| aFixtures |
+	aFixtures := self new.
+	^ self recordSetReaders
+		collect: [ :each | 
+			each key asString
+				-> (GtLSessionEntryReader
+						perform: each value
+						with: (aFixtures fileWithRecords: (aFixtures perform: each key))) readAll ]
+]
+
+{ #category : #private }
+GtLSessionFixtures class >> recordSetReaders [
+	"My record sets, each with the GtLSessionEntryReader class method that reads its agent's session files"
+
+	^ {#claudeRecords -> #claudeCodeOn:.
+		#realShapeRecords -> #claudeCodeOn:.
+		#codexRecords -> #codexOn:.
+		#codexRealShapeRecords -> #codexOn:}
+]
+
+{ #category : #private }
+GtLSessionFixtures class >> recordSets [
+	"My record sets, each named by the method that answers it"
+
+	| aFixtures |
+	aFixtures := self new.
+	^ self recordSetReaders
+		collect: [ :each | each key asString -> (aFixtures perform: each key) ]
+]
+
 { #category : #fixtures }
 GtLSessionFixtures >> assistantMessage: anId blocks: theBlocks [
 	^ Dictionary new
