@@ -14,7 +14,8 @@ Class {
 		'mode',
 		'authenticationMethod',
 		'adapter',
-		'systemPrompt'
+		'systemPrompt',
+		'sdkOptions'
 	],
 	#classVars : [
 		'DefaultEnvironment'
@@ -152,7 +153,8 @@ GtLACPClaudeCodeClientConfiguration >> gtPreferencesFor: aView [
 				'Authentication method' -> authenticationMethod.
 				'System prompt mode' -> (aPrompt isEmpty ifFalse: [ aPrompt mode ]).
 				'System prompt instructions'
-					-> (aPrompt isEmpty ifFalse: [ aPrompt instructions instructionString ])} ];
+					-> (aPrompt isEmpty ifFalse: [ aPrompt instructions instructionString ]).
+				'Claude Code options' -> (self sdkOptions ifEmpty: [ nil ])} ];
 		column: 'Preference' text: #key;
 		column: 'Requested value' text: [ :entry | entry value printString ];
 		send: #value
@@ -164,7 +166,8 @@ GtLACPClaudeCodeClientConfiguration >> initialize [
 	adapter := self defaultAdapter.
 	environment := self defaultEnvironment.
 	requestTimeout := 30.
-	mcpServers := #()
+	mcpServers := #().
+	sdkOptions := Dictionary new
 ]
 
 { #category : #accessing }
@@ -205,6 +208,18 @@ GtLACPClaudeCodeClientConfiguration >> requestTimeout [
 { #category : #accessing }
 GtLACPClaudeCodeClientConfiguration >> requestTimeout: anObject [
  requestTimeout := anObject
+]
+
+{ #category : #accessing }
+GtLACPClaudeCodeClientConfiguration >> sdkOptions [
+	"Claude Agent SDK options, such as strictMcpConfig. claude-agent-acp takes them from the _meta of session/new, session/load and session/resume."
+
+	^ sdkOptions ifNil: [ sdkOptions := Dictionary new ]
+]
+
+{ #category : #accessing }
+GtLACPClaudeCodeClientConfiguration >> sdkOptions: aDictionary [
+	sdkOptions := aDictionary
 ]
 
 { #category : #validation }

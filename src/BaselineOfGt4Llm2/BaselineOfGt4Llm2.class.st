@@ -11,7 +11,9 @@ BaselineOfGt4Llm2 >> baseline: spec [
 		for: #common
 		do: 
 			[ spec package: 'Gt4LlmCore'.
-			spec package: 'Gt4Llm-ACP' with: [ spec requires: #('Gt4LlmCore') ].
+			spec package: 'Gt4Llm-AgentSessions'.
+			spec package: 'Gt4Llm-AgentSessions-Examples' with: [ spec requires: #('Gt4Llm-AgentSessions') ].
+			spec package: 'Gt4Llm-ACP' with: [ spec requires: #('Gt4LlmCore' 'Gt4Llm-AgentSessions' 'Gt4Llm-AgentSessions-Examples') ].
 			spec package: 'Gt4LlmModel' with: [ spec requires: #('Gt4LlmCore') ].
 			spec package: 'Gt4LlmCore-Examples' with: [ spec requires: #('Gt4LlmCore') ].
 			spec package: 'Gt4Llm-Anthropic' with: [ spec requires: #('Gt4LlmCore') ].

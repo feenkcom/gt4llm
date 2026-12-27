@@ -1,14 +1,55 @@
 "
-I validate Codex discovery records, selection explanations, lazy rollout snapshots and inspector views.
+I test what a Codex stored session knows about a thread: its title, project folder and kind of agent.
+
+Codex keeps a thread in a rollout file, `sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl` (`archived_sessions/` holds the archived ones, some compressed), and its name in `session_index.jsonl`. A {{gtClass:GtLCodexStoredSession}} collects the records of both about one thread, answers from them without decoding the conversation, and says why each value was chosen. Most examples start from the folder of my superclass {{gtClass:GtLStoredSessionFixtures}} ({{gtMethod:GtLCodexStoredSessionExamples>>#discoveredSession}}) and cover:
+- the title: it is the latest name in the index by its update time, else the first line of the first prompt, and a thread_name_updated event in the rollout does not change it ({{gtMethod:GtLCodexStoredSessionExamples>>#titleSelection}})
+- the project folder: when two records disagree, the earlier source is kept and the conflict is an issue ({{gtMethod:GtLCodexStoredSessionExamples>>#directoryConflict}})
+- the kind of agent the thread's header names: a session the user started, a sub-agent, or an internal agent (a guardian review, a review, a compaction); a store's sessions leave out the sub-agents and internal agents, and a thread of unknown kind stays listed ({{gtMethod:GtLCodexStoredSessionExamples>>#topLevelSessions}})
+- partial threads: one known only from the index, one only as a compressed rollout, a header that is broken or comes after a long bad line; a broken line in the body is an issue only once the rollout is read
+- lookups: a store reads only the threads changed in a recent span ({{gtMethod:GtLSessionStore>>#readSince:}}), and finds a thread by its id without reading the store, an archived or compressed one too
+
+{{gtExample:GtLCodexStoredSessionExamples>>#directoryConflict|codeExpanded=false|previewExpanded=true|previewShow=#gtDirectoryEvidenceFor:|previewHeight=150}}
+
+{{gtExample:GtLCodexStoredSessionExamples>>#topLevelSessions|codeExpanded=false|previewExpanded=true|previewShow=#gtAgentOriginsFor:|previewHeight=180}}
 "
 Class {
-	#name : #GtLACPCodexStoredSessionExamples,
-	#superclass : #GtLACPStoredSessionFixtures,
-	#category : #'Gt4Llm-ACP-Examples'
+	#name : #GtLCodexStoredSessionExamples,
+	#superclass : #GtLStoredSessionFixtures,
+	#category : #'Gt4Llm-AgentSessions-Examples-Codex'
 }
 
+{ #category : #examples }
+GtLCodexStoredSessionExamples >> aThreadWithoutARolloutHasNoConversation [
+	"A thread known only from the index, or whose rollout is compressed, has no file to read: it reads as no entries, its entry reader reads nothing, and its Conversation view says that there is no conversation to read. That is no problem of the thread: only the compressed rollout is one."
+
+	<gtExample>
+	<return: #GtLCodexStoredSession>
+	| store index compressed |
+	store := self codexStore.
+	index := store sessionWithId: self secondId.
+	compressed := store sessionWithId: self compressedId.
+	{index.
+		compressed}
+		do: [ :aSession | 
+			| theEntries aView |
+			self assert: aSession file isNil.
+			theEntries := aSession readEntries.
+			self assert: theEntries entries isEmpty.
+			self assert: theEntries problems isEmpty.
+			self assert: theEntries storedSession == aSession.
+			self assert: aSession newEntryReader readAll entries isEmpty.
+			aView := aSession gtEntriesFor: GtPhlowView empty.
+			self assert: aView title equals: 'Conversation'.
+			self
+				assert: aView textBuilder value
+				equals: 'No conversation to read: this session has no file that can be read. Either it is known only from an index, or its file is one that is not read, such as a compressed rollout. Its Sources view shows where it was found, and its Read problems view what could not be read.' ].
+	self assert: index issues isEmpty.
+	self assert: compressed issues size equals: 1.
+	^ index
+]
+
 { #category : #fixtures }
-GtLACPCodexStoredSessionExamples >> addRecord: aRecord metadata: metadata to: session [
+GtLCodexStoredSessionExamples >> addRecord: aRecord metadata: metadata to: session [
 	aRecord
 		file: (session file ifNil: [ FileSystem memory root / 'fixture.jsonl' ]);
 		lineNumber: 1;
@@ -18,8 +59,9 @@ GtLACPCodexStoredSessionExamples >> addRecord: aRecord metadata: metadata to: se
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> agentOrigins [
+GtLCodexStoredSessionExamples >> agentOrigins [
 	<gtExample>
+	<return: #Array>
 	| sessions |
 	sessions := {{'source' -> 'vscode'} asDictionary -> 'session'.
 			{'thread_source' -> 'guardian_review'} asDictionary -> 'guardian review'.
@@ -40,13 +82,13 @@ GtLACPCodexStoredSessionExamples >> agentOrigins [
 				| session |
 				session := self discoveredSession.
 				self
-					addRecord: GtLACPCodexIndexRecord new
+					addRecord: GtLCodexIndexRecord new
 					metadata: {'id' -> self firstId.
 							'thread_name' -> 'Guardian review'.
 							'updated_at' -> '2027-01-01T00:00:00Z'} asDictionary
 					to: session.
 				self
-					addRecord: GtLACPCodexRolloutRecord new
+					addRecord: GtLCodexSessionMetaRecord new
 					metadata: (case key copy
 							at: 'id' put: self firstId;
 							yourself)
@@ -69,11 +111,61 @@ GtLACPCodexStoredSessionExamples >> agentOrigins [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> directoryConflict [
+GtLCodexStoredSessionExamples >> anArchivedRolloutIsFoundByItsId [
+	"A thread moved to archived_sessions/ is listed by a read, and found by its id as the Continue script finds it (storedSessionWithId:ifAbsent:); so is a compressed one, by the id in its name."
+
 	<gtExample>
+	<return: #GtLCodexStoredSession>
+	| aRoot anId aCompressedId aStore aFound aCompressed |
+	aRoot := FileSystem memory root / 'codex'.
+	(aRoot / 'archived_sessions') ensureCreateDirectory.
+	anId := '11111111-2222-4333-8444-555555555555'.
+	aCompressedId := '66666666-7777-4888-8999-000000000000'.
+	aRoot / 'archived_sessions' / ('rollout-2026-01-01T00-00-00-' , anId , '.jsonl')
+		writeStreamDo: [ :aStream | 
+			aStream
+				nextPutAll: '{"timestamp":"2026-01-01T00:00:00Z","type":"session_meta","payload":{"id":"' , anId , '","cwd":"/tmp","timestamp":"2026-01-01T00:00:00Z","source":"cli"}}';
+				lf ].
+	(aRoot / 'archived_sessions' / ('rollout-2026-01-02T00-00-00-' , aCompressedId , '.jsonl.zst')) binaryWriteStreamDo: [ :aStream | aStream nextPutAll: #[40 181 47 253] ].
+	aStore := GtLCodexSessionStore on: aRoot.
+	self assert: (aStore read sessionWithId: anId ifAbsent: [ nil ]) notNil.
+	aFound := (GtLCodexSessionStore on: aRoot) storedSessionWithId: anId ifAbsent: [ nil ].
+	self assert: aFound sessionId equals: anId.
+	self assert: aFound directory fullName equals: '/tmp'.
+	aCompressed := (GtLCodexSessionStore on: aRoot) storedSessionWithId: aCompressedId ifAbsent: [ nil ].
+	self assert: aCompressed sessionId equals: aCompressedId.
+	^ aFound
+]
+
+{ #category : #fixtures }
+GtLCodexStoredSessionExamples >> codexRootWithLines: theLines indexName: aName [
+	| aRoot aDay |
+	aRoot := FileSystem memory root / 'codex'.
+	aDay := (aRoot / 'sessions' / '2026' / '12' / '01') ensureCreateDirectory.
+	aDay / 'rollout-2026-12-01T10-00-00-11111111-1111-4111-8111-111111111111.jsonl'
+		writeStreamDo: [ :aStream | 
+			theLines
+				do: [ :each | 
+					aStream
+						nextPutAll: each;
+						lf ] ].
+	aName
+		ifNotNil: [ aRoot / 'session_index.jsonl'
+				writeStreamDo: [ :aStream | 
+					aStream
+						nextPutAll: '{"id":"11111111-1111-4111-8111-111111111111","thread_name":"' , aName
+								, '","updated_at":"2026-12-01T10:05:00Z"}';
+						lf ] ].
+	^ aRoot
+]
+
+{ #category : #examples }
+GtLCodexStoredSessionExamples >> directoryConflict [
+	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| session other |
 	session := self discoveredSession.
-	other := GtLACPCodexRolloutRecord new
+	other := GtLCodexSessionMetaRecord new
 			file: FileSystem memory root / 'conflicting.jsonl';
 			lineNumber: 1;
 			rawData: {'id' -> self firstId.
@@ -93,13 +185,14 @@ GtLACPCodexStoredSessionExamples >> directoryConflict [
 ]
 
 { #category : #fixtures }
-GtLACPCodexStoredSessionExamples >> discoveredSession [
+GtLCodexStoredSessionExamples >> discoveredSession [
 	^ self codexStore sessionWithId: self firstId
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> inspectorViews [
+GtLCodexStoredSessionExamples >> inspectorViews [
 	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| session store |
 	session := self directoryConflict.
 	store := session store.
@@ -115,8 +208,9 @@ GtLACPCodexStoredSessionExamples >> inspectorViews [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> invalidRolloutHeaderKeepsReading [
+GtLCodexStoredSessionExamples >> invalidRolloutHeaderKeepsReading [
 	<gtExample>
+	<return: #GtLCodexSessionStore>
 	| root file store |
 	root := FileSystem memory root.
 	file := root / 'sessions' / 'rollout-invalid-header.jsonl'.
@@ -128,7 +222,7 @@ GtLACPCodexStoredSessionExamples >> invalidRolloutHeaderKeepsReading [
 						-> {'id' -> self firstId.
 								'cwd' -> self projectDirectory fullName} asDictionary} asDictionary}
 		to: file.
-	store := (GtLACPCodexSessionStore on: root) read.
+	store := (GtLCodexSessionStore on: root) read.
 	self
 		assert: (store sessionWithId: self firstId) rolloutRecords first lineNumber
 		equals: 2.
@@ -138,8 +232,38 @@ GtLACPCodexStoredSessionExamples >> invalidRolloutHeaderKeepsReading [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> longMalformedFirstLineKeepsLaterRolloutHeader [
+GtLCodexStoredSessionExamples >> longFirstLinesStillGiveTheFirstPromptAsTitle [
+	"A Codex session without an index name is titled by the first line of its first prompt. A first line longer than the 64 KB the title reads first (a session_meta with long instructions, a first prompt pasted at length) does not hide that prompt: the title reads on in larger windows, and gives the first prompt the whole rollout gives. The list keeps its one session, with no issue."
+
 	<gtExample>
+	<return: #Array>
+	| aLong theSessions |
+	aLong := String new: 100000 withAll: $x.
+	theSessions := {{'{"timestamp":"2026-12-01T10:00:00.000Z","type":"session_meta","payload":{"id":"11111111-1111-4111-8111-111111111111","timestamp":"2026-12-01T10:00:00.000Z","cwd":"/tmp","originator":"codex_cli_rs","cli_version":"0.1","source":"cli","instructions":"'
+					, aLong , '"}}'.
+				'{"timestamp":"2026-12-01T10:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"Fix the bug\nin the parser"}}'}.
+			{'{"timestamp":"2026-12-01T10:00:00.000Z","type":"session_meta","payload":{"id":"11111111-1111-4111-8111-111111111111","timestamp":"2026-12-01T10:00:00.000Z","cwd":"/tmp","originator":"codex_cli_rs","cli_version":"0.1","source":"cli"}}'.
+				'{"timestamp":"2026-12-01T10:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"Fix the bug '
+					, aLong , '\nin the parser"}}'}}
+			collect: [ :theLines | 
+				| aStore |
+				aStore := (GtLCodexSessionStore
+						on: (self codexRootWithLines: theLines indexName: nil)) read.
+				self assert: aStore sessions size equals: 1.
+				self assert: aStore issues isEmpty.
+				self
+					assert: (GtLSessionEntryReader codexOn: aStore sessions first file) readAll title
+					equals: aStore sessions first title.
+				aStore sessions first ].
+	self assert: theSessions first title equals: 'Fix the bug'.
+	self assert: theSessions second title equals: 'Fix the bug ' , aLong.
+	^ theSessions
+]
+
+{ #category : #examples }
+GtLCodexStoredSessionExamples >> longMalformedFirstLineKeepsLaterRolloutHeader [
+	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| root file payload header store session |
 	root := FileSystem memory root.
 	file := root / 'sessions' / 'rollout-long-first-line.jsonl'.
@@ -159,7 +283,7 @@ GtLACPCodexStoredSessionExamples >> longMalformedFirstLineKeepsLaterRolloutHeade
 				nextPutAll: (STONJSON toString: header) utf8Encoded;
 				nextPut: Character lf asciiValue;
 				nextPutAll: '{broken JSON' utf8Encoded ].
-	store := (GtLACPCodexSessionStore on: root) read.
+	store := (GtLCodexSessionStore on: root) read.
 	session := store sessionWithId: self firstId.
 	self assert: store sessions equals: {session}.
 	self assert: session rolloutRecords first lineNumber equals: 2.
@@ -173,8 +297,9 @@ GtLACPCodexStoredSessionExamples >> longMalformedFirstLineKeepsLaterRolloutHeade
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> malformedBodyIsDeferred [
+GtLCodexStoredSessionExamples >> malformedBodyIsDeferred [
 	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| session |
 	session := self discoveredSession.
 	session file
@@ -194,8 +319,9 @@ GtLACPCodexStoredSessionExamples >> malformedBodyIsDeferred [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> metadataViewsStayLazy [
+GtLCodexStoredSessionExamples >> metadataViewsStayLazy [
 	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| session result |
 	session := self discoveredSession.
 	#(gtMetadataRecordsFor: gtTitleEvidenceFor: gtDirectoryEvidenceFor: gtDetailsFor: gtSourcesFor: gtIssuesFor:)
@@ -204,18 +330,18 @@ GtLACPCodexStoredSessionExamples >> metadataViewsStayLazy [
 					testView: (session perform: selector with: GtPhlowView empty).
 			self assert: (result isOk or: [ result isEmpty ]) description: selector.
 			self assert: session hasRawBytes not.
-			self assert: session hasRawData not.
 			self assert: session hasParsedRecords not ].
 	result := GtPhlowViewTester new
-			testView: (GtLACPStoredSession sessionsView: GtPhlowView empty items: [ {session} ]).
+			testView: (GtLStoredSession sessionsView: GtPhlowView empty items: [ {session} ]).
 	self assert: result isOk.
 	self assert: session hasRawBytes not.
 	^ session
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> partialMetadata [
+GtLCodexStoredSessionExamples >> partialMetadata [
 	<gtExample>
+	<return: #GtLCodexSessionStore>
 	| store index compressed |
 	store := self codexStore.
 	index := store sessionWithId: self secondId.
@@ -224,7 +350,7 @@ GtLACPCodexStoredSessionExamples >> partialMetadata [
 	self assert: index issues isEmpty.
 	self
 		assert: compressed metadataRecords first class
-		equals: GtLACPCodexCompressedRolloutRecord.
+		equals: GtLCodexCompressedRolloutRecord.
 	self assert: compressed issues size equals: 1.
 	{index.
 		compressed}
@@ -237,8 +363,9 @@ GtLACPCodexStoredSessionExamples >> partialMetadata [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> readSinceUsesRecentRolloutsAndTheirIndexTitles [
+GtLCodexStoredSessionExamples >> readSinceUsesRecentRolloutsAndTheirIndexTitles [
 	<gtExample>
+	<return: #GtLCodexSessionStore>
 	| root cutoff visible guardian compressed old header store session |
 	root := FileSystem memory root.
 	cutoff := DateAndTime fromString: '2026-11-01T10:00:00Z'.
@@ -271,9 +398,9 @@ GtLACPCodexStoredSessionExamples >> readSinceUsesRecentRolloutsAndTheirIndexTitl
 	self modificationTime: cutoff + 1 second forFile: guardian.
 	self modificationTime: cutoff + 1 second forFile: compressed.
 	self modificationTime: cutoff - 1 second forFile: old.
-	store := (GtLACPCodexSessionStore on: root) readSinceCutoff: cutoff.
+	store := (GtLCodexSessionStore on: root) readSinceCutoff: cutoff.
 	self
-		assert: (store sessions collect: #sessionId) asSet
+		assert: (store sessions collect: [ :aSession | aSession sessionId ]) asSet
 		equals: {self firstId.
 				self compressedId} asSet.
 	self assert: (store sessionWithId: self secondId) isSubagent.
@@ -290,14 +417,23 @@ GtLACPCodexStoredSessionExamples >> readSinceUsesRecentRolloutsAndTheirIndexTitl
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> rolloutEntriesAreLazy [
+GtLCodexStoredSessionExamples >> rolloutLinesAreLazy [
+	"Discovering a rollout keeps only its bytes: no slot of the session holds the decoded text, which rawData decodes when asked."
+
 	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| session |
 	session := self discoveredSession.
 	self assert: session hasParsedRecords not.
 	self assert: session recordCount equals: 2.
 	self assert: session hasRawBytes.
-	self assert: session hasRawData.
+	self
+		assert: ((1 to: session class instSize)
+				noneSatisfy: [ :index | 
+					| value |
+					value := session instVarAt: index.
+					value isString and: [ value includesSubstring: 'session_meta' ] ]).
+	self assert: (session rawData includesSubstring: 'session_meta').
 	self assert: session hasParsedRecords.
 	self assert: session allRecords first kind equals: 'session_meta'.
 	self assert: session allRecords last kind equals: 'response_item'.
@@ -308,14 +444,15 @@ GtLACPCodexStoredSessionExamples >> rolloutEntriesAreLazy [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> titleSelection [
+GtLCodexStoredSessionExamples >> titleSelection [
 	<gtExample>
+	<return: #GtLCodexStoredSession>
 	| session record |
 	session := self discoveredSession.
 	self assert: session title equals: 'Current title'.
 	self assert: session titleRecord == session indexRecords first.
 	record := self
-			addRecord: GtLACPCodexIndexRecord new
+			addRecord: GtLCodexIndexRecord new
 			metadata: {'id' -> self firstId.
 					'thread_name' -> 'Renamed'.
 					'updated_at' -> '2026-10-30T14:00:00Z'} asDictionary
@@ -324,7 +461,7 @@ GtLACPCodexStoredSessionExamples >> titleSelection [
 	self assert: session titleRecord == record.
 	self assert: record selectionReason equals: 'Selected title'.
 	record := self
-			addRecord: GtLACPCodexIndexRecord new
+			addRecord: GtLCodexIndexRecord new
 			metadata: {'id' -> self firstId.
 					'thread_name' -> 'Invalid date'.
 					'updated_at' -> 'invalid'} asDictionary
@@ -337,13 +474,14 @@ GtLACPCodexStoredSessionExamples >> titleSelection [
 ]
 
 { #category : #examples }
-GtLACPCodexStoredSessionExamples >> topLevelSessions [
+GtLCodexStoredSessionExamples >> topLevelSessions [
 	<gtExample>
+	<return: #GtLCodexSessionStore>
 	| store guardian delegated root |
 	store := self codexStore.
 	root := store sessionWithId: self firstId.
 	root
-		addRecord: (GtLACPCodexRolloutRecord new
+		addRecord: (GtLCodexSessionMetaRecord new
 				file: root file;
 				lineNumber: 1;
 				rawData: {'id' -> root sessionId.
@@ -351,7 +489,7 @@ GtLACPCodexStoredSessionExamples >> topLevelSessions [
 				yourself).
 	guardian := store sessionAt: 'guardian-child'.
 	guardian
-		addRecord: (GtLACPCodexRolloutRecord new
+		addRecord: (GtLCodexSessionMetaRecord new
 				file: root file;
 				lineNumber: 1;
 				rawData: {'id' -> guardian sessionId.
@@ -361,7 +499,7 @@ GtLACPCodexStoredSessionExamples >> topLevelSessions [
 				yourself).
 	delegated := store sessionAt: 'delegated-child'.
 	delegated
-		addRecord: (GtLACPCodexRolloutRecord new
+		addRecord: (GtLCodexSessionMetaRecord new
 				file: root file;
 				lineNumber: 1;
 				rawData: {'id' -> delegated sessionId.
@@ -390,12 +528,46 @@ GtLACPCodexStoredSessionExamples >> topLevelSessions [
 		assert: (store sessionWithId: self compressedId) agentKind
 		equals: 'unknown'.
 	self
-		assert: ((store forDirectory: self projectDirectory) sessions noneSatisfy: #isSubagent).
+		assert: ((store forDirectory: self projectDirectory) sessions noneSatisfy: [ :aSession | aSession isSubagent ]).
 	self
 		assert: ((store forDirectory: self projectDirectory) unresolvedSessions
-				noneSatisfy: #isSubagent).
+				noneSatisfy: [ :aSession | aSession isSubagent ]).
 	self assertViewsFor: {store}.
 	self
 		assert: (store allSessions allSatisfy: [ :session | session hasRawBytes not ]).
 	^ store
+]
+
+{ #category : #examples }
+GtLCodexStoredSessionExamples >> viewTitleIsTheListTitle [
+	"A Codex session's plain view shows the title its list shows, the thread name of session_index.jsonl, else the first line of the first prompt: with an index name, without any title, and with only a thread_name_updated event in the rollout (the list reads only the head of the rollout, for its first prompt)."
+
+	<gtExample>
+	<return: #Array>
+	| theTitles |
+	theTitles := {'Index name'.
+			nil.
+			nil}
+			with: {#().
+					#().
+					{'{"timestamp":"2026-12-01T10:00:02.000Z","type":"event_msg","payload":{"type":"thread_name_updated","thread_name":"Event name"}}'}}
+			collect: [ :anIndexName :theMoreLines | 
+				| aRoot aStore aListed aLookedUp |
+				aRoot := self
+						codexRootWithLines: {'{"timestamp":"2026-12-01T10:00:00.000Z","type":"session_meta","payload":{"id":"11111111-1111-4111-8111-111111111111","timestamp":"2026-12-01T10:00:00.000Z","cwd":"/tmp","originator":"codex_cli_rs","cli_version":"0.1","source":"cli"}}'.
+								'{"timestamp":"2026-12-01T10:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"Fix the bug\nin the parser"}}'} , theMoreLines
+						indexName: anIndexName.
+				aStore := (GtLCodexSessionStore on: aRoot) read.
+				aListed := aStore sessions first.
+				aLookedUp := (GtLCodexSessionStore on: aRoot)
+						storedSessionWithId: '11111111-1111-4111-8111-111111111111'
+						ifAbsent: [ nil ].
+				self assert: aLookedUp title equals: aListed title.
+				self assert: aListed readEntries title equals: aListed title.
+				self assert: aLookedUp readEntries title equals: aListed title.
+				aListed title ].
+	self
+		assert: theTitles asArray
+		equals: #('Index name' 'Fix the bug' 'Fix the bug').
+	^ theTitles
 ]

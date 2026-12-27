@@ -1,6 +1,6 @@
 Class {
 	#name : #GtLACPStoredSessionSearchExamples,
-	#superclass : #GtLACPStoredSessionFixtures,
+	#superclass : #GtLStoredSessionFixtures,
 	#category : #'Gt4Llm-ACP-Examples'
 }
 
@@ -40,11 +40,19 @@ GtLACPStoredSessionSearchExamples >> candidatesIn: aSpotter [
 ]
 
 { #category : #examples }
-GtLACPStoredSessionSearchExamples >> failedStoredSessionLoadLeavesRegistryUnchanged [
+GtLACPStoredSessionSearchExamples >> failedContinueLeavesRegistryUnchanged [
+	"A stored session selected in an overview opens its plain view, with the overview's registry handed to it. Continue on that view, with a load that fails, gives one notification from its own process, opens no chat and registers nothing, in the overview's registry or the image's; the client keeps no session, and the adapter was asked to load once."
+
 	<gtExample>
-	| registry stored transport respond error |
-	registry := GtLACPSessionRegistry new.
-	stored := GtLACPExternalSessionStoreExamples new loadableStoredSession.
+	| registry overview stored transport respond pager scripter deadline imageCount |
+	registry := GtLACPStoredSessionSearchRegistryForExamples new
+			stores: Dictionary new;
+			yourself.
+	overview := GtLConversationOverview
+			forChatRegistry: GtLChatRegistry new
+			acpRegistry: registry.
+	stored := GtLACPStoredSessionExamples new loadableStoredSession.
+	stored acpRegistry: nil.
 	transport := GtLACPExamples new transport.
 	respond := transport responder.
 	transport
@@ -58,10 +66,40 @@ GtLACPStoredSessionSearchExamples >> failedStoredSessionLoadLeavesRegistryUnchan
 											'message' -> 'Fixture load failed'} asDictionary} asDictionary ]
 				ifFalse: [ respond value: aMessage value: aTransport ] ].
 	stored newClient transportFactory: [ :configuration :directory | transport ].
-	[ error := [ registry sessionForStoredSession: stored.
-		nil ] on: Error do: #yourself.
-	self assert: error notNil.
+	imageCount := (GtLACPSessionRegistry classPool at: #Current)
+			ifNil: [ 0 ]
+			ifNotNil: [ :anImageRegistry | anImageRegistry sessions size ].
+	pager := GtPager createWrappedOn: (GtInspector forObject: overview).
+	scripter := BlScripter new
+			extent: 1600 @ 1000;
+			element: pager;
+			yourself.
+	[ scripter pulseUntilReady.
+	overview openStoredSession: stored from: (pager query // GtInspector) anyOne.
+	scripter pulseUntilReady.
+	self assert: stored acpRegistry == registry.
+	self assert: pager pages size equals: 2.
+	self assert: transport sentMessages isEmpty.
+	scripter click
+		// #'acp-continue-stored-session';
+		play.
+	deadline := Time millisecondClockValue + 5000.
+	[ stored continueFailures isEmpty
+		and: [ Time millisecondClockValue < deadline ] ]
+		whileTrue: [ (Delay forMilliseconds: 10) wait.
+			scripter pulseUntilReady ].
+	scripter pulseUntilReady.
+	self assert: stored continueFailures size equals: 1.
+	self
+		assert: (stored continueFailures first beginsWith: 'Could not continue the session: ').
+	self assert: pager pages size equals: 2.
 	self assert: registry sessions isEmpty.
+	self
+		assert: ((GtLACPSessionRegistry classPool at: #Current)
+				ifNil: [ 0 ]
+				ifNotNil: [ :anImageRegistry | anImageRegistry sessions size ])
+		equals: imageCount.
+	self assert: stored newClient sessions isEmpty.
 	self assert: (self loadRequestsOn: transport) size equals: 1 ]
 		ensure: [ stored newClient stop ].
 	^ registry
@@ -96,9 +134,9 @@ GtLACPStoredSessionSearchExamples >> storedSessionSearchFindsTitlesAndIdsWithout
 	<gtExample>
 	| registry overview scripter |
 	registry := GtLACPStoredSessionSearchRegistryForExamples new
-			stores: {GtLACPClaudeCodeSessionStore
-						-> (GtLACPClaudeCodeSessionStore on: self claudeRoot).
-					GtLACPCodexSessionStore -> (GtLACPCodexSessionStore on: self codexRoot)}
+			stores: {GtLClaudeCodeSessionStore
+						-> (GtLClaudeCodeSessionStore on: self claudeRoot).
+					GtLCodexSessionStore -> (GtLCodexSessionStore on: self codexRoot)}
 					asDictionary;
 			yourself.
 	overview := GtLConversationOverview
@@ -129,66 +167,45 @@ GtLACPStoredSessionSearchExamples >> typeSearch: aString in: aScripter [
 ]
 
 { #category : #examples }
-GtLACPStoredSessionSearchExamples >> worldStoredSessionSearchReusesOpenPane [
+GtLACPStoredSessionSearchExamples >> worldStoredSessionSearchOpensThePlainView [
+	"A stored session found by the world's conversation search opens its plain view, from disk, in a tab of its own, with the overview's registry handed to it. No adapter starts and nothing is registered until Continue."
+
 	<gtExample>
-	| stored transport fixtureStore registry scripter world tab pager session nativeTool |
-	stored := GtLACPExternalSessionStoreExamples new loadableStoredSession.
+	| stored transport fixtureStore registry scripter world isOpenIn |
+	stored := GtLACPStoredSessionExamples new loadableStoredSession.
+	stored acpRegistry: nil.
 	transport := GtLACPExamples new transport.
 	stored newClient transportFactory: [ :configuration :directory | transport ].
-	fixtureStore := GtLACPStoredSessionSearchStoreForExamples new
-			storedSession: stored.
-	registry := GtLACPStoredSessionSearchRegistryForExamples new
-			stores: {GtLACPClaudeCodeSessionStore
-						-> (GtLACPClaudeCodeSessionStore on: self claudeRoot).
-					GtLACPCodexSessionStore -> fixtureStore} asDictionary;
+	fixtureStore := (GtLACPStoredSessionSearchStoreForExamples
+			on: FileSystem memory root)
+			storedSession: stored;
 			yourself.
+	registry := GtLACPStoredSessionSearchRegistryForExamples new
+			stores: {GtLClaudeCodeSessionStore -> (GtLClaudeCodeSessionStore on: self claudeRoot).
+					GtLCodexSessionStore -> fixtureStore} asDictionary;
+			yourself.
+	isOpenIn := [ :anElement | 
+		(anElement query // GtInspector) all
+			anySatisfy: [ :each | each objectHolder object == stored ] ].
 	scripter := GtLWorldConversationOverviewDropdownExamples new
 			scripterWithACPRegistry: registry.
 	scripter extent: 1400 @ 900.
 	scripter pulseUntilReady.
 	world := scripter element.
 	[ self openWorldStoredSessionSearchIn: scripter.
-	self typeSearch: 'current title' in: scripter.
-	self assertCandidates: {'Codex' -> stored sessionId} in: scripter.
+	self typeSearch: stored sessionId in: scripter.
+	self assertCandidates: {stored agentName -> stored sessionId} in: scripter.
 	self assert: transport sentMessages isEmpty.
-	self assert: registry sessions isEmpty.
 	self activateStoredSession: stored in: scripter.
 	scripter wait
-		forCondition: [ (world query // GtLACPSessionToolElement) anyOne notNil ]
+		forCondition: [ world tabs tabs size = 2
+					and: [ isOpenIn value: world tabs tabs second model root ] ]
 			pulseDuring: 5 seconds;
 		play.
-	scripter assert
-		// GtLACPSessionToolElement;
-		exists;
-		play.
 	self assert: world tabs tabs size equals: 2.
-	tab := world tabs tabs second.
-	pager := tab model root children first.
-	nativeTool := (pager query // GtLACPSessionToolElement) anyOne.
-	session := nativeTool chat.
-	self assert: registry sessions asArray equals: {session}.
-	self assert: session remoteSessionId equals: stored sessionId.
-	GtLACPConversationOverviewExamples new
-		assertConversationPager: pager
-		maximized: false.
-	self assert: (self loadRequestsOn: transport) size equals: 1.
-	scripter doStep: [ :aStep | aStep block: [ world tabs tabs first select ] ].
-	self openWorldStoredSessionSearchIn: scripter.
-	self typeSearch: 'current title' in: scripter.
-	self assertCandidates: {'Codex' -> stored sessionId} in: scripter.
-	self activateStoredSession: stored in: scripter.
-	scripter wait
-		forCondition: [ tab isSelected ] pulseDuring: 5 seconds;
-		play.
-	scripter assert
-		// tab widget id;
-		satisfies: [ :aWidget | tab isSelected ];
-		play.
-	self assert: world tabs tabs size equals: 2.
-	self assert: (pager query // GtLACPSessionToolElement) anyOne == nativeTool.
-	self assert: nativeTool chat == session.
-	self assert: registry sessions asArray equals: {session}.
-	self assert: (self loadRequestsOn: transport) size equals: 1 ]
-		ensure: [ stored newClient stop ].
+	self assert: (isOpenIn value: world tabs tabs second model root).
+	self assert: stored acpRegistry == registry.
+	self assert: transport sentMessages isEmpty.
+	self assert: registry sessions isEmpty ] ensure: [ stored newClient stop ].
 	^ scripter
 ]

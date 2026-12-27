@@ -303,7 +303,9 @@ GtLACPSessionRegistry >> newSessionWithClient: aClient in: aDirectory onCreated:
 
 { #category : #private }
 GtLACPSessionRegistry >> newStoredSessionStoreOfClass: aStoreClass [
-	^ aStoreClass new
+	"The user's own store of that class (forUser: the root the environment names or the agent's default folder), for the stored sessions the registry's searches list."
+
+	^ aStoreClass forUser
 ]
 
 { #category : #announcing }
@@ -383,9 +385,19 @@ GtLACPSessionRegistry >> sessionClients [
 
 { #category : #loading }
 GtLACPSessionRegistry >> sessionForStoredSession: aStoredSession [
+	"The one live session of aStoredSession, continued when there is none (sessionForStoredSession:configureClient:)."
+
+	^ self sessionForStoredSession: aStoredSession configureClient: [ :aClient |  ]
+]
+
+{ #category : #loading }
+GtLACPSessionRegistry >> sessionForStoredSession: aStoredSession configureClient: aBlock [
+	"The one live session of aStoredSession: the one I have for it, else the stored session continued (GtLStoredSession>>#continueAcpSessionConfiguringClient:) and registered. aBlock gets the stored session's new client before the adapter starts (a timeout, a system prompt); it is not run when the session is already live."
+
 	^ self storedSessionLoadLock
 		critical: [ (self liveSessionForStoredSession: aStoredSession)
-				ifNil: [ self registerSession: aStoredSession load ] ]
+				ifNil: [ self
+						registerSession: (aStoredSession continueAcpSessionConfiguringClient: aBlock) ] ]
 ]
 
 { #category : #accessing }

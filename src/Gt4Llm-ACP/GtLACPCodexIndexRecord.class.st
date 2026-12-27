@@ -1,46 +1,20 @@
 "
-I represent an entry in session_index.jsonl and explain its title and update timestamp.
+Deprecated: use GtLCodexIndexRecord. I am the earlier name of GtLCodexIndexRecord in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPCodexIndexRecord,
-	#superclass : #GtLACPCodexSessionRecord,
-	#category : #'Gt4Llm-ACP-Session discovery'
+	#superclass : #GtLCodexIndexRecord,
+	#category : #'Gt4Llm-ACP-Deprecated'
 }
 
-{ #category : #metadata }
-GtLACPCodexIndexRecord >> dateKeys [
-	^ #('updated_at')
-]
-
-{ #category : #initialization }
-GtLACPCodexIndexRecord >> initialize [
-	super initialize.
-	format := #codexIndex
-]
-
 { #category : #testing }
-GtLACPCodexIndexRecord >> isIndexRecord [
+GtLACPCodexIndexRecord class >> isDeprecated [
 	^ true
 ]
 
-{ #category : #metadata }
-GtLACPCodexIndexRecord >> metadataKeys [
-	^ #('id' 'thread_name' 'name' 'updated_at')
-]
+{ #category : #classes }
+GtLACPCodexIndexRecord class >> problemClass [
+	"My old name's class, as before the move."
 
-{ #category : #accessing }
-GtLACPCodexIndexRecord >> selectionReason [
-	self == session titleRecord ifTrue: [ ^ 'Selected title' ].
-	self updatedAt ifNil: [ ^ 'No valid update time' ].
-	^ 'Older or superseded index record'
-]
-
-{ #category : #accessing }
-GtLACPCodexIndexRecord >> title [
-	^ metadata at: 'thread_name' ifAbsent: [ metadata at: 'name' ifAbsent: [ '' ] ]
-]
-
-{ #category : #accessing }
-GtLACPCodexIndexRecord >> updatedAt [
-	^ self dateAt: 'updated_at'
+	^ GtLACPStoredSessionReadIssue
 ]

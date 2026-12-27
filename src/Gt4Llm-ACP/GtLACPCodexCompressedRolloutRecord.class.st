@@ -1,35 +1,20 @@
 "
-I preserve the filename identity of a compressed rollout and make unavailable metadata explicit.
+Deprecated: use GtLCodexCompressedRolloutRecord. I am the earlier name of GtLCodexCompressedRolloutRecord in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPCodexCompressedRolloutRecord,
-	#superclass : #GtLACPCodexSessionRecord,
-	#category : #'Gt4Llm-ACP-Session discovery'
+	#superclass : #GtLCodexCompressedRolloutRecord,
+	#category : #'Gt4Llm-ACP-Deprecated'
 }
 
-{ #category : #initialization }
-GtLACPCodexCompressedRolloutRecord >> initialize [
-	super initialize.
-	format := #codexCompressedRollout
+{ #category : #testing }
+GtLACPCodexCompressedRolloutRecord class >> isDeprecated [
+	^ true
 ]
 
-{ #category : #accessing }
-GtLACPCodexCompressedRolloutRecord >> issues [
-	^ {self
-			newIssue: 'Compressed rollout: identity read from filename; metadata not decoded'}
-]
+{ #category : #classes }
+GtLACPCodexCompressedRolloutRecord class >> problemClass [
+	"My old name's class, as before the move."
 
-{ #category : #metadata }
-GtLACPCodexCompressedRolloutRecord >> metadataKeys [
-	^ #('filenameSessionId')
-]
-
-{ #category : #accessing }
-GtLACPCodexCompressedRolloutRecord >> selectionReason [
-	^ 'Filename identity only; compressed metadata not decoded'
-]
-
-{ #category : #accessing }
-GtLACPCodexCompressedRolloutRecord >> sessionId [
-	^ metadata at: 'filenameSessionId'
+	^ GtLACPStoredSessionReadIssue
 ]
