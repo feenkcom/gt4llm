@@ -25,14 +25,14 @@ GtLACPFileStoredSession >> file [
 
 { #category : #'gt - views' }
 GtLACPFileStoredSession >> gtDetailsFor: aView [
-	"Which identity and project metadata describe this stored session?"
 	| valueText |
-	
 	valueText := [ :value | value ifNil: [ '(unknown)' ] ifNotNil: [ :aValue | aValue asString ] ].
 	^ (super gtDetailsFor: aView)
+		question: 'Which identity, project metadata and already parsed token usage describe this stored session?';
 		row: 'Total token usage'
-			value: [ self totalTokenUsage ifNotNil:
-				[ :v | v humanReadableSISizeString allButLast ] ]
+			value: [ self hasParsedRecords
+					ifTrue: [ self totalTokenUsage
+							ifNotNil: [ :value | value humanReadableSISizeString allButLast ] ] ]
 			text: valueText
 ]
 
