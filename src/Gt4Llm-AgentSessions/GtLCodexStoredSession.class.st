@@ -70,6 +70,11 @@ GtLCodexStoredSession >> directory [
 		ifNil: [ directory := self directoryRecord ifNotNil: [ :record | record directory ] ]
 ]
 
+{ #category : #private }
+GtLCodexStoredSession >> directoryPathInRecords [
+	^ self directoryRecord ifNotNil: [ :aRecord | aRecord recordedDirectoryPath ]
+]
+
 { #category : #accessing }
 GtLCodexStoredSession >> directoryRecord [
 	^ self rolloutRecords

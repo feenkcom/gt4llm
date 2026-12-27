@@ -67,13 +67,19 @@ GtLACPCodexStoredSessionBuilder >> messageIdOf: anEntry [
 { #category : #visiting }
 GtLACPCodexStoredSessionBuilder >> visitAnswer: anEntry [
 	"An answer said again (agent_message, then the response item, then task_complete) is one agentMessage item. Its text as codex-acp's renderAgentMessageText gives it (no trailing heartbeat block, file citations as links); nothing when that is empty. The answer right after an exited review that says the same (replacesReviewText) leaves the review only 'Exited review mode.'."
+
 	| aText |
 	anEntry isRepeat == true ifTrue: [ ^ self ].
-	pendingReview ifNotNil: [ :aPending |
-		(self answer: anEntry text replacesReview: ((aPending value at: 'content') at: 'text'))
-			ifTrue: [ (aPending value at: 'content') at: 'text' put: 'Exited review mode.' , String lf , String lf ].
-		pendingReview := nil ].
-	aText := GtLACPCodexAgentText render: (anEntry text ifNil: [ '' ]) cwd: (cwd ifNotNil: [ :aDirectory | aDirectory fullName ]).
+	pendingReview
+		ifNotNil: [ :aPending | 
+			(self
+				answer: anEntry text
+				replacesReview: ((aPending value at: 'content') at: 'text'))
+				ifTrue: [ (aPending value at: 'content')
+						at: 'text'
+						put: 'Exited review mode.' , String lf , String lf ].
+			pendingReview := nil ].
+	aText := GtLACPCodexAgentText render: (anEntry text ifNil: [ '' ]) cwd: cwd.
 	aText ifNotEmpty: [ self addAgentText: aText ]
 ]
 

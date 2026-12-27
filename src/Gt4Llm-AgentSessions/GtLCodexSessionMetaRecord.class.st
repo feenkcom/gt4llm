@@ -131,6 +131,13 @@ GtLCodexSessionMetaRecord >> parentThreadId [
 ]
 
 { #category : #accessing }
+GtLCodexSessionMetaRecord >> recordedDirectoryPath [
+	"The cwd as Codex wrote it, once it is a valid folder (directory)."
+
+	^ self directory ifNotNil: [ metadata at: 'cwd' ]
+]
+
+{ #category : #accessing }
 GtLCodexSessionMetaRecord >> selectionReason [
 	self directory ifNil: [ ^ 'Directory unavailable or invalid' ].
 	self == session directoryRecord ifTrue: [ ^ 'Selected directory' ].

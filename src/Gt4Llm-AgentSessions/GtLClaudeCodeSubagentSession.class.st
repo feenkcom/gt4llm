@@ -119,6 +119,13 @@ GtLClaudeCodeSubagentSession >> readMeta [
 ]
 
 { #category : #accessing }
+GtLClaudeCodeSubagentSession >> recordedDirectoryPath [
+	^ parentSession
+		ifNil: [ super recordedDirectoryPath ]
+		ifNotNil: [ :aSession | aSession recordedDirectoryPath ]
+]
+
+{ #category : #accessing }
 GtLClaudeCodeSubagentSession >> sessionId [
 	"The session (conversation) I belong to: my records carry it. My own id is agentId."
 	parentSession ifNotNil: [ :aSession | ^ aSession sessionId ].

@@ -91,6 +91,13 @@ GtLStoredSession >> directory: anObject [
  directory := anObject
 ]
 
+{ #category : #private }
+GtLStoredSession >> directoryPathInRecords [
+	"The session's folder as its records write it, or nil."
+
+	^ nil
+]
+
 { #category : #views }
 GtLStoredSession >> gtDetailsFor: aView [
 	<gtView>
@@ -142,6 +149,19 @@ GtLStoredSession >> propertyAt: aKey ifAbsent: aBlock [
 { #category : #properties }
 GtLStoredSession >> propertyAt: aKey put: anObject [
 	^ (properties ifNil: [ properties := IdentityDictionary new ]) at: aKey put: anObject
+]
+
+{ #category : #accessing }
+GtLStoredSession >> recordedDirectoryPath [
+	"The session's folder as the agent wrote it, in the path syntax of the system it ran on, or nil. The adapter's path rules (relative tool titles, file links) apply to this string; directory is the same path read on this system, which may print it otherwise (/proj is \proj on Windows). A folder that is not the recorded one (given by hand) is the path this system prints."
+
+	| aDirectory aPath |
+	aDirectory := self directory ifNil: [ ^ nil ].
+	aPath := self directoryPathInRecords.
+	^ (aPath isString
+		and: [ aPath notEmpty and: [ aPath asFileReference = aDirectory ] ])
+		ifTrue: [ aPath ]
+		ifFalse: [ aDirectory fullName ]
 ]
 
 { #category : #accessing }

@@ -92,7 +92,12 @@ GtLACPStoredSessionBuilder class >> sessionFrom: theUpdates times: theTimes [
 
 { #category : #building }
 GtLACPStoredSessionBuilder class >> sessionFromEntries: theEntries subagentsWithFiles: theIds compaction: aBoolean [
-	^ self sessionFromEntries: theEntries subagentsWithFiles: theIds compaction: aBoolean cwd: (theEntries storedSession ifNotNil: [ :aStored | aStored directory ])
+	^ self
+		sessionFromEntries: theEntries
+		subagentsWithFiles: theIds
+		compaction: aBoolean
+		cwd: (theEntries storedSession
+				ifNotNil: [ :aStored | aStored recordedDirectoryPath ])
 ]
 
 { #category : #building }
@@ -178,20 +183,24 @@ GtLACPStoredSessionBuilder >> attachNotificationsTo: aSession [
 ]
 
 { #category : #initialization }
-GtLACPStoredSessionBuilder >> cwd: aDirectory [
-	"The session's folder: tool titles name the files under it by their relative path, as the adapter does."
-	cwd := aDirectory
+GtLACPStoredSessionBuilder >> cwd: aPathOrDirectory [
+	"The session's folder as the agent wrote it (GtLStoredSession>>#recordedDirectoryPath): tool titles name the files under it by their relative path, and Codex file citations link to files under it, with the path rules of the agent's system. A folder given as a file reference is taken as this system prints it."
+
+	cwd := (aPathOrDirectory isNil or: [ aPathOrDirectory isString ])
+			ifTrue: [ aPathOrDirectory ]
+			ifFalse: [ aPathOrDirectory asFileReference fullName ]
 ]
 
 { #category : #'adapter mapping' }
 GtLACPStoredSessionBuilder >> displayPath: aPath [
 	"toDisplayPath: relative to the session's folder when inside it, with the folder's own separator (path.relative on the agent's system)."
-	| aFolder aSeparator |
+
+	| aSeparator |
 	cwd ifNil: [ ^ aPath ].
-	aFolder := cwd isString ifTrue: [ cwd ] ifFalse: [ cwd asFileReference fullName ].
-	aSeparator := self class separatorOf: aFolder.
-	(aPath beginsWith: aFolder , aSeparator asString) ifTrue: [ ^ aPath allButFirst: aFolder size + 1 ].
-	aPath = aFolder ifTrue: [ ^ '' ].
+	aSeparator := self class separatorOf: cwd.
+	(aPath beginsWith: cwd , aSeparator asString)
+		ifTrue: [ ^ aPath allButFirst: cwd size + 1 ].
+	aPath = cwd ifTrue: [ ^ '' ].
 	^ aPath
 ]
 

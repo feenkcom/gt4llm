@@ -121,6 +121,11 @@ GtLCodexSessionRecord >> rawData: aDictionary [
 ]
 
 { #category : #accessing }
+GtLCodexSessionRecord >> recordedDirectoryPath [
+	^ nil
+]
+
+{ #category : #accessing }
 GtLCodexSessionRecord >> selectionReason [
 	^ 'Source evidence'
 ]

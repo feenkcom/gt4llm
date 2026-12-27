@@ -94,6 +94,12 @@ GtLClaudeCodeStoredSession >> directoryFromRecord: aRecord [
 	^ path
 ]
 
+{ #category : #private }
+GtLClaudeCodeStoredSession >> directoryPathInRecords [
+	^ file
+		ifNotNil: [ self directoryRecord ifNotNil: [ :aRecord | aRecord directory ] ]
+]
+
 { #category : #accessing }
 GtLClaudeCodeStoredSession >> directoryRecord [
 	"An array also caches a missing directory record."

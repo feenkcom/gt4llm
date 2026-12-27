@@ -290,6 +290,9 @@ GtLClaudeCodeStoredSessionExamples >> lateTitleAndDirectory [
 			read.
 	session := store sessionWithId: self firstId.
 	self assert: session directory equals: self projectDirectory.
+	self
+		assert: session recordedDirectoryPath
+		equals: self projectDirectory fullName.
 	self assert: session title equals: 'Title beyond the old limit'.
 	self assert: transcript recordCount equals: 62.
 	self assert: transcript records size equals: 2.

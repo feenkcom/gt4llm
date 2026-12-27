@@ -187,15 +187,22 @@ GtLACPStoredSessionBuilderExamples >> codexReviewReplaysAsCodexAcp [
 
 { #category : #support }
 GtLACPStoredSessionBuilderExamples >> codexUpdatesOfLines: theLines cwd: aPath [
-	"The updates the Codex builder replays for a rollout of these JSON lines, in a session whose folder is aPath."
+	"The updates the Codex builder replays for a rollout of these JSON lines, in a session whose folder the agent wrote as aPath."
+
 	| aFile |
 	aFile := FileSystem memory root / 'rollout.jsonl'.
-	aFile writeStreamDo: [ :aStream | theLines do: [ :each | aStream nextPutAll: (self withMarks: each); lf ] ].
+	aFile
+		writeStreamDo: [ :aStream | 
+			theLines
+				do: [ :each | 
+					aStream
+						nextPutAll: (self withMarks: each);
+						lf ] ].
 	^ GtLACPStoredSessionBuilder
 		updatesFrom: (GtLSessionEntryReader codexOn: aFile) readAll
 		subagentsWithFiles: #()
 		compaction: false
-		cwd: (aPath ifNotNil: [ aPath asFileReference ])
+		cwd: aPath
 ]
 
 { #category : #examples }
@@ -472,7 +479,7 @@ GtLACPStoredSessionBuilderExamples >> toolCallsAreTheAdaptersReplay [
 			sessionFromEntries: aContent
 			subagentsWithFiles: #()
 			compaction: false
-			cwd: '/w' asFileReference.
+			cwd: '/w'.
 	theCalls := aSession turns first toolCalls.
 	self
 		assert: (theCalls collect: [ :each | each data at: 'title' ]) asArray

@@ -122,18 +122,28 @@ GtLCodexStoredSessionExamples >> anArchivedRolloutIsFoundByItsId [
 	(aRoot / 'archived_sessions') ensureCreateDirectory.
 	anId := '11111111-2222-4333-8444-555555555555'.
 	aCompressedId := '66666666-7777-4888-8999-000000000000'.
-	aRoot / 'archived_sessions' / ('rollout-2026-01-01T00-00-00-' , anId , '.jsonl')
+	aRoot / 'archived_sessions'
+		/ ('rollout-2026-01-01T00-00-00-' , anId , '.jsonl')
 		writeStreamDo: [ :aStream | 
 			aStream
-				nextPutAll: '{"timestamp":"2026-01-01T00:00:00Z","type":"session_meta","payload":{"id":"' , anId , '","cwd":"/tmp","timestamp":"2026-01-01T00:00:00Z","source":"cli"}}';
+				nextPutAll: '{"timestamp":"2026-01-01T00:00:00Z","type":"session_meta","payload":{"id":"'
+						, anId
+						, '","cwd":"/tmp","timestamp":"2026-01-01T00:00:00Z","source":"cli"}}';
 				lf ].
-	(aRoot / 'archived_sessions' / ('rollout-2026-01-02T00-00-00-' , aCompressedId , '.jsonl.zst')) binaryWriteStreamDo: [ :aStream | aStream nextPutAll: #[40 181 47 253] ].
+	aRoot / 'archived_sessions'
+		/ ('rollout-2026-01-02T00-00-00-' , aCompressedId , '.jsonl.zst')
+		binaryWriteStreamDo: [ :aStream | aStream nextPutAll: #[40 181 47 253] ].
 	aStore := GtLCodexSessionStore on: aRoot.
 	self assert: (aStore read sessionWithId: anId ifAbsent: [ nil ]) notNil.
-	aFound := (GtLCodexSessionStore on: aRoot) storedSessionWithId: anId ifAbsent: [ nil ].
+	aFound := (GtLCodexSessionStore on: aRoot)
+			storedSessionWithId: anId
+			ifAbsent: [ nil ].
 	self assert: aFound sessionId equals: anId.
-	self assert: aFound directory fullName equals: '/tmp'.
-	aCompressed := (GtLCodexSessionStore on: aRoot) storedSessionWithId: aCompressedId ifAbsent: [ nil ].
+	self assert: aFound recordedDirectoryPath equals: '/tmp'.
+	self assert: aFound directory equals: '/tmp' asFileReference.
+	aCompressed := (GtLCodexSessionStore on: aRoot)
+			storedSessionWithId: aCompressedId
+			ifAbsent: [ nil ].
 	self assert: aCompressed sessionId equals: aCompressedId.
 	^ aFound
 ]
