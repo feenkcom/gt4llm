@@ -26,7 +26,7 @@ GtLACPUserMessageElement >> buildPromptSection [
 					sidebarExtraPadding: (BlInsets top: 10);
 					yourself);
 			hMatchParent;
-			vFitContent;
+			vFitContentLimited;
 			margin: (BlInsets top: 4);
 			header: [ self promptPreview ];
 			content: [ self promptContent ];
@@ -46,10 +46,13 @@ GtLACPUserMessageElement >> previewTextLimit [
 
 { #category : #building }
 GtLACPUserMessageElement >> promptContent [
-	^ GtLACPMessageTextElement new
-		phlowContext: viewModel phlowContext;
-		message: viewModel message;
-		yourself
+	| element |
+	element := GtLACPMessageTextElement new
+			phlowContext: viewModel phlowContext;
+			message: viewModel message;
+			yourself.
+	element editor id: viewModel promptTextId.
+	^ element
 ]
 
 { #category : #initialization }
