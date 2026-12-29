@@ -1087,6 +1087,72 @@ GtLACPSessionExamples >> longStreamingChat [
 ]
 
 { #category : #examples }
+GtLACPSessionExamples >> longUserPromptScrollsInsideMessage [
+	<gtExample>
+	<return: #BlScripter>
+	| session turn text tool scripter chat |
+	session := GtLACPExamples new session.
+	text := String
+			streamContents: [ :stream | 
+				1
+					to: 80
+					do: [ :index | 
+						stream
+							nextPutAll: 'Prompt line ';
+							print: index;
+							lf ] ].
+	turn := session prompt: text.
+	GtLACPExamples new
+		sendUpdate: {'sessionUpdate' -> 'agent_message_chunk'.
+				'content'
+					-> {'type' -> 'text'.
+							'text' -> 'Done'} asDictionary} asDictionary
+		to: session.
+	session connection transport
+		receive: {'jsonrpc' -> '2.0'.
+				'id' -> turn request id.
+				'result' -> {'stopReason' -> 'end_turn'} asDictionary} asDictionary.
+	tool := (GtLACPSessionTool forSession: session)
+			asElementDo: [ :element | element ].
+	scripter := BlScripter new
+			extent: 1000 @ 420;
+			model: session;
+			element: tool;
+			yourself.
+	scripter pulseUntilReady.
+	chat := (tool query // GtLACPChatElement) anyOne.
+	scripter click
+		id: #'acp-prompt-toggle';
+		play.
+	scripter pulseUntilReady.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-user-text';
+				satisfies: [ :editor | 
+					(chat query // #'acp-message-1') anyOne bounds inSpace asRectangle
+						containsRect: editor bounds inSpace asRectangle ] ].
+	scripter mouseWheel
+		downBy: 10000;
+		id: #'acp-user-text';
+		play.
+	scripter
+		assertStep: [ :step | 
+			step
+				id: #'acp-user-text';
+				satisfies: [ :editor | 
+					| visible |
+					visible := editor bounds inSpace asRectangle
+							intersect: (chat query // #'acp-message-1') anyOne bounds inSpace asRectangle.
+					editor children
+						anySatisfy: [ :line | 
+							line text asString = 'Prompt line 80'
+								and: [ visible containsRect: line bounds inSpace asRectangle ] ] ] ].
+	self assertNoRenderingErrorsIn: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPSessionExamples >> messageAssignmentIsIdempotent [
  <gtExample>
  | chat models versions |

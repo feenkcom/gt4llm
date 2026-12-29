@@ -1201,10 +1201,10 @@ GtLMessageStyler >> visitGitCommitAnnotation: anAnnotation [
 	self styleAutoHidingAnnotation: anAnnotation.
 	label := anAnnotation hasLabel
 			ifTrue: [ anAnnotation label ]
-			ifFalse: [ commit
-					ifNil: [ anAnnotation repositoryName asString , ' '
-							, (anAnnotation commitId ifNil: [ '?' ]) ]
-					ifNotNil: [ commit shortId ] ].
+			ifFalse: [ anAnnotation repositoryName asString , '@'
+					, (commit
+							ifNil: [ anAnnotation commitId ifNil: [ '?' ] ]
+							ifNotNil: [ commit shortId ]) ].
 	attribute := GtButtonAttribute new
 			beAppend;
 			stencil: [ | button |

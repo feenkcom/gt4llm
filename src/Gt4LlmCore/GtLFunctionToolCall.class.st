@@ -223,10 +223,18 @@ GtLFunctionToolCall >> isFinished [
 	^ result notNil
 ]
 
-{ #category : #actions }
+{ #category : #execution }
 GtLFunctionToolCall >> markAsStartedByTool: aTool [
 	self performedByTool: aTool.
 	self updateExecutionDetailsAtStart.
+	(GtLCodeChangesToolCallsSummarizer new isCodeChangeToolCall: self)
+		ifTrue: [ [ self
+				at: #packageDependencyChanges
+				putRuntimeValue: (GtLPackageDependencyChanges forToolCall: self) ]
+				on: Error
+				do: [ :anError |
+					GtSystemUtility reportCatchedException: anError named: 'Package dependencies'.
+					anError return: nil ] ]
 ]
 
 { #category : #accessing }
@@ -239,9 +247,21 @@ GtLFunctionToolCall >> name: anObject [
 	name := anObject
 ]
 
+{ #category : #accessing }
+GtLFunctionToolCall >> packageDependencyChanges [
+	^ self
+		runtimeValueAt: #packageDependencyChanges
+		ifAbsent: [ result
+				ifNotNil: [ :aResult | 
+					(aResult respondsTo: #packageDependencyChanges)
+						ifTrue: [ aResult packageDependencyChanges ]
+						ifFalse: [ nil ] ] ]
+]
+
 { #category : #actions }
 GtLFunctionToolCall >> performedByTool: aTool [
-	tool := aTool
+	tool := aTool.
+	self name: aTool name.
 ]
 
 { #category : #printing }
@@ -311,6 +331,11 @@ GtLFunctionToolCall >> result: aToolResult [
 ]
 
 { #category : #accessing }
+GtLFunctionToolCall >> runtimeValueAt: aKey ifAbsent: aBlock [
+	^ runtimeValues at: aKey ifAbsent: aBlock
+]
+
+{ #category : #accessing }
 GtLFunctionToolCall >> tool [
 	^ tool
 ]
@@ -333,8 +358,17 @@ GtLFunctionToolCall >> updateExecutionDetailsAtTermination [
 	executionDetails updateExecutionTerminated
 ]
 
-{ #category : #accessing }
+{ #category : #execution }
 GtLFunctionToolCall >> updateResult: aToolResult [
+	| capture |
+	capture := self runtimeValueAt: #packageDependencyChanges ifAbsent: [ nil ].
 	result := aToolResult.
-	self updateExecutionDetailsAtTermination.
+	capture
+		ifNotNil: [ [ capture complete.
+			(aToolResult respondsTo: #packageDependencyChanges:)
+				ifTrue: [ aToolResult packageDependencyChanges: capture ] ]
+				on: Error
+				do: [ :anError | nil ] ].
+	runtimeValues removeKey: #packageDependencyChanges ifAbsent: [  ].
+	self updateExecutionDetailsAtTermination
 ]

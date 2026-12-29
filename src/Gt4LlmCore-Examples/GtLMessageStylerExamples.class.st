@@ -365,7 +365,7 @@ GtLMessageStylerExamples >> gtGitCommitOpensCommit [
 		withExampleCommitDo: [ :commit | 
 			self
 				linkScripterFor: (examples linkStringForCommitId: commit id)
-				label: commit shortId
+				label: examples exampleRepositoryName , '@' , commit shortId
 				clickLabel: 'Open Git commit'
 				assertTool: [ :tool | self assert: tool object id equals: commit id ] ]
 ]
@@ -379,7 +379,9 @@ GtLMessageStylerExamples >> gtGitCommitStyling [
 		withExampleCommitDo: [ :commit | 
 			| button |
 			button := self pageButtonFor: (examples linkStringForCommitId: commit id).
-			self assert: button label asString equals: commit shortId.
+			self
+				assert: button label asString
+				equals: examples exampleRepositoryName , '@' , commit shortId.
 			self assert: button isEnabled.
 			button ]
 ]
@@ -392,7 +394,7 @@ GtLMessageStylerExamples >> gtGitCommitStylingMissingTarget [
 			pageButtonFor: '{{gtGitCommit:repository-that-does-not-exist|commit=920da2b}}'.
 	self
 		assert: button label asString
-		equals: 'repository-that-does-not-exist 920da2b'.
+		equals: 'repository-that-does-not-exist@920da2b'.
 	self assert: button isEnabled equals: false.
 	^ button
 ]
