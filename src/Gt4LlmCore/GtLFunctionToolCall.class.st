@@ -232,7 +232,9 @@ GtLFunctionToolCall >> markAsStartedByTool: aTool [
 				at: #packageDependencyChanges
 				putRuntimeValue: (GtLPackageDependencyChanges forToolCall: self) ]
 				on: Error
-				do: [ :anError | nil ] ]
+				do: [ :anError |
+					GtSystemUtility reportCatchedException: anError named: 'Package dependencies'.
+					anError return: nil ] ]
 ]
 
 { #category : #accessing }
@@ -258,7 +260,8 @@ GtLFunctionToolCall >> packageDependencyChanges [
 
 { #category : #actions }
 GtLFunctionToolCall >> performedByTool: aTool [
-	tool := aTool
+	tool := aTool.
+	self name: aTool name.
 ]
 
 { #category : #printing }
