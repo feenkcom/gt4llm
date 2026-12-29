@@ -1,6 +1,6 @@
 Class {
 	#name : #GtLACPStoredSessionSearchStoreForExamples,
-	#superclass : #GtLACPCodexSessionStore,
+	#superclass : #GtLCodexSessionStore,
 	#instVars : [
 		'storedSession'
 	],

@@ -29,6 +29,21 @@ GtLAbstractMagritteToolForTransformation >> applySpecification: aSpecification d
 	^ result reportFor: aDisplayOptions
 ]
 
+{ #category : #execution }
+GtLAbstractMagritteToolForTransformation >> applySpecification: aSpecification displayOptions: aDisplayOptions inContext: anExecutionContext toolCall: aToolCall [
+	| result |
+	result := [ self
+			applySpecification: aSpecification
+			inContext: anExecutionContext
+			toolCall: aToolCall ]
+			on: Error
+			do: [ :anError | 
+				^ (GtLExceptionDomainObject freeze: anError)
+					errorReason: self errorReason;
+					yourself ].
+	^ result reportFor: aDisplayOptions
+]
+
 { #category : #private }
 GtLAbstractMagritteToolForTransformation >> applySpecification: aSpecification inContext: anExecutionContext [
 	"Go through the transformations, as previewRefactoring does, so that the changes are linked to the refactoring. Name the changes: the undo history shows the name.
@@ -43,6 +58,29 @@ GtLAbstractMagritteToolForTransformation >> applySpecification: aSpecification i
 			refactoringName: transformations refactoringName
 			refactoringDescription: transformations refactoringDescription
 			changeGroupNames: transformations changeGroupNames) apply.
+	anExecutionContext objectStorage
+		ifNotNil: [ :aStorage | 
+			result
+				objectId: (aStorage
+						addNewObject: result
+						reason: (GtLStoredObjectRefactoringReason text: self resultDescription)) ].
+	^ result
+]
+
+{ #category : #execution }
+GtLAbstractMagritteToolForTransformation >> applySpecification: aSpecification inContext: anExecutionContext toolCall: aToolCall [
+	| transformations namespace preview result |
+	transformations := GtLCodeTransformations new transformations: {aSpecification}.
+	namespace := transformations applyRefactoring.
+	namespace name: aSpecification gtDisplayString.
+	preview := GtLRefactoringPreview
+			namespace: namespace
+			refactoringName: transformations refactoringName
+			refactoringDescription: transformations refactoringDescription
+			changeGroupNames: transformations changeGroupNames.
+	aToolCall packageDependencyChanges
+		ifNotNil: [ :record | record captureBeforeForRefactoringPreview: preview ].
+	result := preview apply.
 	anExecutionContext objectStorage
 		ifNotNil: [ :aStorage | 
 			result
@@ -71,8 +109,6 @@ GtLAbstractMagritteToolForTransformation >> errorReason [
 
 { #category : #'tool api' }
 GtLAbstractMagritteToolForTransformation >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	"Refuse a transformation with problems before changing anything: the refactoring engine reports them with unclear messages, or not at all"
-
 	| specification problems |
 	specification := self specificationFromArguments: aToolCall arguments.
 	problems := specification gtProblems.
@@ -84,6 +120,7 @@ GtLAbstractMagritteToolForTransformation >> privatePerformToolCall: aToolCall in
 		displayOptions: (GtLRefactoringResultDisplayOptions
 				fromArguments: aToolCall arguments)
 		inContext: anExecutionContext
+		toolCall: aToolCall
 ]
 
 { #category : #private }

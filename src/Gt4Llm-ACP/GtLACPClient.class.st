@@ -34,6 +34,19 @@ GtLACPClient class >> sessionPickerDirectory [
 ]
 
 { #category : #sessions }
+GtLACPClient >> adoptSession: aSession in: aDirectory connection: aConnection [
+	"A session built elsewhere, such as from a stored session's file, becomes mine, as one I make with newSessionIn:connection: is: it gets me, the folder made absolute, the connection and my system prompt (session/resume sends it), and it is one of my sessions."
+
+	aSession
+		client: self;
+		directory: aDirectory asFileReference asAbsolute;
+		connection: aConnection;
+		systemPrompt: configuration systemPrompt.
+	sessions add: aSession.
+	^ aSession
+]
+
+{ #category : #sessions }
 GtLACPClient >> applyPreferencesTo: aSession [
  configuration mode ifNotNil: [ :value | aSession setMode: value ].
  configuration model ifNotNil: [ :value | aSession setModel: value ]
@@ -149,17 +162,27 @@ GtLACPClient >> initialize [
 
 { #category : #sessions }
 GtLACPClient >> loadSession: anId in: aDirectory [
-	| aConnection aSession |
+	| aConnection |
 	aDirectory asFileReference isDirectory
 		ifFalse: [ self error: 'Session directory must exist' ].
 	aConnection := self connectionIn: aDirectory asFileReference asAbsolute.
-	[ aSession := self newSessionIn: aDirectory connection: aConnection.
-	aSession load: anId ]
+	^ [ self
+		loadSession: anId
+		in: aDirectory
+		connection: aConnection ]
 		on: Error
 		do: [ :ex | 
 			aConnection stop.
-			ex pass ].
-	^ aSession
+			ex pass ]
+]
+
+{ #category : #sessions }
+GtLACPClient >> loadSession: anId in: aDirectory connection: aConnection [
+	"session/load of anId on a connection already started: the agent replays the session into a new session of mine."
+
+	^ (self newSessionIn: aDirectory connection: aConnection)
+		load: anId;
+		yourself
 ]
 
 { #category : #'gt - actions' }

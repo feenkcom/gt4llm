@@ -1,77 +1,49 @@
 "
-I read Claude Code project transcript metadata. The transcript filename identifies the session, while its recorded cwd identifies the project. I do not infer project paths by reversing the lossy encoded folder name.
+Deprecated: use GtLClaudeCodeSessionStore. I am the earlier name of GtLClaudeCodeSessionStore in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+
+My class side defines only {{gtMethod:GtLACPClaudeCodeSessionStore class>>#new}} and isDeprecated: my new answers the user's store (forUser), for the scripts that send it, where the layer's new answers a store without a root. The layer's other factories (on:, forUser, onFileOf:) do not send new, so under my name they give what they say: never the user's store by on: or onFileOf:.
 "
 Class {
 	#name : #GtLACPClaudeCodeSessionStore,
-	#superclass : #GtLACPExternalSessionStore,
-	#category : #'Gt4Llm-ACP-Session discovery'
+	#superclass : #GtLClaudeCodeSessionStore,
+	#category : #'Gt4Llm-ACP-Deprecated'
 }
 
+{ #category : #testing }
+GtLACPClaudeCodeSessionStore class >> isDeprecated [
+	^ true
+]
+
+{ #category : #'instance creation' }
+GtLACPClaudeCodeSessionStore class >> new [
+	"Released scripts and pages read the user's sessions with `GtLACPClaudeCodeSessionStore new read`."
+
+	^ self forUser
+]
+
+{ #category : #classes }
+GtLACPClaudeCodeSessionStore >> problemClass [
+	"My old name's class, as before the move."
+
+	^ GtLACPStoredSessionReadIssue
+]
+
+{ #category : #classes }
+GtLACPClaudeCodeSessionStore >> queryClass [
+	"My old name's class, as before the move."
+
+	^ GtLACPStoredSessionQuery
+]
+
+{ #category : #classes }
+GtLACPClaudeCodeSessionStore >> sourceClass [
+	"My old name's class, as before the move."
+
+	^ GtLACPStoredSessionSource
+]
+
 { #category : #accessing }
-GtLACPClaudeCodeSessionStore >> agentName [
- ^ 'Claude Code'
-]
-
-{ #category : #defaults }
-GtLACPClaudeCodeSessionStore >> defaultDirectory [
- | configured |
- configured := OSEnvironment current at: 'CLAUDE_CONFIG_DIR' ifAbsent: [ nil ].
- ^ configured isEmptyOrNil
-  ifTrue: [ (FileLocator home / '.claude') asFileReference ]
-  ifFalse: [ configured asFileReference ]
-]
-
-{ #category : #accessing }
-GtLACPClaudeCodeSessionStore >> issues [
-	^ super issues , (sessions values flatCollect: #issues)
-]
-
-{ #category : #clients }
-GtLACPClaudeCodeSessionStore >> newClient [
-	^ GtLACPClaudeCodeClient new
-]
-
-{ #category : #reading }
-GtLACPClaudeCodeSessionStore >> readSessions [
-	self transcriptEntriesDo: [ :entry | self readTranscript: entry reference ]
-]
-
-{ #category : #private }
-GtLACPClaudeCodeSessionStore >> readSessionsSince: cutoff [
-	| entriesById |
-	entriesById := Dictionary new.
-	self
-		transcriptEntriesDo: [ :entry | entriesById at: entry reference basenameWithoutExtension put: entry ].
-	entriesById
-		valuesDo: [ :entry | 
-			(self entry: entry modifiedSince: cutoff)
-				ifTrue: [ self readTranscript: entry reference ] ]
-]
-
-{ #category : #reading }
-GtLACPClaudeCodeSessionStore >> readTranscript: aFile [
-	(self sessionAt: aFile basenameWithoutExtension) file: aFile
-]
-
-{ #category : #private }
 GtLACPClaudeCodeSessionStore >> storedSessionClass [
+	"The sessions of a store made by my old name have the old name too, so released code that checks their class keeps working."
 	^ GtLACPClaudeCodeStoredSession
-]
-
-{ #category : #private }
-GtLACPClaudeCodeSessionStore >> transcriptEntriesDo: aBlock [
-	| projects |
-	projects := rootDirectory / 'projects'.
-	projects isDirectory ifFalse: [ ^ self ].
-	projects directories
-		do: [ :project | 
-			project entries
-				do: [ :entry | 
-					| name |
-					name := entry reference basename.
-					(entry isFile
-						and: [ (name endsWith: '.jsonl')
-								and: [ (name includesSubstring: '.orphaned-') not
-										and: [ (name includesSubstring: '.superseded-') not ] ] ])
-						ifTrue: [ aBlock value: entry ] ] ]
 ]

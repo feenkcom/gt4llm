@@ -38,6 +38,11 @@ GtLACPUserMessageViewModel >> promptSectionId [
 	^ #'acp-prompt-section'
 ]
 
+{ #category : #accessing }
+GtLACPUserMessageViewModel >> promptTextId [
+	^ #'acp-user-text'
+]
+
 { #category : #'element IDs' }
 GtLACPUserMessageViewModel >> promptToggleId [
 	^ #'acp-prompt-toggle'

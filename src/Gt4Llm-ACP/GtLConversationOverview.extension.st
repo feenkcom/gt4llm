@@ -3,7 +3,7 @@ Extension { #name : #GtLConversationOverview }
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> actOnStoredSessionSearch: anAnnouncement item: anItem button: aButton host: aHost [
 	anAnnouncement beActed.
-	(anItem isKindOf: GtLACPStoredSession)
+	(anItem isKindOf: GtLStoredSession)
 		ifTrue: [ self openStoredSession: anItem from: aHost navigationHost ]
 		ifFalse: [ aButton phlow spawnTool: anAnnouncement toolToSend ]
 ]
@@ -18,7 +18,7 @@ GtLConversationOverview >> gtClaudeCodeStoredSessionsFor: aSearch [
 	<gtSearch>
 	^ (self
 		storedSessionSearchFor: aSearch
-		storeClass: GtLACPClaudeCodeSessionStore
+		storeClass: GtLClaudeCodeSessionStore
 		title: 'Claude Code sessions') priority: 10
 ]
 
@@ -27,7 +27,7 @@ GtLConversationOverview >> gtCodexStoredSessionsFor: aSearch [
 	<gtSearch>
 	^ (self
 		storedSessionSearchFor: aSearch
-		storeClass: GtLACPCodexSessionStore
+		storeClass: GtLCodexSessionStore
 		title: 'Codex sessions') priority: 20
 ]
 
@@ -71,27 +71,10 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> openStoredSession: aStoredSession from: aNavigationHost [
-	| registry notificationHost |
-	registry := self acpRegistry.
-	notificationHost := (aNavigationHost
-			isKindOf: GtLHomeConversationNavigationElement)
-			ifTrue: [ aNavigationHost worldElement ]
-			ifFalse: [ aNavigationHost ].
-	^ [ [ | aSession |
-	aSession := registry sessionForStoredSession: aStoredSession.
-	BlTaskAction
-		enqueueElement: aNavigationHost
-		action: [ aNavigationHost phlow spawnOrShowObject: aSession ] ]
-		on: Error
-		do: [ :anError | 
-			| errorMessage |
-			errorMessage := 'Could not load ACP session: ' , anError messageText.
-			BlTaskAction
-				enqueueElement: aNavigationHost
-				action: [ notificationHost
-						showNotification: (GtNotificationMessage new
-								showNotifications;
-								message: errorMessage) ] ] ] fork
+	"A selected stored session opens its plain view, from disk, with my registry handed to it: its Continue action goes through that registry. No ACP session is made to view it."
+
+	aStoredSession acpRegistry: self acpRegistry.
+	^ aNavigationHost phlow spawnOrShowObject: aStoredSession
 ]
 
 { #category : #'*Gt4Llm-ACP' }
