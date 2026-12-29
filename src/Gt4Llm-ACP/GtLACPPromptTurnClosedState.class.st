@@ -1,3 +1,6 @@
+"
+I am the state of a prompt turn that ran when its session was closed. A later answer or failure of the agent does not change it.
+"
 Class {
 	#name : #GtLACPPromptTurnClosedState,
 	#superclass : #GtLACPPromptTurnFinishedState,

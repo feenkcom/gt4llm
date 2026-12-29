@@ -1,5 +1,5 @@
 "
-I retain a raw session update and its reception timestamp. My contextUsageUpdate references the latest valid raw usage notification known before I arrived. This evidence supports historical context derivation without stored interpreted context windows.
+I retain a raw session update and its reception timestamp. My {{gtMethod:GtLACPSessionUpdate>>#contextUsageUpdate}} references the latest valid raw usage notification known before I arrived. This evidence supports historical context derivation without stored interpreted context windows.
 "
 Class {
 	#name : #GtLACPSessionUpdate,

@@ -1,5 +1,5 @@
 "
-I exercise session registry registration rules, announcements, shared connections and session actions. I provide private registry and in-memory client fixtures. GtLACPSessionRegistryScripterExamples covers live views and interactions through BlScripter.
+I exercise session registry registration rules, announcements, shared connections and session actions. I provide private registry and in-memory client fixtures. {{gtClass:GtLACPSessionRegistryScripterExamples}} covers live views and interactions through {{gtClass:BlScripter}}.
 "
 Class {
 	#name : #GtLACPSessionRegistryExamples,

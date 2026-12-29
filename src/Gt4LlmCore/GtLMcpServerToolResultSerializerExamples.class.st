@@ -1,5 +1,5 @@
 "
-I show the tool result serializers of GtLMcpServer: compact JSON by default (GtLMcpServerCompactToolResultSerializer), indented JSON on request (GtLMcpServerPrettyToolResultSerializer).
+I show the tool result serializers of {{gtClass:GtLMcpServer}}: compact JSON by default ({{gtClass:GtLMcpServerCompactToolResultSerializer}}), indented JSON on request ({{gtClass:GtLMcpServerPrettyToolResultSerializer}}).
 "
 Class {
 	#name : #GtLMcpServerToolResultSerializerExamples,

@@ -1,6 +1,9 @@
 Class {
 	#name : #GtLWrappedObjectModel,
 	#superclass : #GtLWrappedModel,
+	#instVars : [
+		'packageDependencyChanges'
+	],
 	#category : #'Gt4LlmCore-Core'
 }
 
@@ -37,6 +40,16 @@ GtLWrappedObjectModel >> llmModelDataViewsFor: aDataView [
 	
 	^aDataView forwardObject 
 		object: [ self targetObject]
+]
+
+{ #category : #accessing }
+GtLWrappedObjectModel >> packageDependencyChanges [
+	^ packageDependencyChanges
+]
+
+{ #category : #accessing }
+GtLWrappedObjectModel >> packageDependencyChanges: aRecord [
+	packageDependencyChanges := aRecord
 ]
 
 { #category : #printing }

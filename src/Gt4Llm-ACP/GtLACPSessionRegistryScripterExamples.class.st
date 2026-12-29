@@ -1,5 +1,5 @@
 "
-I exercise ACP session registry views, menus, selection and startup through BlScripter. I use GtLACPSessionRegistryExamples for private registries and in-memory client fixtures.
+I exercise ACP session registry views, menus, selection and startup through {{gtClass:BlScripter}}. I use {{gtClass:GtLACPSessionRegistryExamples}} for private registries and in-memory client fixtures.
 "
 Class {
 	#name : #GtLACPSessionRegistryScripterExamples,

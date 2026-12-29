@@ -1,5 +1,7 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am the client side of the Agent Client Protocol for one agent: I start the agent's ACP adapter and open {{gtClass:GtLACPSession}} objects on it.
+
+Each session I start ({{gtMethod:GtLACPClient>>#startSessionIn:}}) or load ({{gtMethod:GtLACPClient>>#loadSession:in:}}) gets a {{gtClass:GtLACPConnection}} of its own, over a transport that my {{gtMethod:GtLACPClient>>#transportFactory}} makes: by default a {{gtClass:GtLACPStdioTransport}} on a {{gtClass:GtLACPProcess}} of my configuration. Subagent sessions share the connection of their parent. The session's directory must exist; when starting fails, I stop the connection and the error reaches the caller. {{gtMethod:GtLACPClient>>#stop}} stops all my connections. A subclass names its agent ({{gtMethod:GtLACPClaudeCodeClient>>#displayName}}, {{gtMethod:GtLACPCodexClient>>#displayName}}) and its configuration ({{gtMethod:GtLACPClient>>#defaultConfiguration}}). {{gtClass:GtLACPExamples}} shows how to use me.
 "
 Class {
 	#name : #GtLACPClient,

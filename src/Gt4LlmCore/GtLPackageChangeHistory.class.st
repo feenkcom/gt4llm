@@ -54,6 +54,35 @@ GtLPackageChangeHistory >> classHistories [
 	^ allClassHistories
 ]
 
+{ #category : #accessing }
+GtLPackageChangeHistory >> dependencyChanges [
+	| calls |
+	calls := (self changes collect: #toolCall) asSet.
+	^ calls
+		flatCollect: [ :each | 
+			each result
+				ifNil: [ #() ]
+				ifNotNil: [ :aResult | 
+					(aResult respondsTo: #packageDependencyChanges)
+						ifTrue: [ aResult packageDependencyChanges
+								ifNil: [ #() ]
+								ifNotNil: [ :record | record changes select: [ :change | change packageName = self targetPackageName ] ] ]
+						ifFalse: [ #() ] ] ]
+]
+
+{ #category : #views }
+GtLPackageChangeHistory >> gtDependencyChangesFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Dependency changes';
+		priority: 20;
+		items: [ self dependencyChanges asOrderedCollection ];
+		column: 'Changes'
+			text: [ :each | each differences size asString ]
+			width: 90;
+		column: 'Tool' text: [ :each | each toolCall name ]
+]
+
 { #category : #printing }
 GtLPackageChangeHistory >> gtDisplayOn: aStream [
 	aStream nextPutAll: self targetPackageName

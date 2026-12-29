@@ -1,3 +1,6 @@
+"
+I am the GT tool that shows an ACP session as a chat ({{gtClass:GtLACPSessionToolElement}}), titled with its conversation title; a session's inspector opens with me first. An input-needed notification opens me with the pending permission request or question to reveal. Once the chat is shown, I scroll it to that interaction; when the pane already shows a chat of the same session, I use that chat.
+"
 Class {
 	#name : #GtLACPSessionTool,
 	#superclass : #GtPhlowTool,

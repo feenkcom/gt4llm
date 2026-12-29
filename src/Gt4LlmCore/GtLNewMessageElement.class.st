@@ -125,7 +125,7 @@ GtLNewMessageElement >> initializeContentsElement [
 	contentsElement
 		addShortcut: (BrEditorShortcut new
 				name: 'Send message';
-				description: 'Send message to the OpenAI assistant chat';
+				description: 'Send message to the chat';
 				combination: BlKeyCombination primaryReturn;
 				performBlock: [ :aBrTextEditor | self sendMessageFrom: aBrTextEditor ];
 				yourself).

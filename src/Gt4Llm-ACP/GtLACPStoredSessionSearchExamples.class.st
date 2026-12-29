@@ -1,3 +1,6 @@
+"
+I exercise the search for stored sessions in the conversations overview: titles and ids of Claude Code and Codex sessions are found without loading them, a session found by the world's search opens its plain view without starting an adapter, and a Continue whose load fails reports it and registers nothing. The stores read the fixture folders of {{gtClass:GtLStoredSessionFixtures}}.
+"
 Class {
 	#name : #GtLACPStoredSessionSearchExamples,
 	#superclass : #GtLStoredSessionFixtures,

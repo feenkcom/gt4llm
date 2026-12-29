@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am one JSON-RPC message as a connection recorded it: a deep copy of its data, its direction (#incoming or #outgoing) and when it was recorded. I tell its kind (#request, #notification, #response or #error), its operation (the method, with the update kind for session/update) and its session, for the history view of {{gtClass:GtLACPProtocolTranscript}}.
 "
 Class {
 	#name : #GtLACPProtocolMessage,

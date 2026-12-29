@@ -1,5 +1,5 @@
 "
-I announce that a session was added to a GtLACPSessionRegistry.
+I announce that a session was added to a {{gtClass:GtLACPSessionRegistry}}.
 "
 Class {
 	#name : #GtLACPSessionRegistered,

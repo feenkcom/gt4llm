@@ -1,5 +1,5 @@
 "
-I am a tool result for the examples of GtLMcpServer that cannot be serialized: #serializeForMCPResponseOutput signals an error, and so does #serializeForMCPResponseOutputUsing:, used by the compact tool result serializer.
+I am a tool result for the examples of {{gtClass:GtLMcpServer}} that cannot be serialized: {{gtMethod:GtLMcpServerExampleUnserializableResult>>#serializeForMCPResponseOutput}} signals an error, and so does {{gtMethod:GtLMcpServerExampleUnserializableResult>>#serializeForMCPResponseOutputUsing:}}, used by the compact tool result serializer.
 "
 Class {
 	#name : #GtLMcpServerExampleUnserializableResult,

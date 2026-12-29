@@ -1,7 +1,7 @@
 "
-Deprecated: use GtLCodexSessionStore. I am the earlier name of GtLCodexSessionStore in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+Deprecated: use {{gtClass:GtLCodexSessionStore}}. I am the earlier name of {{gtClass:GtLCodexSessionStore}} in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 
-My class side defines only {{gtMethod:GtLACPCodexSessionStore class>>#new}} and isDeprecated: my new answers the user's store (forUser), for the scripts that send it, where the layer's new answers a store without a root. The layer's other factories (on:, forUser) do not send new, so under my name they give what they say: never the user's store by on:.
+My class side defines only {{gtMethod:GtLACPCodexSessionStore class>>#new}} and {{gtMethod:GtLACPCodexSessionStore class>>#isDeprecated}}: my {{gtMethod:GtLACPCodexSessionStore class>>#new}} answers the user's store ({{gtMethod:GtLSessionStore class>>#forUser}}), for the scripts that send it, where the layer's {{gtMethod:Behavior>>#new}} answers a store without a root. The layer's other factories ({{gtMethod:GtLSessionStore class>>#on:}}, {{gtMethod:GtLSessionStore class>>#forUser}}) do not send {{gtMethod:GtLACPCodexSessionStore class>>#new}}, so under my name they give what they say: never the user's store by {{gtMethod:GtLSessionStore class>>#on:}}.
 "
 Class {
 	#name : #GtLACPCodexSessionStore,

@@ -1,5 +1,5 @@
 "
-Deprecated: use GtLCodexSessionMetaRecord. I am the earlier name of GtLCodexSessionMetaRecord in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+Deprecated: use {{gtClass:GtLCodexSessionMetaRecord}}. I am the earlier name of {{gtClass:GtLCodexSessionMetaRecord}} in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPCodexRolloutRecord,

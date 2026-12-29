@@ -1,5 +1,5 @@
 "
-Executable ACP chat examples, including BlScripter tests for typing, sending, cancellation, keyboard shortcuts, automatic streamed text updates, permission choices and draft preservation on failure.
+Executable ACP chat examples, including {{gtClass:BlScripter}} tests for typing, sending, cancellation, keyboard shortcuts, automatic streamed text updates, permission choices and draft preservation on failure.
 "
 Class {
 	#name : #GtLACPSessionExamples,
@@ -1681,6 +1681,52 @@ GtLACPSessionExamples >> sessionActionsMenuCollectsTargetedActions [
 	self
 		assert: ((selectorsFor value: GtPhlowObjectActionTarget) includes: #gtCloseFor:).
 	^ session
+]
+
+{ #category : #examples }
+GtLACPSessionExamples >> sessionAllowedViewSaysWhatTheSessionMayDo [
+	"The Allowed view asks the session itself: a ready session takes a prompt; with a pending permission it can cancel its turn and counts the permission; a subagent session, owned by its parent, takes no prompt and cannot be closed, though its own state would allow both. The view says yes or no."
+
+	<gtExample>
+	| rowsOf permission session root child |
+	rowsOf := [ :aSession | 
+		| result |
+		result := GtPhlowViewTester new
+				testView: (aSession gtAllowedFor: GtPhlowView empty).
+		self assert: result isOk.
+		(result phlowElement query // BrColumnedList) anyOne items asArray ].
+	session := GtLACPExamples new session.
+	self
+		assert: (((GtPhlowViewTester new testView: (session gtAllowedFor: GtPhlowView empty))
+				phlowElement query // BrLabel) all asArray
+				collect: [ :each | each text asString ])
+		equals: #('Session' 'Value' 'Prompt' 'yes' 'Cancel the current turn' 'no' 'Close' 'yes' 'Pending interactions' '0').
+	self
+		assert: (rowsOf value: session)
+		equals: {'Prompt' -> true.
+				'Cancel the current turn' -> false.
+				'Close' -> true.
+				'Pending interactions' -> 0}.
+	session close.
+	permission := GtLACPExamples new pendingPermission.
+	session := permission session.
+	[ self
+		assert: (rowsOf value: session)
+		equals: {'Prompt' -> false.
+				'Cancel the current turn' -> true.
+				'Close' -> true.
+				'Pending interactions' -> 1} ] ensure: [ session close ].
+	root := GtLACPSubagentExamples new nestedConversations.
+	child := root childSessions first.
+	[ self assert: child state canPrompt.
+	self assert: child state canClose.
+	self
+		assert: (rowsOf value: child)
+		equals: {'Prompt' -> false.
+				'Cancel the current turn' -> false.
+				'Close' -> false.
+				'Pending interactions' -> 0} ] ensure: [ root close ].
+	^ child
 ]
 
 { #category : #examples }

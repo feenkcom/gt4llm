@@ -1,5 +1,5 @@
 "
-I show summaries of the MCP tool calls of an ACP session from a starting turn, message or tool call on: GtLACPSession>>#summaryFromTurn:item:, the hamburger of the chat messages and the 'Summarize from here' item of the conversation tree.
+I show summaries of the MCP tool calls of an ACP session from a starting turn, message or tool call on: {{gtMethod:GtLACPSession>>#summaryFromTurn:item:}}, the hamburger of the chat messages and the 'Summarize from here' item of the conversation tree.
 "
 Class {
 	#name : #GtLACPMessagesSummaryExamples,

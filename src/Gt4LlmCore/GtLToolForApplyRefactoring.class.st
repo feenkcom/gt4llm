@@ -119,8 +119,6 @@ GtLToolForApplyRefactoring >> previewWithId: anObjectId inContext: anExecutionCo
 
 { #category : #execution }
 GtLToolForApplyRefactoring >> privatePerformToolCall: aToolCall inContext: anExecutionContext [
-	"The JSON schema has already checked the types of the arguments"
-
 	| objectId preview |
 	objectId := aToolCall arguments at: 'objectId'.
 	objectId trimBoth isEmpty
@@ -131,6 +129,8 @@ GtLToolForApplyRefactoring >> privatePerformToolCall: aToolCall inContext: anExe
 			previewWithId: objectId
 			inContext: anExecutionContext
 			ifNone: [ :aProblem | ^ aProblem ].
+	aToolCall packageDependencyChanges
+		ifNotNil: [ :record | record captureBeforeForRefactoringPreview: preview ].
 	^ self
 		applyPreview: preview
 		displayOptions: (GtLRefactoringResultDisplayOptions

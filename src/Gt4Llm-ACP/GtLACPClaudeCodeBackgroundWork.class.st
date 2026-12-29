@@ -1,3 +1,8 @@
+"
+I follow Claude Code's background tasks during one prompt turn, from the raw SDK messages that claude-agent-acp forwards (background_tasks_changed, task_notification, session_state_changed and the results of task notifications).
+
+When the agent ends the turn with end_turn while I have tasks or follow-up runs, the turn waits instead of completing ({{gtClass:GtLACPSessionWaitingForBackgroundWorkState}}). It completes once I am no longer busy: Claude Code's last list of background tasks has no task that is not ambient, no follow-up run of a finished task or its output is pending, and Claude Code's own state is neither running nor requires_action.
+"
 Class {
 	#name : #GtLACPClaudeCodeBackgroundWork,
 	#superclass : #GtLACPObject,
@@ -10,6 +15,22 @@ Class {
 	],
 	#category : #'Gt4Llm-ACP-Core'
 }
+
+{ #category : #views }
+GtLACPClaudeCodeBackgroundWork >> gtBusyFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Busy';
+		priority: 1;
+		question: 'Does this background work keep the turn waiting, and what keeps it busy?';
+		items: [ {'Busy' -> self isBusy.
+				'Listed tasks (not ambient)' -> tasks size.
+				'Follow-up runs pending' -> followUpRuns size.
+				'Follow-up output pending' -> hasFollowUpOutput.
+				'Claude Code state' -> foregroundState} ];
+		column: 'Background work' text: #key;
+		column: 'Value' text: [ :entry | self viewTextOf: entry value ]
+]
 
 { #category : #views }
 GtLACPClaudeCodeBackgroundWork >> gtTasksFor: aView [

@@ -1,5 +1,5 @@
 "
-I am announced by GtLMcpServer (see #privateAddErrorRecord:) whenever a new GtLMcpServerErrorRecord is added to its errors collection. I mirror GtLMcpServerHistoryItemAddedAnnouncement.
+I am announced by {{gtClass:GtLMcpServer}} (see {{gtMethod:GtLMcpServer>>#privateAddErrorRecord:}}) whenever a new {{gtClass:GtLMcpServerErrorRecord}} is added to its errors collection. I mirror {{gtClass:GtLMcpServerHistoryItemAddedAnnouncement}}.
 "
 Class {
 	#name : #GtLMcpServerErrorRecordAddedAnnouncement,

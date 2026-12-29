@@ -1,6 +1,6 @@
 "
-I am a request that a GtLMcpServer dispatches in a future of its worker group (GtLMcpServer>>#runningRequestsSnapshot, the Running requests view), from the moment it is scheduled until its response is built. My #state says whether I wait for a worker, run, or lost my process.
-#cancelSoft cancels me while I wait for a worker. #cancelHard also interrupts me while I run, by signalling AsyncFutureCancelled in my process; a tool that catches errors at each step may go on with its next step. The client gets a cancellation: for a tool call, a result with isError true.
+I am a request that a {{gtClass:GtLMcpServer}} dispatches in a future of its worker group ({{gtMethod:GtLMcpServer>>#runningRequestsSnapshot}}, the Running requests view), from the moment it is scheduled until its response is built. My {{gtMethod:GtLMcpServerRunningRequest>>#state}} says whether I wait for a worker, run, or lost my process.
+{{gtMethod:GtLMcpServerRunningRequest>>#cancelSoft}} cancels me while I wait for a worker. {{gtMethod:GtLMcpServerRunningRequest>>#cancelHard}} also interrupts me while I run, by signalling {{gtClass:AsyncFutureCancelled}} in my process; a tool that catches errors at each step may go on with its next step. The client gets a cancellation: for a tool call, a result with isError true.
 "
 Class {
 	#name : #GtLMcpServerRunningRequest,

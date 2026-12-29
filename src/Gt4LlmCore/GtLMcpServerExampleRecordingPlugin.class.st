@@ -1,5 +1,5 @@
 "
-I am a plugin for the examples of GtLMcpServerPluginExamples: I record the hooks the server calls (#events), answer #response for every request when it is set, add an experimental capability and a text block to tool call contents, and fail in the hooks named in #failOn:.
+I am a plugin for the examples of {{gtClass:GtLMcpServerPluginExamples}}: I record the hooks the server calls ({{gtMethod:GtLMcpServerExampleRecordingPlugin>>#events}}), answer the response given to {{gtMethod:GtLMcpServerExampleRecordingPlugin>>#response:}} for every request when it is set, add an experimental capability and a text block to tool call contents, and fail in the hooks named in {{gtMethod:GtLMcpServerExampleRecordingPlugin>>#failOn:}}.
 "
 Class {
 	#name : #GtLMcpServerExampleRecordingPlugin,

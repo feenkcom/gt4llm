@@ -1,5 +1,5 @@
 "
-Examples for GtLMcpServerToolCallErrorRecord.
+Examples for {{gtClass:GtLMcpServerToolCallErrorRecord}}.
 "
 Class {
 	#name : #GtLMcpServerToolCallErrorRecordExamples,

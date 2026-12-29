@@ -1,3 +1,6 @@
+"
+I am the state of a session while session/load replays a stored conversation into it. It becomes ready when the agent answers, failed otherwise.
+"
 Class {
 	#name : #GtLACPSessionLoadingState,
 	#superclass : #GtLACPSessionState,

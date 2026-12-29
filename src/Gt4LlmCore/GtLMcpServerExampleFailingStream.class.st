@@ -1,5 +1,5 @@
 "
-I am a stream of a client that is gone, for the examples of GtLMcpServerEventStreamConnection: every write signals ConnectionClosed, as a socket stream does.
+I am a stream of a client that is gone, for the examples of {{gtClass:GtLMcpServerEventStreamConnection}}: every write signals {{gtClass:ConnectionClosed}}, as a socket stream does.
 "
 Class {
 	#name : #GtLMcpServerExampleFailingStream,

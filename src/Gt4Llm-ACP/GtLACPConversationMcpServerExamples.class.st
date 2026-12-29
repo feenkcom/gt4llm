@@ -1,3 +1,6 @@
+"
+I exercise the MCP server row of the conversations overview: its status and details for a running server, inspecting the server, and starting and stopping it, with the errors shown for an invalid port and for a port that is taken. Each example puts back the MCP server that {{gtClass:GtLACPSession}} had.
+"
 Class {
 	#name : #GtLACPConversationMcpServerExamples,
 	#superclass : #Object,

@@ -1,3 +1,6 @@
+"
+I am the state of a session whose agent ended the current turn with end_turn while the turn still has background work: Claude Code background tasks ({{gtClass:GtLACPClaudeCodeBackgroundWork}}) or active work of its subagents. The session takes no prompt. When the work is no longer busy, I wait a handoff delay (750 ms when Claude Code background work is followed, none otherwise); only the work becoming busy again restarts that delay, so further changes that leave it idle do not. When the delay ends with the work still idle, I complete the turn with the agent's stop reason and make the session ready.
+"
 Class {
 	#name : #GtLACPSessionWaitingForBackgroundWorkState,
 	#superclass : #GtLACPSessionState,

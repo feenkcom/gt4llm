@@ -1,5 +1,5 @@
 "
-I coordinate the header, work and final-reply elements of an assistant response. GtLACPAssistantWorkElement owns work composition, summary and delegated-agent refresh. GtLACPAssistantFinalMessageElement owns final-reply presentation. I retain cached comment elements shared across the two sections, preserving their editors when a comment becomes the final reply.
+I coordinate the header, work and final-reply elements of an assistant response. {{gtClass:GtLACPAssistantWorkElement}} owns work composition, summary and delegated-agent refresh. {{gtClass:GtLACPAssistantFinalMessageElement}} owns final-reply presentation. I retain cached comment elements shared across the two sections, preserving their editors when a comment becomes the final reply.
 "
 Class {
 	#name : #GtLACPAssistantMessageElement,

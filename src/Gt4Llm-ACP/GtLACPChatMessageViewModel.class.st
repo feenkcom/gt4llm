@@ -1,3 +1,6 @@
+"
+I am the view model of one row of an ACP chat: a message of a prompt turn, with the presentation state that must survive when its element is built again. {{gtMethod:GtLACPChatMessageViewModel>>#changed}} raises my {{gtMethod:GtLACPChatMessageViewModel>>#renderingVersion}} so that only my row is rendered again; I call it when my session announces a change of my message. My subclasses, one per kind of message, name the element class that shows it.
+"
 Class {
 	#name : #GtLACPChatMessageViewModel,
 	#superclass : #GtLACPObject,

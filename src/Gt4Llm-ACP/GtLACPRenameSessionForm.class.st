@@ -1,5 +1,5 @@
 "
-I am the Magritte form for renaming a GtLACPSession: one title field and an accept button that sets the session's conversation title. I am used by GtLACPSession>>#gtRenameFor: and am modeled after GtGitNewBranchForm.
+I am the Magritte form for renaming a {{gtClass:GtLACPSession}}: one title field and an accept button that sets the session's conversation title. I am used by {{gtMethod:GtLACPSession>>#gtRenameFor:}} and am modeled after {{gtClass:GtGitNewBranchForm}}.
 "
 Class {
 	#name : #GtLACPRenameSessionForm,

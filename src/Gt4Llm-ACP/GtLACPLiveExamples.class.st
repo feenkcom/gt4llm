@@ -1,5 +1,5 @@
 "
-Optional live smoke examples for real Codex and Claude Code adapters. Disabled by default. Enable explicitly with GtLACPLiveExamples enabled: true; disable with enabled: false. When disabled, examples return before launching agents. Kept separate from deterministic GtLACPExamples.
+Optional live smoke examples for real Codex and Claude Code adapters. Disabled by default. Enable explicitly with {{gtMethod:GtLACPLiveExamples class>>#enabled:}} true; disable with {{gtMethod:GtLACPLiveExamples class>>#enabled:}} false. When disabled, examples return before launching agents. Kept separate from deterministic {{gtClass:GtLACPExamples}}.
 "
 Class {
 	#name : #GtLACPLiveExamples,

@@ -1,5 +1,5 @@
 "
-I provide deterministic model and protocol examples for ACP user questions, answers and cancellation. GtLACPElicitationScripterExamples exercises their visual presentation and interaction.
+I provide deterministic model and protocol examples for ACP user questions, answers and cancellation. {{gtClass:GtLACPElicitationScripterExamples}} exercises their visual presentation and interaction.
 "
 Class {
 	#name : #GtLACPElicitationExamples,

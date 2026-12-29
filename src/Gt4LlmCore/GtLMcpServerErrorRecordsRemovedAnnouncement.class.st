@@ -1,5 +1,5 @@
 "
-I am announced by GtLMcpServer (see #clearErrors) when its error records are removed. I mirror GtLMcpServerHistoryItemsRemovedAnnouncement.
+I am announced by {{gtClass:GtLMcpServer}} (see {{gtMethod:GtLMcpServer>>#clearErrors}}) when its error records are removed. I mirror {{gtClass:GtLMcpServerHistoryItemsRemovedAnnouncement}}.
 "
 Class {
 	#name : #GtLMcpServerErrorRecordsRemovedAnnouncement,

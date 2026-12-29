@@ -8,7 +8,7 @@ They cover:
 - Load and its scripts: a script that knows only a session's id finds it in the store that has it and loads it ({{gtMethod:GtLACPStoredSessionExamples>>#storesFindASessionByIdInTheStoreThatHasIt}})
 - refusals: an invalid session cannot continue or load, a sub-agent's session belongs to its parent's conversation, and a failed Continue stops its connection ({{gtMethod:GtLACPStoredSessionExamples>>#invalidStoredSessionsCannotContinue}})
 - safety: no example reads the user's own sessions ({{gtMethod:GtLACPStoredSessionExamples>>#noExampleReadsTheUsersStore}})
-- the deprecated store and session names of Gt4Llm-ACP, their own tests while those classes exist ({{gtMethod:GtLACPStoredSessionExamples>>#oldNamesMakeTheirOldClasses}}, oldStoreNamesGiveTheUsersStoreByNew)
+- the deprecated store and session names of {{gtPackage:Gt4Llm-ACP}}, their own tests while those classes exist ({{gtMethod:GtLACPStoredSessionExamples>>#oldNamesMakeTheirOldClasses}}, {{gtMethod:GtLACPStoredSessionExamples>>#oldStoreNamesGiveTheUsersStoreByNew}})
 
 I run on the fixture stores of my superclass {{gtClass:GtLStoredSessionFixtures}}, and my clients talk to a recorded adapter transport: no adapter process or agent starts.
 

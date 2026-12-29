@@ -1,3 +1,6 @@
+"
+I am a snapshot of what decides the layout of an assistant message in the chat: its activity items, its replies, its delegated messages, the questions without a tool call, the tools of the final reply with the states of their permissions and questions, and the turn's error. {{gtClass:GtLACPAssistantMessageElement}} compares a fresh snapshot with the last one by equality and rebuilds its content only when they differ.
+"
 Class {
 	#name : #GtLACPAssistantMessageStructure,
 	#superclass : #GtLACPObject,

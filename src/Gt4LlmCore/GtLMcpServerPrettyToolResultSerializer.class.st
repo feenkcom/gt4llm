@@ -1,5 +1,5 @@
 "
-I serialize the result of an MCP tool call as MCP content with indented JSON (GtLPrimitiveStandaloneJsonBlock>>#serializedJsonString), as GtLMcpServer did before GtLMcpServerCompactToolResultSerializer became its default. Set me with GtLMcpServer>>#toolResultSerializer:.
+I serialize the result of an MCP tool call as MCP content with indented JSON ({{gtMethod:GtLPrimitiveStandaloneJsonBlock>>#serializedJsonString}}), as {{gtClass:GtLMcpServer}} did before {{gtClass:GtLMcpServerCompactToolResultSerializer}} became its default. Set me with {{gtMethod:GtLMcpServer>>#toolResultSerializer:}}.
 "
 Class {
 	#name : #GtLMcpServerPrettyToolResultSerializer,

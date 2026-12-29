@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage. A loaded session takes the title of my stored session, else of the session a lookup of its id finds in the root my environment names, else in the user's own store; I read no whole store.
+I am the client for Claude Code through its ACP adapter claude-agent-acp, launched as {{gtClass:GtLACPClaudeCodeClientConfiguration}} says. When the adapter is claude-agent-acp, the sessions I create, load or reopen ask it to forward Claude Code's raw messages about background tasks, which a turn follows in its {{gtClass:GtLACPClaudeCodeBackgroundWork}}. When the agent sends no title for a session I load (claude-agent-acp sends none on session/load), the session takes a stored title: my stored session's when it is that session, else the title a lookup of its id finds in one store, the root my environment names (CLAUDE_CONFIG_DIR) when it names one and the user's own store when it does not. I read no whole store.
 "
 Class {
 	#name : #GtLACPClaudeCodeClient,

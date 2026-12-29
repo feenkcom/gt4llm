@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am an in-image transport for examples. {{gtMethod:GtLACPMemoryTransport>>#send:}} records the message in {{gtMethod:GtLACPMemoryTransport>>#sentMessages}} and gives it to my responder block, with me, so that the block can answer through {{gtMethod:GtLACPMemoryTransport>>#replyTo:result:}} or {{gtMethod:GtLACPMemoryTransport>>#receive:}}. No process runs: a message reaches the connection in the process that hands it to me. I must be started before {{gtMethod:GtLACPMemoryTransport>>#send:}}.
 "
 Class {
 	#name : #GtLACPMemoryTransport,

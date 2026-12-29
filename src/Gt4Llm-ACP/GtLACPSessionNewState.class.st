@@ -1,3 +1,6 @@
+"
+I am the state of a session that has not been created or loaded yet. {{gtMethod:GtLACPSessionState>>#create}} or {{gtMethod:GtLACPSessionState>>#load:}} moves it on.
+"
 Class {
 	#name : #GtLACPSessionNewState,
 	#superclass : #GtLACPSessionState,

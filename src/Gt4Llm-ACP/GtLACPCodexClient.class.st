@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am the client for Codex through its ACP adapter codex-acp, launched as {{gtClass:GtLACPCodexClientConfiguration}} says. An advertised command whose name starts with $ is a Codex skill, so I make it a {{gtClass:GtLACPSkill}}; the other commands are {{gtClass:GtLACPCommand}} objects, as for every client.
 "
 Class {
 	#name : #GtLACPCodexClient,

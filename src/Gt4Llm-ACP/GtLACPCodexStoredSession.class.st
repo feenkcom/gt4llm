@@ -1,5 +1,5 @@
 "
-Deprecated: use GtLCodexStoredSession. I am the earlier name of GtLCodexStoredSession in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+Deprecated: use {{gtClass:GtLCodexStoredSession}}. I am the earlier name of {{gtClass:GtLCodexStoredSession}} in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPCodexStoredSession,

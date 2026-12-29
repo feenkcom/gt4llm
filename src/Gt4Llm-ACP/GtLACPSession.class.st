@@ -1,5 +1,9 @@
 "
-I represent one conversation associated with an absolute directory. I own turns and session updates, and reference my client and connection. My state is a GtLACPSessionState object, which holds a back-reference to me. I delegate lifecycle decisions and prompt outcomes to its hierarchy. stateName supplies the presentation label. Prompts return immediately with an inspectable turn. Closing the last local session stops the connection. Reopening resumes the existing conversation without replay while preserving its objects. I announce state changes and open an ACP chat tool by default; my regular inspector remains available in the composite tool.
+I am one conversation with an ACP agent, in one working directory (an absolute path). I hold the prompt turns of the conversation ({{gtClass:GtLACPPromptTurn}}) and the updates the agent sent, and I know my client and my connection ({{gtClass:GtLACPConnection}}), which a root session shares with its subagent sessions.
+
+What I may do now (take a prompt, cancel the current turn, close, reopen) depends on my state, a {{gtClass:GtLACPSessionState}}; my Allowed view shows it. A subagent session is owned by its parent: it takes no prompt and is not reopened. A prompt answers its turn at once, and the turn fills in as the agent works. Closing the last session of a connection stops the connection and closes its transport; reopening continues the same conversation without replaying it and keeps its objects.
+
+I announce every change of my state. My inspector opens on my chat ({{gtClass:GtLACPSessionTool}}), with my other views beside it.
 "
 Class {
 	#name : #GtLACPSession,
@@ -356,6 +360,23 @@ GtLACPSession >> draftText [
 { #category : #accessing }
 GtLACPSession >> draftText: aString [
 	promptText := aString
+]
+
+{ #category : #'gt-views' }
+GtLACPSession >> gtAllowedFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Allowed';
+		priority: 18;
+		question: 'May this session take a prompt, cancel its turn and be closed now, and how many interactions wait for an answer?';
+		items: [ {'Prompt' -> self canPrompt.
+				'Cancel the current turn' -> self canCancel.
+				'Close' -> self canClose.
+				'Pending interactions' -> self pendingInteractions size} ];
+		column: 'Session' text: #key;
+		column: 'Value' text: [ :entry | self viewTextOf: entry value ];
+		updateWhen: GtLACPSessionChanged in: [ self announcer ];
+		actionUpdateButtonTooltip: 'Refresh what the session may do'
 ]
 
 { #category : #updating }

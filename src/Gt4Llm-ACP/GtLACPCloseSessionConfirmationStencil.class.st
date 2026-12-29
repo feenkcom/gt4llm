@@ -1,5 +1,5 @@
 "
-I build the dropdown content that confirms closing a GtLACPSession: a text explaining what closing does and a button that closes the session. I am used by GtLACPSession>>#gtCloseFor: and am modeled after GtCoderRemoveClassPreviewStencil.
+I build the dropdown content that confirms closing a {{gtClass:GtLACPSession}}: a text explaining what closing does and a button that closes the session. I am used by {{gtMethod:GtLACPSession>>#gtCloseFor:}} and am modeled after {{gtClass:GtCoderRemoveClassPreviewStencil}}.
 "
 Class {
 	#name : #GtLACPCloseSessionConfirmationStencil,

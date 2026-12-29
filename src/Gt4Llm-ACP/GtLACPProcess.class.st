@@ -1,5 +1,7 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am the operating-system process of an ACP adapter. {{gtMethod:GtLACPProcess>>#start}} launches the executable of my configuration with its arguments and environment in my directory, with stdin, stdout and stderr piped; the process is terminated when the image shuts down.
+
+{{gtClass:GtLACPStdioTransport}} writes to my stdin and polls my stdout; I keep the stderr read so far for my stderr view. {{gtMethod:GtLACPProcess>>#stop}} closes stdin, waits up to two seconds for the process to exit, then terminates it and, if it still runs, kills it; {{gtMethod:GtLACPProcess>>#exitStatus}} is known once the process has exited.
 "
 Class {
 	#name : #GtLACPProcess,

@@ -1,5 +1,5 @@
 "
-Examples for the lifecycle and unique-instance behavior of GtLOnDemandMcpServer.
+Examples for the lifecycle and unique-instance behavior of {{gtClass:GtLOnDemandMcpServer}}.
 "
 Class {
 	#name : #GtLOnDemandMcpServerExamples,

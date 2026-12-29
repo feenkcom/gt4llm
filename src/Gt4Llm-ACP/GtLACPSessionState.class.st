@@ -1,5 +1,5 @@
 "
-I define the behavior of one ACP session in a lifecycle state and hold a back-reference to that session. Concrete states authorize prompting and reopening, determine cancellation and close availability, and handle lifecycle and prompt outcomes. The session attaches me when it installs me. My name is a presentation label.
+I am the state of an ACP session: new, starting, loading, ready, prompting, input needed, waiting for background work, observing, reopening, disconnected, failed, closed or unknown, each a subclass of mine. I say what the session may do in this state (take a prompt, cancel the current turn, close, reopen) and what happens when a prompt, an operation or the connection ends. My name is the label the views show. The session installs me and I know it ({{gtMethod:GtLACPSessionState>>#session}}).
 "
 Class {
 	#name : #GtLACPSessionState,

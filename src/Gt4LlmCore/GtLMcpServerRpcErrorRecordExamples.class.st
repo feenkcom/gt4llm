@@ -1,5 +1,5 @@
 "
-Examples for GtLMcpServerRpcErrorRecord.
+Examples for {{gtClass:GtLMcpServerRpcErrorRecord}}.
 "
 Class {
 	#name : #GtLMcpServerRpcErrorRecordExamples,

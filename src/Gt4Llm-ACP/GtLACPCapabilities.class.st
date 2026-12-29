@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I hold the agentCapabilities that the agent advertised in its answer to initialize, as received. I answer what the client relies on: whether the agent can load a session (session/load, which replays it), resume one without a replay, take a system prompt or one that overrides its own, and which content types a prompt may contain (text always).
 "
 Class {
 	#name : #GtLACPCapabilities,
@@ -28,6 +28,26 @@ GtLACPCapabilities >> gtCapabilitiesFor: aView [
   column: 'Capability' text: #key;
   column: 'Advertised value' text: [ :entry | entry value printString ];
   send: #value
+]
+
+{ #category : #views }
+GtLACPCapabilities >> gtSupportFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Support';
+		priority: 1;
+		question: 'What does the agent support: loading or resuming a session, a system prompt, and which content in a prompt?';
+		items: [ {'Load a session (replay)' -> self supportsLoad.
+				'Resume a session without replay' -> self supportsResume.
+				'System prompt' -> self supportsSystemPrompt.
+				'System prompt that overrides the agent''s'
+					-> self supportsSystemPromptOverride}
+				, (#('text' 'image' 'audio' 'resource' 'resource_link')
+						collect: [ :aType | ('Prompt content: ' , aType) -> (self supportsPromptType: aType) ]) ];
+		column: 'Feature' text: #key;
+		column: 'Supported'
+			text: [ :entry | self viewTextOf: entry value ]
+			width: 100
 ]
 
 { #category : #accessing }

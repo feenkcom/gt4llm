@@ -1,3 +1,6 @@
+"
+I am the work state of a subagent reported at work (running or requires_action). I make its session prompting and start its current turn, or an observed turn when it has none that runs.
+"
 Class {
 	#name : #GtLACPSubagentActiveWorkState,
 	#superclass : #GtLACPSubagentWorkState,

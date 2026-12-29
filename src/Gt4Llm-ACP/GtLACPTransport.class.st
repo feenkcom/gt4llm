@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I carry the JSON-RPC messages of one {{gtClass:GtLACPConnection}} to and from the agent: {{gtMethod:GtLACPTransport>>#send:}} delivers one message (a {{gtClass:Dictionary}}), and every message that arrives goes to my connection's {{gtMethod:GtLACPConnection>>#receive:}}. My subclasses implement {{gtMethod:GtLACPTransport>>#start}} and {{gtMethod:GtLACPTransport>>#send:}}; {{gtMethod:GtLACPTransport>>#close}} sets my state to #stopped. {{gtClass:GtLACPStdioTransport}} talks to an agent process, {{gtClass:GtLACPMemoryTransport}} stays in the image for examples.
 "
 Class {
 	#name : #GtLACPTransport,

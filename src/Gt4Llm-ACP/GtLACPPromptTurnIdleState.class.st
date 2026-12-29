@@ -1,3 +1,6 @@
+"
+I am the state of a subagent's prompt turn that its parent reported idle without a stop reason.
+"
 Class {
 	#name : #GtLACPPromptTurnIdleState,
 	#superclass : #GtLACPPromptTurnAnsweredState,

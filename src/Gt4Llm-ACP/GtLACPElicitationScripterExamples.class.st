@@ -1,5 +1,5 @@
 "
-I exercise ACP question presentation and interaction through BlScripter. I use GtLACPElicitationExamples for model fixtures.
+I exercise ACP question presentation and interaction through {{gtClass:BlScripter}}. I use {{gtClass:GtLACPElicitationExamples}} for model fixtures.
 "
 Class {
 	#name : #GtLACPElicitationScripterExamples,

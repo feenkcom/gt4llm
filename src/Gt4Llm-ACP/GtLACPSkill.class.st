@@ -1,5 +1,5 @@
 "
-I represent an advertised ACP skill, alongside commands under GtLACPInvocable. I preserve Codex's dollar-prefixed invocation.
+I represent an advertised ACP skill, alongside commands under {{gtClass:GtLACPInvocable}}. I preserve Codex's dollar-prefixed invocation.
 "
 Class {
 	#name : #GtLACPSkill,

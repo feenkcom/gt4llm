@@ -1,3 +1,6 @@
+"
+I am one message of a prompt turn: an agent reply or thought (role #agent or #thought), or, as my subclasses, the user's prompt ({{gtClass:GtLACPUserMessage}}) or a message between sessions ({{gtClass:GtLACPInterSessionMessage}}). I keep the agent's message id, the content blocks received so far, in order, and the protocol metadata; {{gtMethod:GtLACPConversationMessage>>#text}} joins the text of my blocks. {{gtMethod:GtLACPConversationMessage>>#lastReceivedUpdate}} is the session update that last added to me, from which my context window is derived.
+"
 Class {
 	#name : #GtLACPConversationMessage,
 	#superclass : #GtLACPObject,

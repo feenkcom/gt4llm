@@ -1,5 +1,5 @@
 "
-Examples for GtLMcpServerRequestHandlerErrorRecord.
+Examples for {{gtClass:GtLMcpServerRequestHandlerErrorRecord}}.
 "
 Class {
 	#name : #GtLMcpServerRequestHandlerErrorRecordExamples,
