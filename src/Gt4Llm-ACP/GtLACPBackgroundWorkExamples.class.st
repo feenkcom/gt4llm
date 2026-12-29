@@ -1,3 +1,6 @@
+"
+I exercise how a Claude Code session waits for background tasks before a turn completes: tasks and follow-up runs reported through raw SDK messages keep the turn waiting, ambient tasks never start the wait, and idle reports, closing and a lost connection end it. The session runs on a memory transport that answers as claude-agent-acp.
+"
 Class {
 	#name : #GtLACPBackgroundWorkExamples,
 	#superclass : #Object,
@@ -89,6 +92,31 @@ GtLACPBackgroundWorkExamples >> backgroundWorkDelaysReadyAndFinalReply [
 	self assert: turn workActivity last text equals: 'Both commands are running.'.
 	self assert: (self hasFinalReplyIn: turn).
 	^ session
+]
+
+{ #category : #examples }
+GtLACPBackgroundWorkExamples >> backgroundWorkViewSaysWhyTheTurnWaits [
+	"While a turn waits for two background tasks, the Busy view of its background work says that it is busy and why, in words: yes or no, and Claude Code's state without quotes."
+
+	<gtExample>
+	| session work result rows |
+	session := self sessionWaitingForBackgroundWork.
+	work := session currentTurn claudeBackgroundWork.
+	result := GtPhlowViewTester new testView: (work gtBusyFor: GtPhlowView empty).
+	self assert: result isOk.
+	rows := (result phlowElement query // BrColumnedList) anyOne items asArray.
+	self
+		assert: rows
+		equals: {'Busy' -> true.
+				'Listed tasks (not ambient)' -> 2.
+				'Follow-up runs pending' -> 0.
+				'Follow-up output pending' -> false.
+				'Claude Code state' -> 'running'}.
+	self
+		assert: ((result phlowElement query // BrLabel) all
+				collect: [ :each | each text asString ]) asArray
+		equals: #('Background work' 'Value' 'Busy' 'yes' 'Listed tasks (not ambient)' '2' 'Follow-up runs pending' '0' 'Follow-up output pending' 'no' 'Claude Code state' 'running').
+	^ work
 ]
 
 { #category : #examples }

@@ -1,5 +1,5 @@
 "
-I show GtLCodeChangesPerTurnSummarizer on ACP sessions: one entry per prompt turn with code changes, the work of subagents in the turn that delegated it, and summaries that start inside a turn. My tool calls compile temporary methods in my class and I remove them before answering.
+I show {{gtClass:GtLCodeChangesPerTurnSummarizer}} on ACP sessions: one entry per prompt turn with code changes, the work of subagents in the turn that delegated it, and summaries that start inside a turn. My tool calls compile temporary methods in my class and I remove them before answering.
 "
 Class {
 	#name : #GtLACPCodeChangesPerTurnExamples,

@@ -1,5 +1,5 @@
 "
-I show GtLMcpServerToolsListChangedPlugin: the capability, the event stream response, the notifications on open streams, and when the streams are closed, also over HTTP with a running server.
+I show {{gtClass:GtLMcpServerToolsListChangedPlugin}}: the capability, the event stream response, the notifications on open streams, and when the streams are closed, also over HTTP with a running server.
 "
 Class {
 	#name : #GtLMcpServerToolsListChangedPluginExamples,

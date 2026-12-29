@@ -1,5 +1,5 @@
 "
-I am the updates of a session for examples: I run a block on my next at:, so that an example can add an update while the session looks at me.
+I am the updates of a session for examples: I run a block on my next {{gtMethod:GtLACPUpdatesChangedDuringAScan>>#at:}}, so that an example can add an update while the session looks at me.
 "
 Class {
 	#name : #GtLACPUpdatesChangedDuringAScan,

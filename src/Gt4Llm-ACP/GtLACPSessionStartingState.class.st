@@ -1,3 +1,6 @@
+"
+I am the state of a session while session/new runs. It becomes ready when the agent answers, failed otherwise.
+"
 Class {
 	#name : #GtLACPSessionStartingState,
 	#superclass : #GtLACPSessionState,

@@ -1,5 +1,7 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am the agent's request for permission to run a tool call (session/request_permission), with the options it offers as {{gtClass:GtLACPPermissionOption}} objects.
+
+I am settled once. {{gtMethod:GtLACPPermissionRequest>>#resolve:}} (or {{gtMethod:GtLACPPermissionOption>>#select}} on an option) answers the agent with the chosen option and {{gtMethod:GtLACPPermissionRequest>>#cancel}} answers that the request was cancelled; when the agent withdraws the request or the connection closes, I am abandoned without an answer. My state is #pending, #selected or #cancelled, and my session announces each change. While I am pending, an input-needed notification shows me, except during a replay.
 "
 Class {
 	#name : #GtLACPPermissionRequest,

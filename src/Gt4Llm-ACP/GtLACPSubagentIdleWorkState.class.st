@@ -1,3 +1,6 @@
+"
+I am the work state of a subagent reported idle, with the stop reason it reported, if any. I make its session ready and end its running or observed turn: idle without a stop reason, failed for error, and otherwise ended with the reported reason, which gives a cancelled turn for cancelled and a completed one for any other reason.
+"
 Class {
 	#name : #GtLACPSubagentIdleWorkState,
 	#superclass : #GtLACPSubagentWorkState,

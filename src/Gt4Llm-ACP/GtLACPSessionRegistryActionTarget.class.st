@@ -1,5 +1,5 @@
 "
-I identify registry actions shown in the hamburger menu of GtLACPSessionRegistryTool. Add me as a target of a registry `<gtAction>` to include it in that menu.
+I identify registry actions shown in the hamburger menu of {{gtClass:GtLACPSessionRegistryTool}}. Add me as a target of a registry `<gtAction>` to include it in that menu.
 "
 Class {
 	#name : #GtLACPSessionRegistryActionTarget,

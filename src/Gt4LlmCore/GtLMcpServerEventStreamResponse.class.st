@@ -1,5 +1,5 @@
 "
-I am the response that opens an event stream (text/event-stream) of a GtLMcpServer, like ZnWebSocketResponse for web sockets. I have no entity, so Zinc writes my headers without a Content-Length. Then, in the same worker process, Zinc passes the stream of the connection to #useConnection:, which evaluates my continuation with it for as long as the event stream is open; the connection is closed afterwards (#wantsConnectionClose).
+I am the response that opens an event stream (text/event-stream) of a {{gtClass:GtLMcpServer}}, like {{gtClass:ZnWebSocketResponse}} for web sockets. I have no entity, so Zinc writes my headers without a Content-Length. Then, in the same worker process, Zinc passes the stream of the connection to {{gtMethod:GtLMcpServerEventStreamResponse>>#useConnection:}}, which evaluates my continuation with it for as long as the event stream is open; the connection is closed afterwards ({{gtMethod:GtLMcpServerEventStreamResponse>>#wantsConnectionClose}}).
 "
 Class {
 	#name : #GtLMcpServerEventStreamResponse,

@@ -1,5 +1,5 @@
 "
-I preserve a state name that this version of GT does not recognize. I retain its presentation label and inherit conservative lifecycle behavior from GtLACPSessionState.
+I preserve a state name that this version of GT does not recognize. I retain its presentation label and inherit conservative lifecycle behavior from {{gtClass:GtLACPSessionState}}.
 "
 Class {
 	#name : #GtLACPSessionUnknownState,

@@ -1,8 +1,8 @@
 "
-I write the events of one event stream (text/event-stream) to the stream of its connection. #run writes, in the process that serves the connection and until I am closed:
-- the frames enqueued from other processes with #enqueueFrame:, each as one event of data lines;
-- a comment line (': ping') when no frame came for heartbeatMilliseconds.
-Before a heartbeat I check that the client did not close the connection (#isStreamConnected); a network error, e.g. writing to a client that is gone, closes me too. #close can be sent from any process: #run then ends at once, or, when it is blocked writing to a client that does not read, when that write times out.
+I write the events of one event stream (text/event-stream) to the stream of its connection. {{gtMethod:GtLMcpServerEventStreamConnection>>#run}} writes, in the process that serves the connection and until I am closed:
+- the frames enqueued from other processes with {{gtMethod:GtLMcpServerEventStreamConnection>>#enqueueFrame:}}, each as one event of data lines;
+- a comment line (': ping') when no frame came for {{gtMethod:GtLMcpServerEventStreamConnection>>#heartbeatMilliseconds}}.
+Before a heartbeat I check that the client did not close the connection ({{gtMethod:GtLMcpServerEventStreamConnection>>#isStreamConnected}}); a network error, e.g. writing to a client that is gone, closes me too. {{gtMethod:GtLMcpServerEventStreamConnection>>#close}} can be sent from any process: {{gtMethod:GtLMcpServerEventStreamConnection>>#run}} then ends at once, or, when it is blocked writing to a client that does not read, when that write times out.
 "
 Class {
 	#name : #GtLMcpServerEventStreamConnection,

@@ -1,5 +1,5 @@
 "
-I announce that a session was removed from a GtLACPSessionRegistry. Removing a session does not close it, so the session may still be running.
+I announce that a session was removed from a {{gtClass:GtLACPSessionRegistry}}. Removing a session does not close it, so the session may still be running.
 "
 Class {
 	#name : #GtLACPSessionUnregistered,

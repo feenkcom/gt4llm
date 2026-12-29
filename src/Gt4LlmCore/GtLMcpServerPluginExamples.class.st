@@ -1,5 +1,5 @@
 "
-I show the plugin hooks of GtLMcpServer (GtLMcpServerPlugin) with a recording plugin: when the server calls them, and what happens when a plugin fails.
+I show the plugin hooks of {{gtClass:GtLMcpServer}} ({{gtClass:GtLMcpServerPlugin}}) with a recording plugin: when the server calls them, and what happens when a plugin fails.
 "
 Class {
 	#name : #GtLMcpServerPluginExamples,

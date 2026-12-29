@@ -1,3 +1,6 @@
+"
+I am the abstract state of a prompt turn that still runs. Closing the session closes the turn, a lost connection fails it (a subagent's turn is disconnected instead), and a reset of a subagent's live state makes it observed.
+"
 Class {
 	#name : #GtLACPPromptTurnActiveState,
 	#superclass : #GtLACPPromptTurnState,

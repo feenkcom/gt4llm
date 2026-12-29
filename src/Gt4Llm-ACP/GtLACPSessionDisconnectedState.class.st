@@ -1,3 +1,6 @@
+"
+I am the state of a subagent session whose connection was lost.
+"
 Class {
 	#name : #GtLACPSessionDisconnectedState,
 	#superclass : #GtLACPSessionState,

@@ -1,3 +1,6 @@
+"
+I am a Codex session store for examples that lists exactly the stored session given to {{gtMethod:GtLACPStoredSessionSearchStoreForExamples>>#storedSession:}}, without reading a folder.
+"
 Class {
 	#name : #GtLACPStoredSessionSearchStoreForExamples,
 	#superclass : #GtLCodexSessionStore,

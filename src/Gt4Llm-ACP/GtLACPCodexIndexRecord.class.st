@@ -1,5 +1,5 @@
 "
-Deprecated: use GtLCodexIndexRecord. I am the earlier name of GtLCodexIndexRecord in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+Deprecated: use {{gtClass:GtLCodexIndexRecord}}. I am the earlier name of {{gtClass:GtLCodexIndexRecord}} in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPCodexIndexRecord,

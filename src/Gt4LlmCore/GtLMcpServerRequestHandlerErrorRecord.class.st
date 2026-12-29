@@ -1,5 +1,5 @@
 "
-I am a GtLMcpServerErrorRecord capturing an error that occurred while GtLMcpServer dispatched an already-parsed GtLMcpJsonRpc (see #executeSyncronouslyRpc:fromRequest: and #executeAsyncRpc:fromRequest:). I additionally carry the jsonRpc being dispatched.
+I am a {{gtClass:GtLMcpServerErrorRecord}} capturing an error that occurred while {{gtClass:GtLMcpServer}} dispatched an already-parsed {{gtClass:GtLMcpJsonRpc}} (see {{gtMethod:GtLMcpServer>>#executeSyncronouslyRpc:fromRequest:}} and {{gtMethod:GtLMcpServer>>#executeAsyncRpc:fromRequest:}}). I additionally carry the {{gtMethod:GtLMcpServerRequestHandlerErrorRecord>>#jsonRpc}} being dispatched.
 "
 Class {
 	#name : #GtLMcpServerRequestHandlerErrorRecord,

@@ -1,5 +1,5 @@
 "
-Deprecated: use GtLStoredSessionProblem. I am the earlier name of GtLStoredSessionProblem in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+Deprecated: use {{gtClass:GtLStoredSessionProblem}}. I am the earlier name of {{gtClass:GtLStoredSessionProblem}} in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPStoredSessionReadIssue,

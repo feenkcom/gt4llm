@@ -1,5 +1,5 @@
 "
-I am the root of the announcements made by a GtLACPSessionRegistry. Subscribe to me to follow any change in the registry, as the registry views do.
+I am the root of the announcements made by a {{gtClass:GtLACPSessionRegistry}}. Subscribe to me to follow any change in the registry, as the registry views do.
 "
 Class {
 	#name : #GtLACPSessionRegistryAnnouncement,

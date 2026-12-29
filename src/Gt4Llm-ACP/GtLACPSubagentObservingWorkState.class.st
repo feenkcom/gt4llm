@@ -1,3 +1,6 @@
+"
+I am the work state of a subagent whose state is not known: not reported yet (unconfirmed) or reported as unknown. I make its session observing and observe its current turn.
+"
 Class {
 	#name : #GtLACPSubagentObservingWorkState,
 	#superclass : #GtLACPSubagentWorkState,

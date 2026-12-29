@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am one choice of a {{gtClass:GtLACPPermissionRequest}} as the agent offered it: its optionId, name and kind (such as allow_once or reject_always). {{gtMethod:GtLACPPermissionOption>>#select}} answers the request with me; my action button does the same while the request is pending.
 "
 Class {
 	#name : #GtLACPPermissionOption,

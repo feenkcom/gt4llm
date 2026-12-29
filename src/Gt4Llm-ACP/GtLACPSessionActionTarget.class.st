@@ -1,7 +1,7 @@
 "
-I am a target for GtLACPSession actions appearing in the hamburger menu of the ACP chat tool header. I am modeled after GtCoderClassTarget and LePageActionTarget.
+I am a target for {{gtClass:GtLACPSession}} actions appearing in the hamburger menu of the ACP chat tool header. I am modeled after {{gtClass:GtCoderClassTarget}} and {{gtClass:LePageActionTarget}}.
 
-To add an action to that menu, define it on GtLACPSession as a `<gtAction>` with me as a `target:`, or `addTarget:` me to keep it in its original place as well. See GtLACPSession>>#gtCloseFor:.
+To add an action to that menu, define it on {{gtClass:GtLACPSession}} as a `<gtAction>` with me as a `target:`, or `addTarget:` me to keep it in its original place as well. See {{gtMethod:GtLACPSession>>#gtCloseFor:}}.
 "
 Class {
 	#name : #GtLACPSessionActionTarget,

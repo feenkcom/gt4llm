@@ -1,3 +1,6 @@
+"
+I am the state of a prompt turn that the agent ended while its background work still runs (see {{gtClass:GtLACPSessionWaitingForBackgroundWorkState}}). {{gtMethod:GtLACPPromptTurnWaitingForBackgroundWorkState>>#waitForMilliseconds:}} lets a waiter wait until the turn leaves me.
+"
 Class {
 	#name : #GtLACPPromptTurnWaitingForBackgroundWorkState,
 	#superclass : #GtLACPPromptTurnActiveState,

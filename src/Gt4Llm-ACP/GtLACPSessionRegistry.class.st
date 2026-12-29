@@ -1,11 +1,11 @@
 "
-I hold root ACP sessions so that they can be found and inspected in one place. GtLACPSessionRegistry current is the shared instance.
+I hold root ACP sessions so that they can be found and inspected in one place. {{gtMethod:GtLACPSessionRegistry class>>#current}} is the shared instance.
 
-Registration is explicit: sessions started directly on a client are not added to me. Use newSessionWithClient:in:, newClaudeCodeSessionIn: or newCodexSessionIn: to start and register a session, or registerSession: for one that already exists. A session that fails to start is not registered. Subagent sessions are rejected because they are reachable through their parent.
+Registration is explicit: sessions started directly on a client are not added to me. Use {{gtMethod:GtLACPSessionRegistry>>#newSessionWithClient:in:}}, {{gtMethod:GtLACPSessionRegistry>>#newClaudeCodeSessionIn:}} or {{gtMethod:GtLACPSessionRegistry>>#newCodexSessionIn:}} to start and register a session, or {{gtMethod:GtLACPSessionRegistry>>#registerSession:}} for one that already exists. A session that fails to start is not registered. Subagent sessions are rejected because they are reachable through their parent.
 
 Removing a session does not close it, and closing a session does not remove it, so closed sessions stay listed and their conversations stay readable until they are removed.
 
-I listen to the connections of my sessions and announce GtLACPSessionRegistryChanged when their conversations change. Inspect me to see the sessions, their conversation tree and an overview by state. See GtLACPSessionRegistryExamples for executable usage.
+I listen to the connections of my sessions and announce {{gtClass:GtLACPSessionRegistryChanged}} when their conversations change. Inspect me to see the sessions, their conversation tree and an overview by state. See {{gtClass:GtLACPSessionRegistryExamples}} for executable usage.
 "
 Class {
 	#name : #GtLACPSessionRegistry,

@@ -1,5 +1,5 @@
 "
-I show Gt4Llm-ACP on the reading layer: a GtLACPSession built from entries as claude-agent-acp replays it, Continue through the registry (resume, else load; Codex resume only), the clients a stored session makes (its root, its title, no store of their own).
+I show {{gtPackage:Gt4Llm-ACP}} on the reading layer: a {{gtClass:GtLACPSession}} built from entries as claude-agent-acp replays it, Continue through the registry (resume, else load; Codex resume only), the clients a stored session makes (its root, its title, no store of their own).
 "
 Class {
 	#name : #GtLACPStoredSessionBuilderExamples,

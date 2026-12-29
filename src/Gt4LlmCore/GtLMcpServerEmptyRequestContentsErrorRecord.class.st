@@ -1,5 +1,5 @@
 "
-I am a GtLMcpServerErrorRecord capturing the case where GtLMcpServer>>#handleRequest: received a request with no body at all (aRequest contents answering nil) - e.g. a bare GET/HEAD probe with no JSON-RPC payload, as sent by 'claude mcp list' when checking reachability. Unlike GtLMcpServerRpcErrorRecord, there is no exception to carry - nothing was actually parsed - so #errorReason answers a fixed explanatory message instead.
+I am a {{gtClass:GtLMcpServerErrorRecord}} capturing the case where {{gtMethod:GtLMcpServer>>#handleRequest:}} received a request with no body at all (aRequest contents answering nil) - e.g. a bare GET/HEAD probe with no JSON-RPC payload, as sent by 'claude mcp list' when checking reachability. Unlike {{gtClass:GtLMcpServerRpcErrorRecord}}, there is no exception to carry - nothing was actually parsed - so {{gtMethod:GtLMcpServerEmptyRequestContentsErrorRecord>>#errorReason}} answers a fixed explanatory message instead.
 "
 Class {
 	#name : #GtLMcpServerEmptyRequestContentsErrorRecord,

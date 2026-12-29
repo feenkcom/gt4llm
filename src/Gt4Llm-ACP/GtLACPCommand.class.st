@@ -1,5 +1,5 @@
 "
-I represent an advertised ACP command. I share metadata, invocation and session behavior with skills through GtLACPInvocable.
+I represent an advertised ACP command. I share metadata, invocation and session behavior with skills through {{gtClass:GtLACPInvocable}}.
 "
 Class {
 	#name : #GtLACPCommand,

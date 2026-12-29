@@ -1,5 +1,5 @@
 "
-I show how GtLMcpServer runs requests in parallel in its own worker group: its future execution configuration, tool calls that run at the same time, the running requests and their cancellation, notifications that do not wait, and the tools and object storage changed from several processes.
+I show how {{gtClass:GtLMcpServer}} runs requests in parallel in its own worker group: its future execution configuration, tool calls that run at the same time, the running requests and their cancellation, notifications that do not wait, and the tools and object storage changed from several processes.
 "
 Class {
 	#name : #GtLMcpServerConcurrencyExamples,

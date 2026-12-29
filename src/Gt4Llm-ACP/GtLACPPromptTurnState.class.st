@@ -1,5 +1,5 @@
 "
-I define the execution behavior of one ACP prompt turn and hold a back-reference to that turn. My hierarchy handles activity, cancellation, completion, failure, observation, disconnection, closing and final-reply selection. The turn attaches me when it installs me. My name is a presentation label.
+I am the state of a prompt turn: running, cancelling or waiting for background work while it is active ({{gtClass:GtLACPPromptTurnActiveState}}); answered (completed, idle or replayed), cancelled, failed, disconnected or closed once it ended ({{gtClass:GtLACPPromptTurnFinishedState}}); or observed, a turn this image did not start and has not seen at work. Each is a subclass of mine. I say what may happen to the turn in this state (cancel, complete, fail, be observed, lose the connection, close) and which of its messages is the final reply. My name is the label the views show. The turn installs me and I know it ({{gtMethod:GtLACPPromptTurnState>>#turn}}).
 "
 Class {
 	#name : #GtLACPPromptTurnState,

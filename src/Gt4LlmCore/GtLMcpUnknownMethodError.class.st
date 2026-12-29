@@ -1,5 +1,5 @@
 "
-I am signaled by GtLMcpServer>>#dispatchAllowingUnknownMethod: when a JSON-RPC request names a method for which no handler selector exists. Carries the raw method name in #rpcMethod.
+I am signaled by {{gtMethod:GtLMcpServer>>#dispatch:}} when a JSON-RPC request names a method for which no handler selector exists. Carries the raw method name in {{gtMethod:GtLMcpUnknownMethodError>>#rpcMethod}}.
 "
 Class {
 	#name : #GtLMcpUnknownMethodError,

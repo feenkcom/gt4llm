@@ -1,5 +1,7 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I exchange newline-delimited JSON with an agent process over its stdin and stdout, the stdio transport of ACP. The agent process is a {{gtClass:GtLACPProcess}}, or an object with its protocol such as the in-image {{gtClass:GtLACPFixtureServer}}.
+
+After {{gtMethod:GtLACPStdioTransport>>#start}}, a reader process at user background priority polls stdout every 10 ms and gives each complete line to the connection, in that reader process. When the agent process exits or reading fails, I tell the connection that it failed. Writes are serialised by a lock; {{gtMethod:GtLACPStdioTransport>>#close}} stops the reader and the agent process.
 "
 Class {
 	#name : #GtLACPStdioTransport,

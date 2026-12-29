@@ -1,5 +1,5 @@
 "
-Deprecated: use GtLClaudeCodeTitleRecord. I am the earlier name of GtLClaudeCodeTitleRecord in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
+Deprecated: use {{gtClass:GtLClaudeCodeTitleRecord}}. I am the earlier name of {{gtClass:GtLClaudeCodeTitleRecord}} in gt4llm, kept as its subclass so that code that names me keeps working; I will be removed in a later release.
 "
 Class {
 	#name : #GtLACPClaudeCodeTitleRecord,

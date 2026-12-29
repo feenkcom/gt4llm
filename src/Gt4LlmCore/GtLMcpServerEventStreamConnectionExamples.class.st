@@ -1,5 +1,5 @@
 "
-I show GtLMcpServerEventStreamConnection on in-memory and failing streams: the event format, the heartbeat, and how a connection is closed.
+I show {{gtClass:GtLMcpServerEventStreamConnection}} on in-memory and failing streams: the event format, the heartbeat, and how a connection is closed.
 "
 Class {
 	#name : #GtLMcpServerEventStreamConnectionExamples,

@@ -1,3 +1,6 @@
+"
+I am the state of a subagent's prompt turn that ran when the connection was lost.
+"
 Class {
 	#name : #GtLACPPromptTurnDisconnectedState,
 	#superclass : #GtLACPPromptTurnFinishedState,

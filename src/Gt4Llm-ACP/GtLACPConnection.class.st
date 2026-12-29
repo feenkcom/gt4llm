@@ -1,5 +1,9 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am one JSON-RPC 2.0 connection to an ACP agent over a {{gtClass:GtLACPTransport}}, shared by a root session and its subagent sessions.
+
+{{gtMethod:GtLACPConnection>>#start}} sends initialize with protocol version 1, refuses an agent that answers another version, and keeps the agent's capabilities (a {{gtClass:GtLACPCapabilities}}), authentication methods and agent info. My state goes from #stopped through #initializing to #ready, or to #failed; {{gtMethod:GtLACPConnection>>#stop}} makes it #stopped again, so that the client can start me again ({{gtMethod:GtLACPClient>>#restartConnection:in:}}, when a session is reopened). {{gtMethod:GtLACPConnection>>#request:parameters:}} waits up to {{gtMethod:GtLACPConnection>>#requestTimeout}} seconds for the answer and signals an {{gtClass:Error}} on a failure or a timeout; {{gtMethod:GtLACPConnection>>#newRequest:parameters:}} followed by {{gtMethod:GtLACPConnection>>#sendRequest:}} sends a request without waiting, as a prompt does.
+
+I pass session updates, permission requests and questions (elicitations) to the session of their sessionId, and answer any other request of the agent with a 'Method not supported' error. My transcript records every message in both directions. When I fail or stop, every pending request fails and my sessions are told that the connection closed.
 "
 Class {
 	#name : #GtLACPConnection,

@@ -1,5 +1,5 @@
 "
-I show the tools API of GtLMcpServer and when it announces GtLMcpServerToolsChangedAnnouncement.
+I show the tools API of {{gtClass:GtLMcpServer}} and when it announces {{gtClass:GtLMcpServerToolsChangedAnnouncement}}.
 "
 Class {
 	#name : #GtLMcpServerToolsChangeExamples,

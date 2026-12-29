@@ -1,3 +1,6 @@
+"
+I am the state of a prompt turn while the agent works on it: the only state in which the turn can be cancelled.
+"
 Class {
 	#name : #GtLACPPromptTurnRunningState,
 	#superclass : #GtLACPPromptTurnActiveState,

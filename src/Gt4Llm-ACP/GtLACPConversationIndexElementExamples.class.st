@@ -1,3 +1,6 @@
+"
+I show that maximizing the pane of an ACP chat ({{gtClass:GtLACPSessionTool}}) shows the conversations index beside the chat with its session selected, and that minimizing and maximizing again hides and shows the same elements without building them again.
+"
 Class {
 	#name : #GtLACPConversationIndexElementExamples,
 	#superclass : #Object,

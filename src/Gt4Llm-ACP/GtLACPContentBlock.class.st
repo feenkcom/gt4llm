@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am one ACP content block, kept as the protocol's dictionary: a part of a prompt the client sends or of a message the agent streams back. {{gtMethod:GtLACPContentBlock>>#type}} names its kind (text, image, audio, resource or resource_link); {{gtMethod:GtLACPContentBlock>>#text}} answers the text of a text block and [type] for the others. {{gtMethod:GtLACPContentBlock class>>#text:}} makes a text block.
 "
 Class {
 	#name : #GtLACPContentBlock,

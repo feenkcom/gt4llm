@@ -1,5 +1,5 @@
 "
-I announce conversation changes on a registered connection, including state, messages and subagents. connection identifies the source connection and sessions contains the affected registered root sessions on that connection. A completed session startup identifies its session explicitly. Registration and removal use GtLACPSessionRegistered and GtLACPSessionUnregistered instead.
+I announce conversation changes on a registered connection, including state, messages and subagents. {{gtMethod:GtLACPSessionRegistryChanged>>#connection}} identifies the source connection and {{gtMethod:GtLACPSessionRegistryChanged>>#sessions}} contains the affected registered root sessions on that connection. A completed session startup identifies its session explicitly. Registration and removal use {{gtClass:GtLACPSessionRegistered}} and {{gtClass:GtLACPSessionUnregistered}} instead.
 "
 Class {
 	#name : #GtLACPSessionRegistryChanged,

@@ -1,7 +1,7 @@
 "
 I add the duration of every tools/call to its result, as a last text block such as [ms=12], so that a client sees slow calls; the tool's own content stays first.
-The duration runs from the start of the tool call (GtLFunctionToolCall>>#executionStartTime, recorded by the tool) to the serialized result, error results included. It does not include the time a request waits before the tool starts.
-Add me with GtLMcpServer>>#addPlugin:.
+The duration runs from the start of the tool call ({{gtMethod:GtLFunctionToolCall>>#executionStartTime}}, recorded by the tool) to the serialized result, error results included. It does not include the time a request waits before the tool starts.
+Add me with {{gtMethod:GtLMcpServer>>#addPlugin:}}.
 "
 Class {
 	#name : #GtLMcpServerToolCallTimingPlugin,

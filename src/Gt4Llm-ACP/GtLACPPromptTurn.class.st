@@ -1,5 +1,7 @@
 "
-I own one prompt's execution and protocol timeline. My state is a GtLACPPromptTurnState object, which holds a back-reference to me. I delegate activity, cancellation, completion, failure, observation, connection loss, closing and final-reply selection to its hierarchy. stateName supplies the presentation label. User prompts are GtLACPUserMessage objects, and my GtLACPAssistantMessage exposes the assistant's work separately from its final reply. My lastReceivedUpdate references raw reception evidence. I derive contextWindow on demand from the usage report known at that update, including tool-only turns and interleaved chunks. Later usage reports alone do not change my context.
+I am one prompt and what the agent did for it: the user's message (a {{gtClass:GtLACPUserMessage}}), the agent's messages, thoughts and tool calls, the permission requests and questions it asked, and how the turn ended. My {{gtClass:GtLACPAssistantMessage}} shows the agent's work apart from its final reply.
+
+My state, a {{gtClass:GtLACPPromptTurnState}}, decides what may happen to me next (cancel, complete, fail, be observed, lose the connection, close) and which message is the final reply. My context window is the one of the usage report the agent had sent when my last update arrived ({{gtMethod:GtLACPPromptTurn>>#lastReceivedUpdate}}), also for a turn of tool calls only; a usage report that comes after it alone does not change it.
 "
 Class {
 	#name : #GtLACPPromptTurn,

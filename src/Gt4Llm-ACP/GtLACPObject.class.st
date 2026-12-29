@@ -6,3 +6,13 @@ Class {
 	#superclass : #Object,
 	#category : #'Gt4Llm-ACP-Core'
 }
+
+{ #category : #views }
+GtLACPObject >> viewTextOf: anObject [
+	"A value as my views show it: yes or no for a Boolean, a dash for nil, a string without its quotes, anything else as it displays."
+
+	anObject isNil ifTrue: [ ^ '—' ].
+	anObject == true ifTrue: [ ^ 'yes' ].
+	anObject == false ifTrue: [ ^ 'no' ].
+	^ anObject gtDisplayString
+]

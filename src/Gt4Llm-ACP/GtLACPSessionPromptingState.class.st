@@ -1,3 +1,6 @@
+"
+I am the state of a session while its current turn runs; the turn can be cancelled while it allows it. The agent's answer completes the turn and makes the session ready, or makes it wait for background work when the agent ends the turn with end_turn while the turn has some. A failed prompt leaves the session ready when the connection is, failed otherwise. A subagent session is prompting while its parent reports it at work.
+"
 Class {
 	#name : #GtLACPSessionPromptingState,
 	#superclass : #GtLACPSessionState,

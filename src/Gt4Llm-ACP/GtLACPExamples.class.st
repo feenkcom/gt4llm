@@ -34,6 +34,42 @@ GtLACPExamples >> cancelledTurn [
 	^ turn
 ]
 
+{ #category : #examples }
+GtLACPExamples >> capabilitiesSupportView [
+	"The Support view of the capabilities an agent advertised says, feature by feature, what the client may rely on: yes or no."
+
+	<gtExample>
+	| capabilities result rows |
+	capabilities := GtLACPCapabilities new
+			data: {'loadSession' -> true.
+					'promptCapabilities' -> {'image' -> true} asDictionary.
+					'sessionCapabilities' -> {'resume' -> Dictionary new} asDictionary}
+					asDictionary;
+			yourself.
+	result := GtPhlowViewTester new
+			testView: (capabilities gtSupportFor: GtPhlowView empty).
+	self assert: result isOk.
+	rows := (result phlowElement query // BrColumnedList) anyOne items asArray.
+	self
+		assert: (rows collect: #value)
+		equals: {true.
+				true.
+				false.
+				false.
+				true.
+				true.
+				false.
+				false.
+				false}.
+	self
+		assert: ((result phlowElement query // BrLabel) all asArray
+				collect: [ :each | each text asString ]) asSet
+		equals: #('Feature' 'Supported' 'Load a session (replay)' 'Resume a session without replay' 'System prompt' 'System prompt that overrides the agent''s' 'Prompt content: text' 'Prompt content: image' 'Prompt content: audio' 'Prompt content: resource' 'Prompt content: resource_link' 'yes' 'no')
+				asSet.
+	self assert: (rows at: 6) key equals: 'Prompt content: image'.
+	^ capabilities
+]
+
 { #category : #fixtures }
 GtLACPExamples >> claudeAgentAcpTransport [
 	"An in-memory claude-agent-acp: it names itself as the adapter does, and it creates, loads and resumes sessions."

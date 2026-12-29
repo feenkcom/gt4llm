@@ -1,5 +1,5 @@
 "
-Examples that preview ACP class renames in an RBNamespace without changing live classes.
+Examples that preview ACP class renames in an {{gtClass:RBNamespace}} without changing live classes.
 "
 Class {
 	#name : #GtLACPRenameExamples,

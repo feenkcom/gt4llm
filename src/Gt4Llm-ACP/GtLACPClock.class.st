@@ -1,5 +1,5 @@
 "
-I answer strictly increasing timestamps for ACP events. When the time source repeats or goes backwards, as a coarse platform clock can, I advance one nanosecond past the last timestamp so that reception order survives sorting by time. GtLACPClock default is the shared clock; use:during: replaces it for every process while a block runs (examples). While a process builds a stored session, the clock answers that process the record time of the update it feeds (GtLACPRecordedTime), in that process only.
+I answer strictly increasing timestamps for ACP events. When the time source repeats or goes backwards, as a coarse platform clock can, I advance one nanosecond past the last timestamp so that reception order survives sorting by time. {{gtMethod:GtLACPClock class>>#default}} is the shared clock; {{gtMethod:GtLACPClock class>>#use:during:}} replaces it for every process while a block runs (examples). While a process builds a stored session, the clock answers that process the record time of the update it feeds ({{gtClass:GtLACPRecordedTime}}), in that process only.
 "
 Class {
 	#name : #GtLACPClock,

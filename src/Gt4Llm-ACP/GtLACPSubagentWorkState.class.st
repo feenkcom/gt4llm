@@ -1,3 +1,6 @@
+"
+I am the work state of a subagent as its parent session reports it in a subagent update, with the reported name. {{gtMethod:GtLACPSubagentWorkState class>>#fromSnapshot:}} chooses my subclass: running and requires_action are active, idle is idle with its stop reason, a missing or unknown state is observing; any other name stays with me. {{gtMethod:GtLACPSubagentWorkState>>#applyTo:}} brings the child session and its current turn in line with the state; I change nothing. {{gtMethod:GtLACPSubagent>>#workState}} answers closed or disconnected instead when the child session is closed or its connection is not ready.
+"
 Class {
 	#name : #GtLACPSubagentWorkState,
 	#superclass : #GtLACPObject,

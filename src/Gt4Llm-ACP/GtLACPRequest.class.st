@@ -1,5 +1,5 @@
 "
-Agent Client Protocol v1 integration for Glamorous Toolkit. See GtLACPExamples for executable usage.
+I am one JSON-RPC request of the client to the agent (id, method and parameters), from when it is sent until its response arrives. I settle once: {{gtMethod:GtLACPRequest>>#complete:}} with the result or {{gtMethod:GtLACPRequest>>#fail:}} with the error, then {{gtMethod:GtLACPRequest>>#onSuccess}} or {{gtMethod:GtLACPRequest>>#onFailure}} runs in the process that settles me (for a response, the process in which the transport delivers it) and a waiter is released. {{gtMethod:GtLACPRequest>>#waitForSeconds:}} answers the result, or signals an {{gtClass:Error}} on a failure or when the time runs out.
 "
 Class {
 	#name : #GtLACPRequest,

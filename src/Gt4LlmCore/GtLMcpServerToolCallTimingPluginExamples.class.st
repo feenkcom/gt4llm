@@ -1,5 +1,5 @@
 "
-I show GtLMcpServerToolCallTimingPlugin: the duration block it adds to tools/call results.
+I show {{gtClass:GtLMcpServerToolCallTimingPlugin}}: the duration block it adds to tools/call results.
 "
 Class {
 	#name : #GtLMcpServerToolCallTimingPluginExamples,
