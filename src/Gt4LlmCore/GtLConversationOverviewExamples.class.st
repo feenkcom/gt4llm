@@ -169,7 +169,7 @@ GtLConversationOverviewExamples >> newButtonStaysAtBottomLeft [
 	footer := element childNamed: #footer.
 	self
 		assert: (footer children collect: [ :aButton | aButton label asString ]) asArray
-		equals: #('External' 'Internal' 'Conversations').
+		equals: #('External agent' 'GT agent' 'Conversations').
 	externalButton := (footer query // #'conversation-overview-new-acp-session')
 			anyOne.
 	internalButton := (footer query // #'conversation-overview-new-internal-chat')
