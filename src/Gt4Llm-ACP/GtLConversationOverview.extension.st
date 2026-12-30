@@ -37,7 +37,8 @@ GtLConversationOverview >> gtNewExternalAgentFor: anAction [
 	^ anAction dropdown
 		id: #'conversation-overview-new-acp-session';
 		icon: BrGlamorousVectorIcons add;
-		label: 'External';
+		label: 'External agent';
+		withDropdownIndicator;
 		tooltip: 'Create a conversation with an external agent';
 		priority: 1;
 		menu: [ :anActionElement :aHostElement | 
