@@ -73,11 +73,10 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> openStoredSession: aStoredSession from: aNavigationHost [
 	aStoredSession acpRegistry: self acpRegistry.
-	aStoredSession canContinue
-		ifFalse: [ ^ aNavigationHost phlow spawnOrShowObject: aStoredSession ].
-	^ aStoredSession
-		continueFrom: aNavigationHost
-		thenDo: [ :aSession | aNavigationHost phlow spawnOrShowObject: aSession ]
+	^ aNavigationHost phlow
+		spawnOrShowObject: (aStoredSession canContinue
+				ifTrue: [ aStoredSession acpSessionOrContinueExecution ]
+				ifFalse: [ aStoredSession ])
 ]
 
 { #category : #'*Gt4Llm-ACP' }

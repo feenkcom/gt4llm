@@ -336,35 +336,6 @@ GtLACPConversationOverviewExamples >> homeCreationOpensNormalPaneAfterCardDetach
 ]
 
 { #category : #examples }
-GtLACPConversationOverviewExamples >> homeFailedStoredSessionContinueNotifiesTheWorld [
-	"The Home tab's navigation host is not in the scene: a stored session selected there whose load fails shows its notification in the world, and opens nothing."
-
-	<gtExample>
-	| scripter world card stored transport badge deadline |
-	scripter := self
-			worldWithHomeOverviewOn: GtLACPAttentionExamples new nestedContext.
-	world := scripter element.
-	card := (world query // #'home-conversation-overview') anyOne.
-	stored := GtLACPStoredSessionExamples new loadableStoredSession.
-	transport := GtLACPStoredSessionSearchExamples new transportWithFailingLoad.
-	stored newClient transportFactory: [ :configuration :directory | transport ].
-	badge := world currentNotificationsBadge.
-	self assert: badge notifications size equals: 0.
-	[ card overview openStoredSession: stored from: card navigationHost.
-	deadline := Time millisecondClockValue + 5000.
-	[ badge notifications size = 0 and: [ Time millisecondClockValue < deadline ] ]
-		whileTrue: [ (Delay forMilliseconds: 10) wait.
-			scripter pulseUntilReady ].
-	self assert: stored continueFailures size equals: 1.
-	self assert: badge notifications size equals: 1.
-	self
-		assert: (badge notifications asArray first message asString
-				beginsWith: 'Could not continue the session: ').
-	self assert: world tabs tabs size equals: 1 ] ensure: [ stored newClient stop ].
-	^ scripter
-]
-
-{ #category : #examples }
 GtLACPConversationOverviewExamples >> homeReusesExistingSessionPane [
 	<gtExample>
 	| scripter world card host session tab pager tool |
@@ -403,6 +374,48 @@ GtLACPConversationOverviewExamples >> homeReusesExistingSessionPane [
 	self assert: world tabs tabs size equals: 2.
 	self assert: tab isSelected.
 	self assert: (pager query // GtLACPSessionToolElement) anyOne == tool.
+	^ scripter
+]
+
+{ #category : #examples }
+GtLACPConversationOverviewExamples >> homeStoredSessionContinuesInATabOfItsOwn [
+	"The Home tab's navigation host is not in the scene: a stored session selected there opens a world tab of its own at once, which shows the execution that continues it, then its chat, and is named after the chat."
+
+	<gtExample>
+	| scripter world card stored gate transport tab pager tool |
+	scripter := self
+			worldWithHomeOverviewOn: GtLACPAttentionExamples new nestedContext.
+	world := scripter element.
+	card := (world query // #'home-conversation-overview') anyOne.
+	stored := GtLACPStoredSessionExamples new loadableStoredSession.
+	gate := Semaphore new.
+	transport := GtLACPStoredSessionSearchExamples new
+			transportWithLoadWaitingOn: gate.
+	stored newClient transportFactory: [ :configuration :directory | transport ].
+	[ scripter
+		doStep: [ :aStep | 
+			aStep
+				block: [ card overview openStoredSession: stored from: card navigationHost ] ].
+	scripter wait
+		forCondition: [ world tabs tabs size = 2 ] pulseDuring: 5 seconds;
+		play.
+	tab := world tabs tabs second.
+	pager := tab model root children first.
+	self
+		assert: (GtLACPStoredSessionSearchExamples new executionIn: pager) state isFinished not.
+	gate signal.
+	scripter wait
+		forCondition: [ (pager query // GtLACPSessionToolElement) all notEmpty ]
+			pulseDuring: 5 seconds;
+		play.
+	scripter pulseUntilReady.
+	tool := (pager query // GtLACPSessionToolElement) anyOne.
+	self assert: tool chat remoteSessionId equals: stored sessionId.
+	self assert: (card overview acpRegistry sessions includes: tool chat).
+	self assert: world tabs tabs size equals: 2.
+	self assert: tab widget label asString equals: tool chat conversationTitle ]
+		ensure: [ gate signal.
+			stored newClient stop ].
 	^ scripter
 ]
 

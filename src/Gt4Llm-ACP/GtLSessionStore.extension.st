@@ -21,8 +21,9 @@ GtLSessionStore >> configureClient: aClient [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLSessionStore >> loadSession: anId [
-	"Kept from the earlier load API; see continueFrom: for Continue."
-	^ self loadSession: anId configureClient: [ :aClient | ]
+	"Kept from the earlier load API; see GtLStoredSession>>#acpSessionOrContinueExecution for Continue."
+
+	^ self loadSession: anId configureClient: [ :aClient |  ]
 ]
 
 { #category : #'*Gt4Llm-ACP' }

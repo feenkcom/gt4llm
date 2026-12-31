@@ -142,3 +142,22 @@ GtLHomeConversationOverviewExamples >> mountedCardOpensChatInNormalPane [
 				assert: (pager query // GtPagerMaximizedPageElementId) anyOne isNil ].
 	^ scripter
 ]
+
+{ #category : #examples }
+GtLHomeConversationOverviewExamples >> navigationHostShowsNotificationsInTheWorld [
+	"The navigation host of the Home card is not in the scene: it shows notifications in its world"
+
+	<gtExample>
+	| world host |
+	world := GtWorldElement new.
+	host := GtLHomeConversationNavigationElement new
+			worldElement: world;
+			yourself.
+	self assert: world currentNotificationsBadge notifications size equals: 0.
+	host showNotification: (GtNotificationMessage new message: 'From Home').
+	self assert: world currentNotificationsBadge notifications size equals: 1.
+	self
+		assert: world currentNotificationsBadge notifications asArray first message
+		equals: 'From Home'.
+	^ world
+]

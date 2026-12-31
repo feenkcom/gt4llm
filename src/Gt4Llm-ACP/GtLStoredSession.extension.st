@@ -24,6 +24,20 @@ GtLStoredSession >> acpSessionIn: aRegistry configureClient: aBlock [
 ]
 
 { #category : #'*Gt4Llm-ACP' }
+GtLStoredSession >> acpSessionOrContinueExecution [
+	"What to spawn to go on with me, at once: my live session in my acpRegistry, else a started execution that continues me there, whose pane shows the chat once it is ready, or the error"
+
+	| aRegistry |
+	aRegistry := self acpRegistry.
+	^ (aRegistry liveSessionForStoredSession: self)
+		ifNil: [ (GtPhlowPromiseExecution block: [ self acpSessionIn: aRegistry ])
+				label: 'Continuing '
+						, (self title isEmptyOrNil ifTrue: [ self sessionId ] ifFalse: [ self title ]);
+				withoutExecutionToolWithValue;
+				start ]
+]
+
+{ #category : #'*Gt4Llm-ACP' }
 GtLStoredSession >> canContinue [
 	^ self directory notNil and: [ self sessionId notNil ]
 ]
@@ -84,29 +98,6 @@ GtLStoredSession >> continueAcpSessionConfiguringClient: aBlock [
 ]
 
 { #category : #'*Gt4Llm-ACP' }
-GtLStoredSession >> continueFrom: anElement [
-	^ self
-		continueFrom: anElement
-		thenDo: [ :aSession | anElement phlow spawnObject: aSession ]
-]
-
-{ #category : #'*Gt4Llm-ACP' }
-GtLStoredSession >> continueFrom: anElement thenDo: aBlock [
-	"Continue from a view: in a process of its own (starting the adapter and resuming never block the UI), through my acpRegistry; aBlock gets the session in the UI process of anElement, a failure is a notification there. Answers the process."
-
-	| aRegistry |
-	aRegistry := self acpRegistry.
-	^ [ [ | aSession |
-	aSession := self acpSessionIn: aRegistry.
-	BlTaskAction enqueueElement: anElement action: [ aBlock value: aSession ] ]
-		on: Error
-		do: [ :anError | 
-			self
-				notifyContinueFailure: 'Could not continue the session: ' , anError messageText asString
-				in: anElement ] ] forkNamed: 'Continue a stored session'
-]
-
-{ #category : #'*Gt4Llm-ACP' }
 GtLStoredSession >> continueScript [
 	"The script that continues me: it finds me again as Continue does (lookupScript), so its client reaches the same store; build source only."
 	(self directory isNil or: [ self sessionId isNil ]) ifTrue: [ ^ nil ].
@@ -116,7 +107,7 @@ GtLStoredSession >> continueScript [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLStoredSession >> gtContinueFor: anAction [
-	"Also in the context menu of a list of sessions (GtLStoredSessionsListTarget). There I continue from the row's element, the host, since the menu item leaves the scene before the chat opens; a button without a host continues from itself."
+	"Also in the context menu of a list of sessions (GtLStoredSessionsListTarget). There I spawn from the row's element, the host, since the menu item leaves the scene when the menu closes; a button without a host spawns from itself."
 
 	<gtAction>
 	self canContinue ifFalse: [ ^ anAction noAction ].
@@ -127,7 +118,9 @@ GtLStoredSession >> gtContinueFor: anAction [
 		icon: BrGlamorousVectorIcons play;
 		priority: 10;
 		addTarget: GtLStoredSessionsListTarget;
-		action: [ :aButton :aHostElement | self continueFrom: (aHostElement ifNil: [ aButton ]) ]
+		action: [ :aButton :aHostElement | 
+			(aHostElement ifNil: [ aButton ]) phlow
+				spawnObject: self acpSessionOrContinueExecution ]
 ]
 
 { #category : #'*Gt4Llm-ACP' }
@@ -256,13 +249,6 @@ GtLStoredSession >> noteOfLoadWithoutResume [
 	"The note of the session a Continue loads by replay because the adapter cannot resume (continueAcpSessionBuiltBy:with:), or nil when loading is how my kind continues then."
 
 	^ nil
-]
-
-{ #category : #'*Gt4Llm-ACP' }
-GtLStoredSession >> notifyContinueFailure: aString in: anElement [
-	BlTaskAction
-		enqueueElement: anElement
-		action: [ anElement showNotification: (GtNotificationMessage new showNotifications; message: aString) ]
 ]
 
 { #category : #'*Gt4Llm-ACP' }
