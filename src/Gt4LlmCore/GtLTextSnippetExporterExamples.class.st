@@ -88,6 +88,19 @@ GtLTextSnippetExporterExamples >> classAnnotation [
 ]
 
 { #category : #'examples - text' }
+GtLTextSnippetExporterExamples >> codeBlockWithoutItsClosingFenceIsWrittenOnce [
+	"A code block that is not closed cannot be parsed: it is written as it was typed, once"
+
+	<gtExample>
+	<return: #ByteString>
+	| text result |
+	text := String lf join: #('Before' '```bash' 'make').
+	result := self export: text.
+	self assert: result equals: text.
+	^ result
+]
+
+{ #category : #'examples - text' }
 GtLTextSnippetExporterExamples >> emptyText [
 	<gtExample>
 	| result |
@@ -267,6 +280,26 @@ GtLTextSnippetExporterExamples >> pageWithExtensionAnnotations [
 	self assert: (result includesSubstring: '{{gtObject:id=eehjmwhvkh4de3o55fyirb3fo}}').
 	^ result
 
+]
+
+{ #category : #'examples - text' }
+GtLTextSnippetExporterExamples >> partsAfterAnUnparsedPartAreWritten [
+	"An annotation that is not closed cannot be parsed and is written as it was typed; the parts the parser read after its end, here a text and a bold text, are written as well"
+
+	<gtExample>
+	<return: #ByteString>
+	| text result |
+	text := 'An {{gtClass:Object and **bold** after'.
+	self
+		assert: ((LeTextSnippet string: text) ast parts collect: [ :each | each class ]) asArray
+		equals: {LeTextNode.
+				SmaCCErrorNode.
+				LeTextNode.
+				LeBoldNode.
+				LeTextNode}.
+	result := self export: text.
+	self assert: result equals: text.
+	^ result
 ]
 
 { #category : #'examples - annotations' }

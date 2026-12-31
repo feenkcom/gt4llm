@@ -6,7 +6,7 @@ I write the folders in a memory file system, in the layout the agents use, so th
 - {{gtMethod:GtLStoredSessionFixtures>>#codexRoot}}: a Codex folder with `session_index.jsonl` (the thread names, two for one thread and one for a thread known only from the index), a rollout (a thread's file) in `sessions/YYYY/MM/DD/`, an archived rollout of another project, a compressed rollout and a database file that the store never opens.
 - {{gtMethod:GtLStoredSessionFixtures>>#claudeStore}} and {{gtMethod:GtLStoredSessionFixtures>>#codexStore}} answer these folders read by their store; the ids are firstId, secondId and compressedId, and projectDirectory is the project folder the sessions name (a path only, never created).
 
-The helpers: writeRecords:to: writes records as JSON lines, modificationTime:forFile: sets a memory file's modification time, directory:forStoredSession: gives a stored session a project folder through its records, menuLabelsOf:for: answers the labels of the context menu that a list of sessions shows on the row of a session, rowsShownBy: the rows a list view shows once rendered, and {{gtMethod:GtLStoredSessionFixtures>>#assertViewsFor:}} checks the views of an object: every {{gtPragma:gtView}} method of its class, or of a superclass in Gt4Llm-AgentSessions or Gt4Llm-ACP, renders or is empty, a click on a list's first item gives an object, and a view of the layer says the question it answers.
+The helpers: writeRecords:to: writes records as JSON lines, modificationTime:forFile: sets a memory file's modification time, directory:forStoredSession: gives a stored session a project folder through its records, menuLabelsOf:for: answers the labels of the context menu that a list of sessions shows on the row of a session, rowsShownBy: the rows a list view shows once rendered, and {{gtMethod:GtLStoredSessionFixtures>>#assertViewsFor:}} checks the views of an object: every {{gtPragma:gtView}} method of its class, or of a superclass in Gt4Llm-AgentSessions, its viewer Gt4Llm-AgentSessions-UI or Gt4Llm-ACP, renders or is empty, a click on a list's first item gives an object, and a view of the layer or of its viewer says the question it answers.
 
 I have no examples of my own; my subclasses here are {{gtClass:GtLSessionStoreExamples}}, {{gtClass:GtLClaudeCodeStoredSessionExamples}} and {{gtClass:GtLCodexStoredSessionExamples}}. In Gt4Llm-ACP, GtLACPStoredSessionExamples and GtLACPStoredSessionSearchExamples subclass me too, and {{gtClass:GtLSessionRuleExamples}} uses my folders and my check of views. A change to my folders can change what all of them find.
 
@@ -75,7 +75,7 @@ GtLStoredSessionFixtures >> assertClickOf: aView of: anObject by: aMethod [
 
 { #category : #assertions }
 GtLStoredSessionFixtures >> assertView: aView of: anObject renders: aMethod [
-	"aView, made by aMethod for anObject, renders without error, and a click on the first item of a list gives its object without error. A view of a class of Gt4Llm-AgentSessions (a consumer's extension too) also says the question it answers, in words. A forward view is rendered as the view it forwards to, as the inspector shows it, which needs no wait for it."
+	"aView, made by aMethod for anObject, renders without error, and a click on the first item of a list gives its object without error. A view of a class of Gt4Llm-AgentSessions or of its viewer, Gt4Llm-AgentSessions-UI (a consumer's extension too), also says the question it answers, in words. A forward view is rendered as the view it forwards to, as the inspector shows it, which needs no wait for it."
 
 	| aShown aResult |
 	aShown := self shownViewOf: aView.
@@ -83,11 +83,16 @@ GtLStoredSessionFixtures >> assertView: aView of: anObject renders: aMethod [
 	self
 		assert: (aResult isOk or: [ aResult isEmpty ])
 		description: [ aMethod printString , ' fails on ' , anObject printString ].
-	self assertClickOf: aShown of: anObject by: aMethod.
-	aMethod methodClass package name = 'Gt4Llm-AgentSessions'
+	self
+		assertClickOf: aShown
+		of: anObject
+		by: aMethod.
+	(#('Gt4Llm-AgentSessions' 'Gt4Llm-AgentSessions-UI')
+		includes: aMethod methodClass package name)
 		ifTrue: [ aView
 				ifItHasContent: [ self
-						assert: (aView questions anySatisfy: [ :aQuestion | (aQuestion respondsTo: #string) not or: [ aQuestion string trimBoth notEmpty ] ])
+						assert: (aView questions
+								anySatisfy: [ :aQuestion | (aQuestion respondsTo: #string) not or: [ aQuestion string trimBoth notEmpty ] ])
 						description: [ aMethod printString , ' has no question' ] ] ]
 ]
 
@@ -98,7 +103,8 @@ GtLStoredSessionFixtures >> assertViewsFor: objects [
 			anObject class allMethods
 				do: [ :aMethod | 
 					((aMethod hasPragmaNamed: #gtView)
-						and: [ #('Gt4Llm-AgentSessions' 'Gt4Llm-ACP') includes: aMethod methodClass package name ])
+						and: [ #('Gt4Llm-AgentSessions' 'Gt4Llm-AgentSessions-UI' 'Gt4Llm-ACP')
+								includes: aMethod methodClass package name ])
 						ifTrue: [ self
 								assertView: (anObject perform: aMethod selector with: GtPhlowView empty)
 								of: anObject

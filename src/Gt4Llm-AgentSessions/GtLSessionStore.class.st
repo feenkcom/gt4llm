@@ -6,6 +6,7 @@ A consumer (a package that shows or continues these sessions) uses me to find th
 How to use me:
 - {{gtMethod:GtLSessionStore class>>#on:}}, sent to a subclass, gives the store of a root folder. {{gtMethod:GtLSessionStore class>>#forUser}} gives the user's own store: the root the agent's environment variable names, else the agent's folder in the home. `new` gives a store without a root: it refuses a read and every lookup that goes to disk, with a message that says what to send instead ({{gtMethod:GtLSessionStore>>#rootDirectoryToRead}}), and among the sessions read it has none. Examples and tests always give their own root, and fail if they reach the user's store ({{gtMethod:GtLSessionStore>>#defaultDirectory}}).
 - {{gtMethod:GtLSessionStore>>#read}} finds the sessions (readSince: only those whose files changed in a recent time); {{gtMethod:GtLSessionStore>>#sessions}} answers them, the latest first, and sessionWithId:ifAbsent: looks one up among them; allSessions also keeps those a subclass leaves out of the list (Codex's sub-agents).
+- {{gtMethod:GtLSessionStore>>#hasRead}} tells whether I have read my folder. A store made for one session that was looked up (a Claude Code session `on:` its file, a Codex thread found by storedSessionWithId:ifAbsent:) has not: its sessions are not a list to browse.
 - {{gtMethod:GtLSessionStore>>#storedSessionWithId:ifAbsent:}} finds one session by its id without reading the whole store, for a consumer that follows one conversation.
 - {{gtMethod:GtLSessionStore>>#forDirectory:}} selects the sessions of one project folder; nil is refused, since a session whose records name no folder belongs to none.
 
@@ -22,7 +23,8 @@ Class {
 		'rootDirectory',
 		'sessions',
 		'issues',
-		'rootFromFile'
+		'rootFromFile',
+		'hasRead'
 	],
 	#category : #'Gt4Llm-AgentSessions-Stores'
 }
@@ -175,11 +177,19 @@ GtLSessionStore >> gtSessionsFor: aView [
 		question: 'Which sessions does this store list, newest first, with their agent, title, project folder, id and last update?'
 ]
 
+{ #category : #testing }
+GtLSessionStore >> hasRead [
+	"Whether a read of my folder (read, readSince:) is done, so that my sessions are the list of what it holds; a missing folder counts as read. A store made to look up one session has not read."
+
+	^ hasRead
+]
+
 { #category : #initialization }
 GtLSessionStore >> initialize [
 	super initialize.
 	sessions := Dictionary new.
-	issues := OrderedCollection new
+	issues := OrderedCollection new.
+	hasRead := false
 ]
 
 { #category : #testing }
@@ -297,6 +307,7 @@ GtLSessionStore >> readSinceCutoff: cutoff [
 				issueFor: aRoot
 				line: nil
 				description: 'Storage directory is absent'.
+			hasRead := true.
 			^ self ].
 	[ cutoff
 		ifNil: [ self readSessions ]
@@ -306,7 +317,8 @@ GtLSessionStore >> readSinceCutoff: cutoff [
 			self
 				issueFor: aRoot
 				line: nil
-				description: error messageText ]
+				description: error messageText ].
+	hasRead := true
 ]
 
 { #category : #accessing }

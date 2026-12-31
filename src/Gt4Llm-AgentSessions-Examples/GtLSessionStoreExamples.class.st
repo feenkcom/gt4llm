@@ -2,7 +2,9 @@
 I test how a store finds the sessions that Claude Code and Codex keep in their folders, and how a query picks the sessions of one project.
 
 Most examples read the small folders of my superclass {{gtClass:GtLStoredSessionFixtures}}; the others write their own in a memory file system. They cover:
-- reading a store: {{gtMethod:GtLSessionStore>>#read}} finds its sessions with their title, project folder and times, without keeping the conversation ({{gtMethod:GtLSessionStoreExamples>>#claudeStore}})
+- reading a store: {{gtMethod:GtLSessionStore>>#read}} finds its sessions with their title, project folder and times, without keeping the conversation ({{gtMethod:GtLSessionStoreExamples>>#claudeStore}}); a store made to look up one session has not read its folder ({{gtMethod:GtLSessionStoreExamples>>#aStoreHasReadOnlyOnceItReadItsFolder}})
+- a store has read once its read is done, not while it runs, so that a session asked for meanwhile is not taken from a part of the folder ({{gtMethod:GtLSessionStoreExamples>>#aStoreHasReadOnceItsReadIsDone}})
+- the text a search for sessions matches names the title, project folder, id, time and agent of a session ({{gtMethod:GtLSessionStoreExamples>>#searchTextNamesTitleFolderIdTimeAndAgent}}), its time in local time to the minute, as a viewer shows it ({{gtMethod:GtLSessionStoreExamples>>#searchTextShowsTheTimeAsAViewerShowsIt}})
 - a Codex rollout (a thread's file) is read only up to its header, the session_meta record ({{gtMethod:GtLSessionStoreExamples>>#codexHeaderStopsBeforeConversation}})
 - queries: {{gtMethod:GtLSessionStore>>#forDirectory:}} picks the sessions of one project (never of nil) and those whose project is not known yet, and a session is found by its id ({{gtMethod:GtLSessionStoreExamples>>#codexProjectQuery}})
 - what can be wrong on disk: a missing folder, a broken line, a file whose name disagrees with the id inside it; each is an issue of the store or of its session, never a failed read
@@ -66,6 +68,50 @@ GtLSessionStoreExamples >> aStoreChecksItsSessionsOnlyWhenAsked [
 	self assert: ((store sessionWithId: 'broken-line') issues collect: [ :anIssue | anIssue lineNumber ]) asArray equals: #(2).
 	self assert: (store allSessions noneSatisfy: [ :aSession | aSession hasRawBytes or: [ aSession hasParsedRecords ] ]).
 	^ store
+]
+
+{ #category : #examples }
+GtLSessionStoreExamples >> aStoreHasReadOnceItsReadIsDone [
+	"While a store reads its folder it has not read it yet: only the finished read makes its sessions the list of what the folder holds."
+
+	<gtExample>
+	<return: #GtLCountingClaudeCodeSessionStore>
+	| aStore aGate aDone |
+	aStore := GtLCountingClaudeCodeSessionStore on: self claudeRoot.
+	aGate := Semaphore new.
+	aDone := Semaphore new.
+	aStore readGate: aGate.
+	[ [ aStore read.
+	aDone signal ] forkAt: Processor activePriority + 1.
+	self assert: aStore readGate isNil.
+	self assert: aStore hasRead not ] ensure: [ aGate signal ].
+	self assert: (aDone waitTimeoutMilliseconds: 5000) not.
+	self assert: aStore hasRead.
+	self assert: aStore sessions notEmpty.
+	^ aStore
+]
+
+{ #category : #examples }
+GtLSessionStoreExamples >> aStoreHasReadOnlyOnceItReadItsFolder [
+	"A store has read its folder once it was sent read: its sessions are then the list of what the folder holds. The store a Claude Code session gets when it is made on its file, and the one a Codex thread gets when it is looked up by its id, have not: they hold that one session, or none."
+
+	<gtExample>
+	<return: #GtLClaudeCodeSessionStore>
+	| aStore aClaudeSession aCodexSession |
+	aStore := GtLClaudeCodeSessionStore on: self claudeRoot.
+	self assert: aStore hasRead not.
+	aStore read.
+	self assert: aStore hasRead.
+	aClaudeSession := GtLClaudeCodeStoredSession
+			on: (aStore sessionWithId: self firstId) file.
+	self assert: aClaudeSession store hasRead not.
+	self assert: aClaudeSession store sessions isEmpty.
+	aCodexSession := (GtLCodexSessionStore on: self codexRoot)
+			storedSessionWithId: self firstId
+			ifAbsent: [ nil ].
+	self assert: aCodexSession store hasRead not.
+	self assert: aCodexSession store allSessions asArray equals: {aCodexSession}.
+	^ aStore
 ]
 
 { #category : #examples }
@@ -350,6 +396,39 @@ GtLSessionStoreExamples >> reloadCompletesPartialTranscript [
  self assert: query unresolvedSessions isEmpty.
  self assert: store sessionIssues isEmpty.
  ^ query
+]
+
+{ #category : #examples }
+GtLSessionStoreExamples >> searchTextNamesTitleFolderIdTimeAndAgent [
+	"The text a search for sessions matches holds a session's title, project folder, id, last update to the minute and agent, all of them read when the session was listed: making it reads no conversation."
+
+	<gtExample>
+	<return: #GtLCodexStoredSession>
+	| aSession aText |
+	aSession := self codexStore sessionWithId: self firstId.
+	aText := aSession searchText.
+	{'Current title'.
+		self projectDirectory fullName.
+		self firstId.
+		aSession timeText.
+		'Codex'} do: [ :each | self assert: (aText includesSubstring: each) ].
+	self assert: aSession hasRawBytes not.
+	self assert: aSession hasParsedRecords not.
+	^ aSession
+]
+
+{ #category : #examples }
+GtLSessionStoreExamples >> searchTextShowsTheTimeAsAViewerShowsIt [
+	"A session's time is its last update, else its creation, in local time to the minute (timeText): the time its viewer shows, which a search for sessions matches. Codex writes its times in UTC."
+
+	<gtExample>
+	<return: #GtLCodexStoredSession>
+	| aSession |
+	aSession := self codexStore sessionWithId: self firstId.
+	self assert: aSession updatedAt offset equals: Duration zero.
+	self assert: aSession timeText equals: aSession updatedAt asLocal printToMinute.
+	self assert: (aSession searchText includesSubstring: aSession timeText).
+	^ aSession
 ]
 
 { #category : #examples }

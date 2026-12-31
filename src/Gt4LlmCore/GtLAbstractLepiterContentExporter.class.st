@@ -1,6 +1,7 @@
 "
 I am the abstract exporter of Lepiter pages and snippets to markdown text.
 I write every snippet type; my subclasses decide how text snippets and example snippets are written.
+I write the snippets in reading order, a parent before its children, with one blank line between two of them at any depth and none after the last ({{gtMethod:GtLAbstractLepiterContentExporter>>#visitInReadingOrder:}}), so a page whose snippets are nested reads as one markdown document; pages given one by one are separated the same way, once, and an empty page adds nothing.
 Add the content with page: or content:, then send export, or exportOn: with a stream.
 "
 Class {
@@ -12,7 +13,8 @@ Class {
 		'startHeaderLevel',
 		'toExport',
 		'level',
-		'errorPages'
+		'errorPages',
+		'separatorIsDue'
 	],
 	#category : #'Gt4LlmCore-Exporter'
 }
@@ -59,9 +61,10 @@ GtLAbstractLepiterContentExporter >> export [
 GtLAbstractLepiterContentExporter >> exportOn: aStream [
 	stream := aStream.
 	level := 0.
+	separatorIsDue := false.
 	toExport
 		do: [ :each | 
-			[ self visit: each ]
+			[ self visitInReadingOrder: each ]
 				on: Error
 				do: [ :ex | 
 					strictMode
@@ -163,12 +166,11 @@ GtLAbstractLepiterContentExporter >> visitChangesSnippet: aLeChangesSnippet [
 
 { #category : #'as yet unclassified' }
 GtLAbstractLepiterContentExporter >> visitChildren: aSnippet [
+	"Called once the snippet's own content is written: its children follow it after a separator, as any next snippet does."
+
+	separatorIsDue := true.
 	level := level + 1.
-	aSnippet children size > 0 ifTrue: [ self linebreaks ].
-	aSnippet
-		childrenDo: [ :aChild | 
-			aChild acceptVisitor: self.
-			self linebreaks ].
+	aSnippet childrenDo: [ :aChild | self visitInReadingOrder: aChild ].
 	level := level - 1
 ]
 
@@ -198,6 +200,16 @@ GtLAbstractLepiterContentExporter >> visitGemStoneSnippet: aLeGemStoneSnippet [
 	self visitChildren: aLeGemStoneSnippet
 ]
 
+{ #category : #visiting }
+GtLAbstractLepiterContentExporter >> visitInReadingOrder: aContent [
+	"One separator between two snippets, whatever their depth, and none before the first or after the last: a nested page reads as one markdown document. A page is no snippet: it adds no separator of its own, so pages given one by one are separated once, and an empty page not at all."
+
+	aContent isPage ifTrue: [ ^ aContent acceptVisitor: self ].
+	separatorIsDue ifTrue: [ self linebreaks ].
+	aContent acceptVisitor: self.
+	separatorIsDue := true
+]
+
 { #category : #'as yet unclassified' }
 GtLAbstractLepiterContentExporter >> visitJavaScriptSnippet: aLeJavaScriptSnippet [
 	self codeSnippet: aLeJavaScriptSnippet code labelled: 'javascript'.
@@ -218,10 +230,8 @@ GtLAbstractLepiterContentExporter >> visitPage: aLePage [
 
 	self linebreaks.
 "
-	aLePage
-		childrenDo: [ :aChild | 
-			aChild acceptVisitor: self.
-			self linebreaks ]
+
+	aLePage childrenDo: [ :aChild | self visitInReadingOrder: aChild ]
 ]
 
 { #category : #'as yet unclassified' }

@@ -42,17 +42,18 @@ GtLClaudeCodeTitleRule >> firstLines [
 
 { #category : #'finding titles' }
 GtLClaudeCodeTitleRule >> firstPromptLine [
-	"The first line of the first prompt the user typed in the first window (not a sub-agent's), or nil. Only the lines of user records are decoded."
+	"The first line of the first prompt the user typed in the first window (not a sub-agent's), or nil. Only the lines of user records are decoded, in order, up to that prompt."
 
-	^ (session titleEntriesOfRawLines: self firstLines markers: #('"user"'))
-		detect: [ :each | 
+	^ (session
+		firstEntryOfRawLines: self firstLines
+		markers: #('"user"')
+		satisfying: [ :each | 
 			each isUserPrompt
-				and: [ each text notEmpty and: [ each isSubagentContent not ] ] ]
-		ifFound: [ :aPrompt | 
+				and: [ each text notEmpty and: [ each isSubagentContent not ] ] ])
+		ifNotNil: [ :aPrompt | 
 			aPrompt text lines
 				ifEmpty: [ aPrompt text ]
 				ifNotEmpty: [ :theLines | theLines first ] ]
-		ifNone: [ nil ]
 ]
 
 { #category : #views }

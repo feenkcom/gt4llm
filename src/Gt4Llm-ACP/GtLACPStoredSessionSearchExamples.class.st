@@ -1,5 +1,5 @@
 "
-I exercise the search for stored sessions in the conversations overview: titles and ids of Claude Code and Codex sessions are found without loading them, a session found by the world's search opens its plain view without starting an adapter, and a Continue whose load fails reports it and registers nothing. The stores read the fixture folders of {{gtClass:GtLStoredSessionFixtures}}.
+I exercise the search for stored sessions in the conversations overview: titles and ids of Claude Code and Codex sessions are found without loading them, and the preview of a session found reads no conversation ({{gtMethod:GtLACPStoredSessionSearchExamples>>#storedSessionSearchPreviewReadsNoConversation}}); a session found by the world's search opens on the stored session's viewer without starting an adapter ({{gtMethod:GtLACPStoredSessionSearchExamples>>#worldStoredSessionSearchOpensTheSessionViewer}}), and the sessions shown in its place get the overview's registry ({{gtMethod:GtLACPStoredSessionSearchExamples>>#openedSessionHandsItsRegistryToTheSessionsShownInItsPlace}}); a Continue whose load fails reports it and registers nothing. The stores read the fixture folders of {{gtClass:GtLStoredSessionFixtures}}.
 "
 Class {
 	#name : #GtLACPStoredSessionSearchExamples,
@@ -44,7 +44,7 @@ GtLACPStoredSessionSearchExamples >> candidatesIn: aSpotter [
 
 { #category : #examples }
 GtLACPStoredSessionSearchExamples >> failedContinueLeavesRegistryUnchanged [
-	"A stored session selected in an overview opens its plain view, with the overview's registry handed to it. Continue on that view, with a load that fails, gives one notification from its own process, opens no chat and registers nothing, in the overview's registry or the image's; the client keeps no session, and the adapter was asked to load once."
+	"A stored session selected in an overview opens on its viewer, with the overview's registry handed to it. Continue in the viewer's toolbar, with a load that fails, gives one notification from its own process, opens no chat and registers nothing, in the overview's registry or the image's; the client keeps no session, and the adapter was asked to load once."
 
 	<gtExample>
 	| registry overview stored transport respond pager scripter deadline imageCount |
@@ -133,6 +133,30 @@ GtLACPStoredSessionSearchExamples >> openWorldStoredSessionSearchIn: aScripter [
 ]
 
 { #category : #examples }
+GtLACPStoredSessionSearchExamples >> openedSessionHandsItsRegistryToTheSessionsShownInItsPlace [
+	"The overview hands a stored session it opens its registry, and a preparation that hands the same registry to each session a viewer shows in its place (as the viewer's navigation does when it switches)."
+
+	<gtExample>
+	<return: #GtLClaudeCodeStoredSession>
+	| registry overview store stored other |
+	registry := GtLACPStoredSessionSearchRegistryForExamples new
+			stores: Dictionary new;
+			yourself.
+	overview := GtLConversationOverview
+			forChatRegistry: GtLChatRegistry new
+			acpRegistry: registry.
+	store := (GtLClaudeCodeSessionStore on: self claudeRoot) read.
+	stored := store sessionWithId: self firstId.
+	other := store sessionWithId: self secondId.
+	overview openStoredSession: stored from: BlElement new.
+	self assert: stored acpRegistry == registry.
+	self assert: other acpRegistry ~~ registry.
+	stored sessionPreparation value: other.
+	self assert: other acpRegistry == registry.
+	^ other
+]
+
+{ #category : #examples }
 GtLACPStoredSessionSearchExamples >> storedSessionSearchFindsTitlesAndIdsWithoutLoading [
 	<gtExample>
 	| registry overview scripter |
@@ -160,6 +184,46 @@ GtLACPStoredSessionSearchExamples >> storedSessionSearchFindsTitlesAndIdsWithout
 	^ scripter
 ]
 
+{ #category : #examples }
+GtLACPStoredSessionSearchExamples >> storedSessionSearchPreviewReadsNoConversation [
+	"Highlighting a stored session that the overview's search found previews its details: no conversation is read, nor any line beyond those listing read."
+
+	<gtExample>
+	<return: #BlScripter>
+	| store registry overview scripter linesBefore |
+	store := GtLCountingClaudeCodeSessionStore on: self claudeRoot.
+	registry := GtLACPStoredSessionSearchRegistryForExamples new
+			stores: {GtLClaudeCodeSessionStore -> store.
+					GtLCodexSessionStore -> (GtLCodexSessionStore on: self codexRoot)}
+					asDictionary;
+			yourself.
+	overview := GtLConversationOverview
+			forChatRegistry: GtLChatRegistry new
+			acpRegistry: registry.
+	scripter := GtSpotterByScripterExamples new spotterElementOnStart: overview.
+	scripter extent: 1000 @ 650.
+	self typeSearch: 'readme check' in: scripter.
+	self assertCandidates: {'Claude Code' -> self firstId} in: scripter.
+	linesBefore := store sessions collect: [ :each | each linesRead ].
+	scripter wait
+		onSpaceRoot;
+		forElementCondition: [ :aRoot | 
+				(aRoot query // BrLabel) all
+					anySatisfy: [ :each | each text asString = 'Session ID' ] ]
+			timeout: 5 seconds;
+		play.
+	self
+		assert: (store sessions
+				allSatisfy: [ :each | 
+					each readCount = 0
+						and: [ each hasRawBytes not and: [ each hasParsedRecords not ] ] ]).
+	self
+		assert: (store sessions collect: [ :each | each linesRead ])
+		equals: linesBefore.
+	self assert: registry sessions isEmpty.
+	^ scripter
+]
+
 { #category : #fixtures }
 GtLACPStoredSessionSearchExamples >> typeSearch: aString in: aScripter [
 	aScripter do
@@ -170,8 +234,8 @@ GtLACPStoredSessionSearchExamples >> typeSearch: aString in: aScripter [
 ]
 
 { #category : #examples }
-GtLACPStoredSessionSearchExamples >> worldStoredSessionSearchOpensThePlainView [
-	"A stored session found by the world's conversation search opens its plain view, from disk, in a tab of its own, with the overview's registry handed to it. No adapter starts and nothing is registered until Continue."
+GtLACPStoredSessionSearchExamples >> worldStoredSessionSearchOpensTheSessionViewer [
+	"A stored session found by the world's conversation search opens from disk in a tab of its own, on its viewer (whose title, #'stored-session-title', is the session's), with the overview's registry handed to it. No adapter starts and nothing is registered until Continue."
 
 	<gtExample>
 	| stored transport fixtureStore registry scripter world isOpenIn |
@@ -188,8 +252,8 @@ GtLACPStoredSessionSearchExamples >> worldStoredSessionSearchOpensThePlainView [
 					GtLCodexSessionStore -> fixtureStore} asDictionary;
 			yourself.
 	isOpenIn := [ :anElement | 
-		(anElement query // GtInspector) all
-			anySatisfy: [ :each | each objectHolder object == stored ] ].
+		(anElement query // #'stored-session-title') all
+			anySatisfy: [ :each | each text asString = stored title ] ].
 	scripter := GtLWorldConversationOverviewDropdownExamples new
 			scripterWithACPRegistry: registry.
 	scripter extent: 1400 @ 900.

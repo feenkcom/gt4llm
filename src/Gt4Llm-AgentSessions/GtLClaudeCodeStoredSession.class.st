@@ -9,7 +9,7 @@ Listing me reads little. My project folder and creation time come from the first
 Records of another session in my file are skipped. My Title rule view shows what each step of the rule finds; my Title evidence view, each title candidate ({{gtClass:GtLClaudeCodeTitleRecord}}), the step that reads it and why it was taken or not; my Metadata records view, which line gave my project folder.
 
 My sub-agents:
-- those with a file of their own (a sidecar, under `<session id>/subagents/`), nested and workflow ones too, are {{gtMethod:GtLClaudeCodeStoredSession>>#subagentSessions}}, each a {{gtClass:GtLClaudeCodeSubagentSession}}; {{gtMethod:GtLClaudeCodeStoredSession>>#subagentSessionsOfCall:}} finds those one call started;
+- those with a file of their own (a sidecar, under `<session id>/subagents/`), nested and workflow ones too, are {{gtMethod:GtLClaudeCodeStoredSession>>#subagentSessions}}, each a {{gtClass:GtLClaudeCodeSubagentSession}}; {{gtMethod:GtLClaudeCodeStoredSession>>#subagentSessionsOfCall:}} finds those one call started, and {{gtMethod:GtLClaudeCodeStoredSession>>#subagentSessionsOfCall:withLinks:}} does so with the links of entries already read, among the sidecars I read last ({{gtMethod:GtLClaudeCodeStoredSession>>#knownSubagentSessions}}), which {{gtMethod:GtLClaudeCodeStoredSession>>#refreshSubagentSessions}} reads again when the folders that hold them changed ({{gtMethod:GtLClaudeCodeStoredSession>>#subagentFilesSignature}});
 - those kept inline in my file, as side chains (records marked isSidechain), are read as entries of mine.
 
 {{gtMethod:GtLClaudeCodeStoredSession>>#tokenCountsByModelWithSubagents}} counts my tokens and my sub-agents' per model, as Claude Code's /usage does. Claude Code deletes old sidecars: the calls whose sidecar is gone are {{gtMethod:GtLClaudeCodeStoredSession>>#subagentCallsWithoutSidecar}}, and their tokens are not counted.
@@ -28,7 +28,9 @@ Class {
 		'directoryRecordSelection',
 		'copies',
 		'titleWindows',
-		'modificationTime'
+		'modificationTime',
+		'knownSubagentSessions',
+		'subagentFilesSignature'
 	],
 	#category : #'Gt4Llm-AgentSessions-Claude Code'
 }
@@ -72,6 +74,30 @@ GtLClaudeCodeStoredSession >> createdAt [
 					ifNotNil: [ :record | 
 						(record rawData at: 'timestamp' ifAbsent: [ nil ])
 							ifNotNil: [ :timestamp | [ (DateAndTime fromString: timestamp) asUTC ] on: Error do: [ :error | nil ] ] ] ]
+]
+
+{ #category : #private }
+GtLClaudeCodeStoredSession >> decodeRawLines: theLines markers: theMarkers into: aBatch while: aBlock [
+	"Decode each line holding one of the markers (UTF-8) with my own decoder into aBatch, in order, as long as aBlock answers true after a decoded line; records of another session are skipped."
+
+	| aDecoder anId |
+	aDecoder := self newDecoder.
+	anId := self sessionId.
+	theLines
+		doWithIndex: [ :aLine :i | 
+			(theMarkers anySatisfy: [ :each | aLine includesSubstring: each ])
+				ifTrue: [ ([ (NeoJSONReader on: aLine asByteArray utf8Decoded readStream)
+						mapClass: OrderedDictionary;
+						next ] on: Error do: [ :e | nil ])
+						ifNotNil: [ :aRecord | 
+							(aRecord isDictionary
+								and: [ (aRecord at: 'sessionId' ifAbsent: [ anId ]) = anId ])
+								ifTrue: [ aDecoder
+										decode: aRecord
+										line: i
+										offset: nil
+										into: aBatch.
+									aBlock value ifFalse: [ ^ self ] ] ] ] ]
 ]
 
 { #category : #accessing }
@@ -128,6 +154,35 @@ GtLClaudeCodeStoredSession >> findDirectoryRecord [
 	self
 		metadataRecordsDo: [ :record | (matches value: record) ifTrue: [ ^ record ] ].
 	^ nil
+]
+
+{ #category : #private }
+GtLClaudeCodeStoredSession >> firstEntryOfRawLines: theLines markers: theMarkers satisfying: aBlock [
+	"The first entry that aBlock accepts of the lines holding one of the markers, decoded in order as titleEntriesOfRawLines:markers: decodes them; the lines after its line are not decoded. Nil when there is none."
+
+	| aBatch aCount aFound |
+	aBatch := GtLSessionEntryBatch new.
+	aCount := 0.
+	self
+		decodeRawLines: theLines
+		markers: theMarkers
+		into: aBatch
+		while: [ [ aFound isNil and: [ aCount < aBatch entries size ] ]
+				whileTrue: [ aCount := aCount + 1.
+					(aBlock value: (aBatch entries at: aCount))
+						ifTrue: [ aFound := aBatch entries at: aCount ] ].
+			aFound isNil ].
+	^ aFound
+]
+
+{ #category : #searching }
+GtLClaudeCodeStoredSession >> firstPromptLine [
+	"The first line of my first prompt, as the last step of my title rule reads it: in the first 64 KB of my file only; empty when there is none."
+
+	file ifNil: [ ^ '' ].
+	^ [ self titleRule firstPromptLine ifNil: [ '' ] ]
+		on: Error
+		do: [ :anError | '' ]
 ]
 
 { #category : #reading }
@@ -253,6 +308,21 @@ GtLClaudeCodeStoredSession >> issues [
 	^ result
 ]
 
+{ #category : #accessing }
+GtLClaudeCodeStoredSession >> knownSubagentSessions [
+	"My sidecars as I last read them (readSubagentSessions), read the first time asked: what a call's sub-agents are found among (subagentSessionsOfCall:withLinks:), so that a view that counts or names them reads no file. refreshSubagentSessions reads them again when their files changed."
+
+	^ knownSubagentSessions ifNil: [ self readSubagentSessions ]
+]
+
+{ #category : #private }
+GtLClaudeCodeStoredSession >> knownSubagentSessionsSignature [
+	"The files and titles of the sidecars I read last."
+
+	^ (knownSubagentSessions ifNil: [ #() ])
+		collect: [ :each | each file fullName -> each title ]
+]
+
 { #category : #private }
 GtLClaudeCodeStoredSession >> lineCountOf: theLines [
 	| aCount |
@@ -361,6 +431,33 @@ GtLClaudeCodeStoredSession >> parseSidecarRecords [
 			#() ]
 ]
 
+{ #category : #accessing }
+GtLClaudeCodeStoredSession >> readSubagentSessions [
+	"Reads my sidecars again and keeps them with their titles, and a workflow agent with the time of its first record (knownSubagentSessions), with what tells whether their files change (subagentFilesSignature). A sidecar read before stays the same object, with its meta and title, unless its meta was not written yet, its title was empty (its file empty still) or, for a workflow agent, its file had no record. Answers them."
+
+	| aSignature theKept theRead |
+	aSignature := self subagentFilesSignature.
+	theKept := Dictionary new.
+	knownSubagentSessions
+		ifNotNil: [ :theSessions | 
+			theSessions
+				do: [ :each | 
+					(each agentType notNil
+						and: [ each title notEmpty and: [ each hasFirstRecordRead ] ])
+						ifTrue: [ theKept at: each file fullName put: each ] ] ].
+	theRead := self subagentFiles
+			collect: [ :each | 
+				theKept
+					at: each fullName
+					ifAbsent: [ GtLClaudeCodeSubagentSession on: each parent: self ] ].
+	theRead
+		do: [ :each | 
+			each title.
+			each hasFirstRecordRead ifFalse: [ each readStartedAt ] ].
+	subagentFilesSignature := aSignature.
+	^ knownSubagentSessions := theRead
+]
+
 { #category : #private }
 GtLClaudeCodeStoredSession >> recordFrom: aDictionary [
 	^ self metadataRecordClass from: aDictionary
@@ -370,6 +467,20 @@ GtLClaudeCodeStoredSession >> recordFrom: aDictionary [
 GtLClaudeCodeStoredSession >> records [
 	^ self allRecords
 		select: [ :record | GtLClaudeCodeMetadataRecord includesMetadata: record rawData ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeStoredSession >> refreshSubagentSessions [
+	"Reads my sidecars again when their files changed since I read them, or may have (subagentFilesSignature), and answers whether what I know of them changed (another file or another title). Sent outside any chat's lock: by a consumer that follows my file, after each read, and when a chat of mine is made (GtLSessionChat class>>#on:includingLeftBranches:), so that a chat made again after my files changed (the stored-session viewer's Refresh) finds them as they are. Whatever call started them (an Agent or Task call, a background Agent call, a nested sub-agent, a Workflow call), a sub-agent's file and meta are added to one of those folders, so no guess of which call still runs is needed."
+
+	| aSignature theBefore |
+	aSignature := self subagentFilesSignature.
+	(knownSubagentSessions notNil
+		and: [ aSignature notNil and: [ aSignature = subagentFilesSignature ] ])
+		ifTrue: [ ^ false ].
+	theBefore := self knownSubagentSessionsSignature.
+	self readSubagentSessions.
+	^ theBefore ~= self knownSubagentSessionsSignature
 ]
 
 { #category : #reading }
@@ -440,6 +551,50 @@ GtLClaudeCodeStoredSession >> subagentCallsWithoutSidecar [
 ]
 
 { #category : #accessing }
+GtLClaudeCodeStoredSession >> subagentFiles [
+	"The files of my sub-agents (subagentSessions), in path order."
+
+	| aFolder |
+	file ifNil: [ ^ #() ].
+	aFolder := self subagentsFolder.
+	aFolder isDirectory ifFalse: [ ^ #() ].
+	^ (aFolder allChildrenMatching: 'agent-*.jsonl')
+		sorted: [ :a :b | a fullName <= b fullName ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeStoredSession >> subagentFilesSignature [
+	"What changes when my sub-agents' files are added or removed where Claude Code keeps them (subagentSessions): the modification times of my subagents folder, of its workflows folder and of each run's folder in it (a folder's time changes when a file is added to it or removed from it), with the sizes of the files of the sidecars I read whose title was empty or, for a workflow's agent, that had no record yet (their first record may have come since). Nil while one of those folders changed in the last two seconds, since a time to the second does not tell two changes of the same second apart: the files are read again then. No file is opened, and of the folders only the workflows folder is listed."
+
+	| aFolder theFolders aRecent theParts |
+	file ifNil: [ ^ #() ].
+	aFolder := self subagentsFolder.
+	aFolder isDirectory ifFalse: [ ^ #() ].
+	theFolders := OrderedCollection with: aFolder.
+	(aFolder / 'workflows') isDirectory
+		ifTrue: [ theFolders
+				add: aFolder / 'workflows';
+				addAll: ((aFolder / 'workflows') directories
+						sorted: [ :a :b | a basename <= b basename ]) ].
+	aRecent := DateAndTime now - 2 seconds.
+	theParts := theFolders
+			collect: [ :each | 
+				| aTime |
+				aTime := each modificationTime.
+				aTime > aRecent ifTrue: [ ^ nil ].
+				each fullName -> aTime ].
+	knownSubagentSessions
+		ifNotNil: [ :theSessions | 
+			theSessions
+				do: [ :each | 
+					(each title isEmpty or: [ each hasFirstRecordRead not ])
+						ifTrue: [ theParts
+								add: each file fullName
+										-> ([ each file size ] on: FileSystemError do: [ :anError | nil ]) ] ] ].
+	^ theParts asArray
+]
+
+{ #category : #accessing }
 GtLClaudeCodeStoredSession >> subagentIdsWithFiles [
 	^ self subagentSessions collect: [ :each | each agentId ]
 ]
@@ -451,23 +606,49 @@ GtLClaudeCodeStoredSession >> subagentSessionOfCall: aToolUseId [
 
 { #category : #accessing }
 GtLClaudeCodeStoredSession >> subagentSessions [
-	"Claude Code keeps each sub-agent in <id>/subagents/agent-<aid>.jsonl, a workflow's agents in <id>/subagents/workflows/<run>/agent-<aid>.jsonl, each with the call that started it (toolUseId, in my file or, nested, in another sub-agent's) in agent-<aid>.meta.json."
-	| aFolder |
-	file ifNil: [ ^ #() ].
-	aFolder := self subagentsFolder.
-	aFolder isDirectory ifFalse: [ ^ #() ].
-	^ ((aFolder allChildrenMatching: 'agent-*.jsonl') sorted: [ :a :b | a fullName <= b fullName ])
+	"Claude Code keeps each sub-agent in <id>/subagents/agent-<aid>.jsonl, a workflow's agents in <id>/subagents/workflows/<run>/agent-<aid>.jsonl, each with the call that started it (toolUseId, in my file or, nested, in another sub-agent's) in agent-<aid>.meta.json. Read from the disk each time; what a call's sub-agents are found among is kept (knownSubagentSessions)."
+
+	^ self subagentFiles
 		collect: [ :each | GtLClaudeCodeSubagentSession on: each parent: self ]
 ]
 
 { #category : #accessing }
 GtLClaudeCodeStoredSession >> subagentSessionsOfCall: aToolUseId [
-	"The sub-agent files a call started: an Agent call's one (meta toolUseId), a Workflow call's agents (the run folder named by the call's result taskId; their meta has no toolUseId)."
-	| theDirect aRun |
-	theDirect := self subagentSessions select: [ :each | each toolUseId = aToolUseId ].
+	"The sub-agent files a call started (subagentSessionsOfCall:withLinks:), my file read for its links only when the call has no sidecar of its own."
+
+	^ self
+		subagentSessionsOfCall: aToolUseId
+		withLinks: [ self readEntries entriesOfKind: GtLSessionSubagentLink ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeStoredSession >> subagentSessionsOfCall: aToolUseId withLinks: aBlock [
+	"The sub-agent files a call started, among those I know (knownSubagentSessions): an Agent call's one (meta toolUseId), a Workflow call's agents (the run folder its link names, status #workflowRun; their meta has no toolUseId). aBlock answers the sub-agent links of my entries; it is evaluated only for a call without a sidecar of its own, so a consumer that read my entries gives their links and nothing is read again."
+
+	| theSidecars theDirect aRun |
+	theSidecars := self knownSubagentSessions.
+	theDirect := theSidecars select: [ :each | each toolUseId = aToolUseId ].
 	theDirect ifNotEmpty: [ ^ theDirect ].
-	aRun := (self readEntries entriesOfKind: GtLSessionSubagentLink) detect: [ :each | each toolUseId = aToolUseId and: [ each status = #workflowRun ] ] ifNone: [ ^ #() ].
-	^ self subagentSessions select: [ :each | each workflowRun = aRun agentId ]
+	aRun := aBlock value
+			detect: [ :each | each toolUseId = aToolUseId and: [ each status = #workflowRun ] ]
+			ifNone: [ ^ #() ].
+	^ theSidecars select: [ :each | each workflowRun = aRun agentId ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeStoredSession >> subagentSessionsOfUnnamedRunsWithLinks: theLinks from: aStart to: anEnd [
+	"The agents, among the sidecars I know, of the workflow runs that no link of my entries names (status #workflowRun) and whose first record came at aStart or after, and before anEnd when there is one: those of a Workflow call that has no result yet, since its result names its run; not those of an earlier Workflow whose result named none (an interrupted one). An agent whose file has no record yet is not counted."
+
+	| theNamed |
+	theNamed := (theLinks select: [ :each | each status = #workflowRun ])
+			collect: [ :each | each agentId ].
+	^ self knownSubagentSessions
+		select: [ :each | 
+			each workflowRun notNil
+				and: [ (theNamed includes: each workflowRun) not
+						and: [ each startedAt notNil
+								and: [ (aStart isNil or: [ each startedAt >= aStart ])
+										and: [ anEnd isNil or: [ each startedAt < anEnd ] ] ] ] ] ]
 ]
 
 { #category : #accessing }
@@ -497,14 +678,14 @@ GtLClaudeCodeStoredSession >> title [
 { #category : #private }
 GtLClaudeCodeStoredSession >> titleEntriesOfRawLines: theLines markers: theMarkers [
 	"Entries of the lines holding one of the markers, each decoded (UTF-8) only then, by my own decoder (a sub-agent's file is its own conversation); records of another session are skipped."
-	| aDecoder aBatch anId |
-	aDecoder := self newDecoder.
+
+	| aBatch |
 	aBatch := GtLSessionEntryBatch new.
-	anId := self sessionId.
-	theLines doWithIndex: [ :aLine :i |
-		(theMarkers anySatisfy: [ :each | aLine includesSubstring: each ])
-			ifTrue: [ ([ (NeoJSONReader on: aLine asByteArray utf8Decoded readStream) mapClass: OrderedDictionary; next ] on: Error do: [ :e | nil ])
-					ifNotNil: [ :aRecord | (aRecord isDictionary and: [ (aRecord at: 'sessionId' ifAbsent: [ anId ]) = anId ]) ifTrue: [ aDecoder decode: aRecord line: i offset: nil into: aBatch ] ] ] ].
+	self
+		decodeRawLines: theLines
+		markers: theMarkers
+		into: aBatch
+		while: [ true ].
 	^ aBatch entries
 ]
 

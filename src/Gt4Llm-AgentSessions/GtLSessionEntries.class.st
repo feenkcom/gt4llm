@@ -1,9 +1,9 @@
 "
-I am a session file read to its end: its entries in file order, with what a plain view of the session needs.
+I am a session file read to its end, or a read that follows a growing file batch by batch ({{gtMethod:GtLSessionEntries>>#addBatch:}}): its entries in file order, with what a plain view of the session needs.
 
 {{gtMethod:GtLSessionEntryReader>>#readAll}} makes me, and so does {{gtMethod:GtLFileStoredSession>>#readEntries}} of a stored session. A plain view of a session shows the conversation as its file says it, without any consumer's model: my Conversation view is one, and {{gtMethod:GtLSessionEntries>>#conversationEntries}} are the entries it shows (an entry says whether it belongs there with {{gtMethod:GtLSessionEntry>>#isConversationEntry}}). I answer:
 - those entries (of left branches too), all entries of the main conversation ({{gtMethod:GtLSessionEntries>>#mainEntries}}) and those of a sub-agent ({{gtMethod:GtLSessionEntries>>#subagentEntriesOf:}}; {{gtMethod:GtLSessionEntries>>#subagentEntriesOfCall:}} also finds a sub-agent's own file when I was read from a stored session);
-- the latest branch, the one Claude Code resumes ({{gtMethod:GtLSessionEntries>>#branches}}, a {{gtClass:GtLClaudeCodeBranches}});
+- the latest branch, the one Claude Code resumes ({{gtMethod:GtLSessionEntries>>#branches}}, a {{gtClass:GtLClaudeCodeBranches}}, which grow with the batches once found);
 - the title under the one title rule of stored sessions ({{gtMethod:GtLSessionEntries>>#title}});
 - the tokens per model of the main conversation, each request once and without the sub-agents ({{gtMethod:GtLSessionEntries>>#tokenCountsByModel}}; with them: {{gtMethod:GtLClaudeCodeStoredSession>>#tokenCountsByModelWithSubagents}}).
 
@@ -56,6 +56,8 @@ GtLSessionEntries class >> sumOfUsages: theUsages [
 
 { #category : #adding }
 GtLSessionEntries >> addBatch: aBatch [
+	"Adds one more batch of a read; the branches, once found, grow with it (GtLClaudeCodeBranches>>#addRecords:entries:)."
+
 	aBatch isRestart ifTrue: [ self reset ].
 	entries addAll: aBatch entries.
 	records addAll: aBatch records.
@@ -63,12 +65,18 @@ GtLSessionEntries >> addBatch: aBatch [
 	recordCount := recordCount + aBatch recordCount.
 	recordTypes addAll: aBatch recordTypes.
 	aBatch lastTime ifNotNil: [ :aTime | lastTime := aTime ].
-	branches := nil
+	branches
+		ifNotNil: [ :theBranches | theBranches addRecords: aBatch records entries: aBatch entries ]
+]
+
+{ #category : #adding }
+GtLSessionEntries >> addProblem: aReadProblem [
+	problems add: aReadProblem
 ]
 
 { #category : #accessing }
 GtLSessionEntries >> branches [
-	^ branches ifNil: [ branches := GtLClaudeCodeBranches records: records entries: entries ]
+	^ branches ifNil: [ branches := self newBranches ]
 ]
 
 { #category : #accessing }
@@ -212,6 +220,11 @@ GtLSessionEntries >> latestBranchEntries [
 { #category : #accessing }
 GtLSessionEntries >> mainEntries [
 	^ entries reject: [ :each | each isSubagentContent ]
+]
+
+{ #category : #private }
+GtLSessionEntries >> newBranches [
+	^ GtLClaudeCodeBranches records: records entries: entries
 ]
 
 { #category : #printing }

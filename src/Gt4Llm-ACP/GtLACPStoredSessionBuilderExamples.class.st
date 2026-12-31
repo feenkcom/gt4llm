@@ -27,6 +27,33 @@ GtLACPStoredSessionBuilderExamples >> aSessionBuiltWithoutAClientShowsItsChat [
 ]
 
 { #category : #examples }
+GtLACPStoredSessionBuilderExamples >> bashModeIsReplayedAsUserText [
+	"A command the user ran in bash mode and its output are replayed as the user's text, as claude-agent-acp replays them; the prompts around them too."
+
+	<gtExample>
+	<return: #GtLACPSession>
+	| aContent aSession theTexts |
+	aContent := (GtLSessionEntryReader
+			claudeCodeOn: (self fileWithRecords: self bashModeRecords)) readAll.
+	aSession := GtLACPStoredSessionBuilder
+			sessionFromEntries: aContent
+			subagentsWithFiles: #()
+			compaction: false.
+	theTexts := (aSession turns flatCollect: [ :each | each messages ])
+			collect: [ :each | each text ifNil: [ '' ] ].
+	self
+		assert: (theTexts
+				anySatisfy: [ :each | each includesSubstring: '<bash-input>git status</bash-input>' ]).
+	self
+		assert: (theTexts
+				anySatisfy: [ :each | each includesSubstring: 'On branch main, 3 files changed' ]).
+	self
+		assert: (theTexts
+				anySatisfy: [ :each | each includesSubstring: 'Fix what git status shows.' ]).
+	^ aSession
+]
+
+{ #category : #examples }
 GtLACPStoredSessionBuilderExamples >> buildingAStoredSessionLeavesTheImageClockAlone [
 	"While a stored session is built, its updates get their records' times in the building process only: another process that reads the ACP clock meanwhile (a live session stamping its own update) gets the current time, and the image's clock is the same one after the build."
 

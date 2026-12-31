@@ -50,6 +50,26 @@ GtLSessionToolUse >> input: anObject [
 	input := anObject
 ]
 
+{ #category : #accessing }
+GtLSessionToolUse >> inputSummary [
+	"What the tool was asked, in one line: the command, path, pattern, url, query, code, description or prompt of its input (a command given as a list of words, as Codex gives a shell's, joined by spaces); else, as for an MCP tool's arguments, its only argument when it is a text; else every argument as a short key: value part by key (shortTextOf:), never the raw JSON."
+
+	input isDictionary
+		ifFalse: [ ^ input ifNil: [ '' ] ifNotNil: [ :anInput | anInput asString ] ].
+	#('command' 'file_path' 'path' 'pattern' 'url' 'query' 'code' 'description' 'prompt')
+		detect: [ :each | self isTextOrWords: (input at: each ifAbsent: [ nil ]) ]
+		ifFound: [ :aKey | ^ self textOf: (input at: aKey) ].
+	(input size = 1 and: [ input anyOne isString ]) ifTrue: [ ^ input anyOne ].
+	^ GtLSessionEntry cut: (self partsTextOf: input) to: 80
+]
+
+{ #category : #private }
+GtLSessionToolUse >> isTextOrWords: anObject [
+	anObject isString ifTrue: [ ^ true ].
+	^ anObject isArray
+		and: [ anObject notEmpty and: [ anObject allSatisfy: [ :each | each isString ] ] ]
+]
+
 { #category : #testing }
 GtLSessionToolUse >> isToolUse [
 	^ true
@@ -76,19 +96,43 @@ GtLSessionToolUse >> name: anObject [
 ]
 
 { #category : #accessing }
-GtLSessionToolUse >> summary [
-	"The tool and what it was asked: the command, path, pattern, url, query, description or prompt of its input, else the input as JSON."
+GtLSessionToolUse >> partsTextOf: aDictionary [
+	"The arguments of aDictionary as key: value parts by key, each value as shortTextOf: says it."
+
+	^ ', '
+		join: ((aDictionary keys asSortedCollection: [ :a :b | a asString <= b asString ])
+				collect: [ :aKey | aKey asString , ': ' , (self shortTextOf: (aDictionary at: aKey)) ])
+]
+
+{ #category : #accessing }
+GtLSessionToolUse >> shortTextOf: aValue [
+	"A value of an argument in a few characters, by what it holds: a text as it is, a list as its items in brackets, a dictionary as its key: value parts in braces, anything else printed; cut with … past 40 characters."
 
 	| aText |
-	aText := input isDictionary
-			ifTrue: [ #('command' 'file_path' 'path' 'pattern' 'url' 'query' 'description' 'prompt')
-					detect: [ :each | (input at: each ifAbsent: [ nil ]) isString ]
-					ifFound: [ :aKey | input at: aKey ]
-					ifNone: [ [ STONJSON toString: input ]
-							on: Error
-							do: [ :anError | input printString ] ] ]
-			ifFalse: [ input ifNil: [ '' ] ifNotNil: [ :anInput | anInput asString ] ].
-	^ (name ifNil: [ '?' ] ifNotNil: [ :aName | aName asString ]) , ' ' , aText
+	aText := aValue isString
+			ifTrue: [ aValue ]
+			ifFalse: [ aValue isDictionary
+					ifTrue: [ '{' , (self partsTextOf: aValue) , '}' ]
+					ifFalse: [ aValue isCollection
+							ifTrue: [ '['
+									, (', ' join: (aValue asArray collect: [ :each | self shortTextOf: each ]))
+									, ']' ]
+							ifFalse: [ aValue printString ] ] ].
+	^ GtLSessionEntry cut: aText to: 40
+]
+
+{ #category : #accessing }
+GtLSessionToolUse >> summary [
+	"The tool and what it was asked (inputSummary)."
+
+	^ (name ifNil: [ '?' ] ifNotNil: [ :aName | aName asString ]) , ' '
+		, self inputSummary
+]
+
+{ #category : #private }
+GtLSessionToolUse >> textOf: aTextOrWords [
+	aTextOrWords isString ifTrue: [ ^ aTextOrWords ].
+	^ ' ' join: aTextOrWords
 ]
 
 { #category : #accessing }

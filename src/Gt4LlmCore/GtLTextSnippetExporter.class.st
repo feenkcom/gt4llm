@@ -233,7 +233,15 @@ GtLTextSnippetExporter >> visitSmaCCError: aSmaCCErrorNode [
 
 { #category : #'as yet unclassified' }
 GtLTextSnippetExporter >> visitString: aLeStringNode [
-	aLeStringNode parts do: [ :aPart | aPart acceptVisitor: self ]
+	"A part the parser could not parse is written as it was typed; the parts it recovered from the same text after it, as it does for a code block without its closing fence, are not written again."
+
+	| anErrorStop |
+	anErrorStop := 0.
+	aLeStringNode parts
+		do: [ :aPart | 
+			aPart startPosition > anErrorStop
+				ifTrue: [ aPart acceptVisitor: self.
+					aPart isErrorNode ifTrue: [ anErrorStop := aPart stopPosition ] ] ]
 ]
 
 { #category : #generated }

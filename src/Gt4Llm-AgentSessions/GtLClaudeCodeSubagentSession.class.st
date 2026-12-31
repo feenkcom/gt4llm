@@ -16,7 +16,8 @@ Class {
 		'agentType',
 		'subagentDescription',
 		'parentAgentId',
-		'workflowRun'
+		'workflowRun',
+		'startedAt'
 	],
 	#category : #'Gt4Llm-AgentSessions-Claude Code'
 }
@@ -42,14 +43,17 @@ GtLClaudeCodeSubagentSession >> agentType [
 
 { #category : #accessing }
 GtLClaudeCodeSubagentSession >> allSubagentSessions [
-	"Every sub-agent below me, nested ones too, each once: of the root's one list of sidecars, those my calls started, then those theirs started, and so on."
+	"Every sub-agent below me, nested ones too, each once: of the root's sidecars as it read them last (knownSubagentSessions), those my calls started, then those theirs started, and so on. So the tokens of each of a call's sub-agents (GtLSessionChat>>#tokensUsedBy:) do not list the sidecars again."
+
 	| theSidecars theIds theBelow theNew |
 	parentSession ifNil: [ ^ #() ].
-	theSidecars := self withAllParentSessions first subagentSessions.
+	theSidecars := self withAllParentSessions first knownSubagentSessions.
 	theIds := Set with: self agentId.
 	theBelow := OrderedCollection new.
 	[ theNew := theSidecars
-			select: [ :each | (theIds includes: each parentAgentId) and: [ (theIds includes: each agentId) not ] ].
+			select: [ :each | 
+				(theIds includes: each parentAgentId)
+					and: [ (theIds includes: each agentId) not ] ].
 	theNew notEmpty ]
 		whileTrue: [ theBelow addAll: theNew.
 			theIds addAll: (theNew collect: [ :each | each agentId ]) ].
@@ -71,6 +75,22 @@ GtLClaudeCodeSubagentSession >> gtDetailsFor: aView [
 			text: [ :aSession | aSession ifNil: [ '(unknown)' ] ifNotNil: [ aSession printString ] ];
 		row: 'Sub-agent id' value: [ self agentId ];
 		row: 'Started by call' value: [ toolUseId ] text: [ :anId | anId ifNil: [ '(unknown)' ] ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeSubagentSession >> hasFirstRecordRead [
+	"Whether what a workflow's agent needs of its file's first record was read (startedAt): an agent of no workflow needs nothing of it."
+
+	^ workflowRun isNil or: [ startedAt notNil ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeSubagentSession >> knownSubagentSessions [
+	"The sub-agents my own calls started (nested), among my root's sidecars as it last read them."
+
+	parentSession ifNil: [ ^ #() ].
+	^ self withAllParentSessions first knownSubagentSessions
+		select: [ :each | each parentAgentId = self agentId ]
 ]
 
 { #category : #'reading entries' }
@@ -118,6 +138,20 @@ GtLClaudeCodeSubagentSession >> readMeta [
 	subagentDescription := theData at: 'description' ifAbsent: [ nil ]
 ]
 
+{ #category : #reading }
+GtLClaudeCodeSubagentSession >> readStartedAt [
+	"Reads the time of my file's first record (startedAt), nil while my file has none."
+
+	startedAt := [ | aLine |
+		aLine := file readStreamDo: [ :aStream | aStream nextLine ].
+		(aLine isNil or: [ aLine isEmpty ])
+			ifTrue: [ nil ]
+			ifFalse: [ ((STONJSON fromString: aLine) at: 'timestamp' ifAbsent: [ nil ])
+					ifNotNil: [ :aString | (DateAndTime fromString: aString) asUTC ] ] ]
+			on: Error
+			do: [ :anError | nil ]
+]
+
 { #category : #accessing }
 GtLClaudeCodeSubagentSession >> recordedDirectoryPath [
 	^ parentSession
@@ -126,11 +160,26 @@ GtLClaudeCodeSubagentSession >> recordedDirectoryPath [
 ]
 
 { #category : #accessing }
+GtLClaudeCodeSubagentSession >> refreshSubagentSessions [
+	"My root reads its sidecars again when their files changed, mine among them (knownSubagentSessions)."
+
+	parentSession ifNil: [ ^ false ].
+	^ self withAllParentSessions first refreshSubagentSessions
+]
+
+{ #category : #accessing }
 GtLClaudeCodeSubagentSession >> sessionId [
 	"The session (conversation) I belong to: my records carry it. My own id is agentId."
 	parentSession ifNotNil: [ :aSession | ^ aSession sessionId ].
 	^ (file withParents reverse detect: [ :each | each basename = 'subagents' ] ifNone: [ nil ])
 		ifNil: [ nil ] ifNotNil: [ :aFolder | aFolder parent basename ]
+]
+
+{ #category : #accessing }
+GtLClaudeCodeSubagentSession >> startedAt [
+	"The time of my file's first record, for a workflow's agent, read when my root reads its sidecars (readStartedAt); nil before, or while my file has no record."
+
+	^ startedAt
 ]
 
 { #category : #accessing }

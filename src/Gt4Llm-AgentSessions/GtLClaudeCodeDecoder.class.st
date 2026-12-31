@@ -30,18 +30,26 @@ Class {
 }
 
 { #category : #accessing }
+GtLClaudeCodeDecoder class >> commandTagKinds [
+	"The kind of a user text by its leading tag: the output of a command Claude Code ran itself (local-command-stdout, local-command-stderr), and a command the user ran in bash mode (! git status, bash-input) with its output (bash-stdout, bash-stderr)."
+
+	^ Dictionary new
+		at: 'local-command-stdout' put: #localCommandOutput;
+		at: 'local-command-stderr' put: #localCommandOutput;
+		at: 'bash-input' put: #bashCommand;
+		at: 'bash-stdout' put: #bashOutput;
+		at: 'bash-stderr' put: #bashOutput;
+		yourself
+]
+
+{ #category : #accessing }
 GtLClaudeCodeDecoder class >> commandTagNames [
 	^ #('command-name' 'command-message')
 ]
 
 { #category : #accessing }
 GtLClaudeCodeDecoder class >> injectedTagNames [
-	^ #('local-command-stdout' 'local-command-stderr' 'local-command-caveat' 'command-message' 'command-name' 'command-args' 'bash-input' 'bash-stdout' 'bash-stderr' 'system-reminder' 'user-prompt-submit-hook' 'task-notification')
-]
-
-{ #category : #accessing }
-GtLClaudeCodeDecoder class >> localCommandOutputTagNames [
-	^ #('local-command-stdout' 'local-command-stderr')
+	^ #('local-command-caveat' 'command-message' 'command-name' 'command-args' 'system-reminder' 'user-prompt-submit-hook' 'task-notification')
 ]
 
 { #category : #decoding }
@@ -93,6 +101,24 @@ GtLClaudeCodeDecoder >> addTaskNotification: aBody source: aSymbol [
 ]
 
 { #category : #decoding }
+GtLClaudeCodeDecoder >> addToolResultOf: aBlock [
+	"The result of a tool_result block, and, when the user interrupted the tool while it ran, that interruption too."
+
+	| isInterrupted |
+	isInterrupted := self
+			isInterruptContent: (aBlock at: 'content' ifAbsent: [ nil ]).
+	self
+		add: (GtLSessionToolResult new
+				toolUseId: (aBlock at: 'tool_use_id' ifAbsent: [ nil ]);
+				content: (aBlock at: 'content' ifAbsent: [ '' ]);
+				isError: (aBlock at: 'is_error' ifAbsent: [ false ]);
+				isInterrupted: isInterrupted;
+				yourself).
+	isInterrupted
+		ifTrue: [ self addPrompt: (self textOfContent: (aBlock at: 'content')) kind: #interrupt ]
+]
+
+{ #category : #decoding }
 GtLClaudeCodeDecoder >> addUserText: aString [
 	"A text that starts with a task notification is Claude Code's delivery of it: its leading notifications become entries and the rest stays an injected text; a prompt that only quotes a notification is a prompt."
 
@@ -109,12 +135,11 @@ GtLClaudeCodeDecoder >> addUserText: aString [
 	(self commandOf: aText)
 		ifNotNil: [ :aCommand | ^ self addPrompt: aCommand kind: #command ].
 	aTag := self leadingTagNameOf: aText.
-	(self class localCommandOutputTagNames includes: aTag)
-		ifTrue: [ ^ (self addPrompt: aText kind: #localCommandOutput)
-				tag: aTag;
-				yourself ].
-	(self class injectedTagNames includes: aTag)
-		ifTrue: [ ^ (self addPrompt: aText kind: #injected)
+	(self class commandTagKinds
+		at: aTag
+		ifAbsent: [ (self class injectedTagNames includes: aTag) ifTrue: [ #injected ] ])
+		ifNotNil: [ :aKind | 
+			^ (self addPrompt: aText kind: aKind)
 				tag: aTag;
 				yourself ].
 	^ self addPrompt: aText kind: #prompt
@@ -192,6 +217,7 @@ GtLClaudeCodeDecoder >> decodeAssistant: aDictionary [
 												text: (each at: 'text' ifAbsent: [ '' ]);
 												messageId: anId;
 												isRepeat: false;
+												isError: (aDictionary at: 'isApiErrorMessage' ifAbsent: [ false ]) == true;
 												yourself) ]
 								ifFalse: [ aType = 'thinking'
 										ifTrue: [ self
@@ -323,14 +349,7 @@ GtLClaudeCodeDecoder >> decodeUser: aDictionary [
 				ifTrue: [ aResultId ifNil: [ aResultId := each at: 'tool_use_id' ifAbsent: [ nil ] ].
 					record isSubagentRecord
 						ifFalse: [ self forget: (each at: 'tool_use_id' ifAbsent: [ nil ]) in: openAgentCalls ].
-					self
-						add: (GtLSessionToolResult new
-								toolUseId: (each at: 'tool_use_id' ifAbsent: [ nil ]);
-								content: (each at: 'content' ifAbsent: [ '' ]);
-								isError: (each at: 'is_error' ifAbsent: [ false ]);
-								yourself).
-					(self isInterruptContent: (each at: 'content' ifAbsent: [ nil ]))
-						ifTrue: [ self addPrompt: (self textOfContent: (each at: 'content')) kind: #interrupt ] ].
+					self addToolResultOf: each ].
 			aType = 'text'
 				ifTrue: [ | anEntry |
 					anEntry := self addUserText: (each at: 'text' ifAbsent: [ '' ]).

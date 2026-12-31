@@ -71,9 +71,13 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> openStoredSession: aStoredSession from: aNavigationHost [
-	"A selected stored session opens its plain view, from disk, with my registry handed to it: its Continue action goes through that registry. No ACP session is made to view it."
+	"A selected stored session opens from disk in the inspector (on its viewer when Gt4Llm-AgentSessions-UI is loaded), with my registry handed to it and to each session that viewer shows in its place: their Continue action goes through that registry. No ACP session is made to view it."
 
-	aStoredSession acpRegistry: self acpRegistry.
+	| aRegistry |
+	aRegistry := self acpRegistry.
+	aStoredSession
+		acpRegistry: aRegistry;
+		sessionPreparation: [ :aSession | aSession acpRegistry: aRegistry ].
 	^ aNavigationHost phlow spawnOrShowObject: aStoredSession
 ]
 
@@ -85,6 +89,8 @@ GtLConversationOverview >> storedSessionSearchCache [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> storedSessionSearchFor: aSearch storeClass: aStoreClass title: aTitle [
+	"The stored sessions of one agent, found by title or id; a result's preview is its details, so that highlighting it reads no conversation (GtLStoredSession>>#searchPreviewElement)."
+
 	| registry snapshots |
 	registry := self acpRegistry.
 	snapshots := self storedSessionSearchCache.
@@ -100,5 +106,6 @@ GtLConversationOverview >> storedSessionSearchFor: aSearch storeClass: aStoreCla
 			title := aSession title.
 			title isEmptyOrNil ifTrue: [ aSession sessionId ] ifFalse: [ title ] ];
 		filterBySubstring: [ :aSession | (aSession title ifNil: [ '' ]) , ' ' , aSession sessionId ];
+		previewElement: [ :aSession | aSession searchPreviewElement ];
 		wantsToDisplayOnEmptyQuery: true
 ]

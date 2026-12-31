@@ -3,6 +3,8 @@ I test what a Claude Code stored session knows about its transcript file: its ti
 
 A store lists many sessions, so a {{gtClass:GtLClaudeCodeStoredSession}} answers these from a few lines of its file and decodes the whole conversation only when asked. My examples write small transcripts in a memory file system ({{gtMethod:GtLClaudeCodeStoredSessionExamples>>#transcriptWithRecords:}}) and cover:
 - listing stays cheap: the title, project folder, times, sources and the list view parse no records; the issues parse them all without keeping them, and the record count parses and keeps them ({{gtMethod:GtLClaudeCodeStoredSessionExamples>>#detailsParseConversationRecordsOnDemand}})
+- the first line of the first prompt, which a search may match, is read from the start of the file only ({{gtMethod:GtLClaudeCodeStoredSessionExamples>>#firstPromptLineReadsOnlyTheStartOfTheFile}}), its lines decoded only up to that prompt ({{gtMethod:GtLClaudeCodeStoredSessionExamples>>#firstPromptLineDecodesUpToTheFirstPrompt}})
+- what a search shows of a session it found, its details, reads no conversation ({{gtMethod:GtLClaudeCodeStoredSessionExamples>>#searchPreviewReadsNoConversation}})
 - the title: it follows the title rule of {{gtMethod:GtLClaudeCodeStoredSession>>#title}}, and the Title evidence view says why each candidate was taken or not ({{gtMethod:GtLClaudeCodeStoredSessionExamples>>#titleEvidenceFollowsTheTitleRule}})
 - a custom title on the line that starts the last 64 KB is read
 - the project folder and creation time from the first record of the session that names a folder, also after many lines; the update time from the file
@@ -203,6 +205,70 @@ GtLClaudeCodeStoredSessionExamples >> detailsParseConversationRecordsOnDemand [
 		equals: 'Selected directory'.
 	self assert: session selectedTitleRecord selectionReason equals: 'Selected'.
 	^ session
+]
+
+{ #category : #examples }
+GtLClaudeCodeStoredSessionExamples >> firstPromptLineDecodesUpToTheFirstPrompt [
+	"The first prompt is found by decoding the user lines of the first 64 KB in order: the lines after it are not decoded."
+
+	<gtExample>
+	<return: #GtLCountingClaudeCodeStoredSession>
+	| aFixtures aFile aSession |
+	aFixtures := GtLSessionFixtures new.
+	aFile := FileSystem memory root / 'projects' / 'example' / 's.jsonl'.
+	self
+		writeRecords: {aFixtures
+					record: 'user'
+					uuid: 'u1'
+					parent: nil
+					message: 'Look around.'}
+				, ((1 to: 5)
+						collect: [ :i | 
+							aFixtures
+								record: 'user'
+								uuid: 'r' , i printString
+								parent: 'u1'
+								message: {aFixtures toolResult: 't' , i printString} ])
+		to: aFile.
+	aSession := GtLCountingClaudeCodeStoredSession on: aFile.
+	self assert: aSession firstPromptLine equals: 'Look around.'.
+	self assert: aSession recordsDecoded equals: 1.
+	^ aSession
+]
+
+{ #category : #examples }
+GtLClaudeCodeStoredSessionExamples >> firstPromptLineReadsOnlyTheStartOfTheFile [
+	"The first line of the first prompt is read as the last step of the title rule reads it, from the first 64 KB of the file: a prompt further on is not found, and the file's bytes are not kept."
+
+	<gtExample>
+	<return: #GtLClaudeCodeStoredSession>
+	| aFixtures aFile aSession aLaterFile aLaterSession aPadding |
+	aFixtures := GtLSessionFixtures new.
+	aFile := FileSystem memory root / 'projects' / 'example' / 's.jsonl'.
+	self writeRecords: aFixtures realShapeRecords to: aFile.
+	aSession := GtLClaudeCodeStoredSession on: aFile.
+	self assert: aSession firstPromptLine equals: 'Look around.'.
+	self assert: aSession hasRawBytes not.
+	aPadding := String new: 70 * 1024 withAll: $x.
+	aLaterFile := FileSystem memory root / 'projects' / 'example' / 's.jsonl'.
+	self
+		writeRecords: {(aFixtures
+					record: 'assistant'
+					uuid: 'a0'
+					parent: nil
+					message: nil)
+					at: 'message'
+						put: (aFixtures assistantMessage: 'm0' blocks: {aFixtures text: aPadding});
+					yourself.
+				aFixtures
+					record: 'user'
+					uuid: 'u1'
+					parent: 'a0'
+					message: 'A prompt after 70 KB.'}
+		to: aLaterFile.
+	aLaterSession := GtLClaudeCodeStoredSession on: aLaterFile.
+	self assert: aLaterSession firstPromptLine equals: ''.
+	^ aSession
 ]
 
 { #category : #examples }
@@ -435,6 +501,34 @@ GtLClaudeCodeStoredSessionExamples >> readSinceSelectsWinningTranscriptByModific
 	store read.
 	self assert: (store sessionWithId: self secondId) file equals: older.
 	^ store
+]
+
+{ #category : #examples }
+GtLClaudeCodeStoredSessionExamples >> searchPreviewReadsNoConversation [
+	"A search for sessions shows the session it highlights with its searchPreviewElement: the session's details, all of them read when it was listed. No conversation is read, nor any line beyond those that listing and its search text read."
+
+	<gtExample>
+	<return: #BlScripter>
+	| aStore aSession aLineCount aScripter |
+	aStore := GtLCountingClaudeCodeSessionStore on: self claudeRoot.
+	aStore read.
+	aSession := aStore sessionWithId: self firstId.
+	aSession searchText.
+	aLineCount := aSession linesRead.
+	aScripter := BlScripter new.
+	aScripter element: aSession searchPreviewElement.
+	aScripter extent: 600 @ 400.
+	aScripter wait
+		forElementCondition: [ :anElement | 
+				(anElement query // BrLabel) all
+					anySatisfy: [ :each | each text asString = 'Session ID' ] ]
+			timeout: 5 seconds;
+		play.
+	self assert: aSession readCount equals: 0.
+	self assert: aSession hasRawBytes not.
+	self assert: aSession hasParsedRecords not.
+	self assert: aSession linesRead equals: aLineCount.
+	^ aScripter
 ]
 
 { #category : #examples }

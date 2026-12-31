@@ -3,12 +3,15 @@ I test how a session file is read into entries, the conversation's prompts, answ
 
 An entry reader ({{gtClass:GtLSessionEntryReader}}) reads a file in batches as it grows ({{gtMethod:GtLSessionEntryReader>>#nextBatchMaxBytes:}}) or all at once into a {{gtClass:GtLSessionEntries}} ({{gtMethod:GtLSessionEntryReader>>#readAll}}), and its decoder turns each record into entries. My examples write small files from the records of my superclass {{gtClass:GtLSessionFixtures}} or from JSON lines of their own, and cover:
 - reading a growing file: a last line without its newline waits for it, and a character or a CRLF split over two chunks is read whole ({{gtMethod:GtLSessionReadingExamples>>#tornLastLineWaitsForItsNewline}})
+- a file that cannot be opened is one problem of the file ({{gtMethod:GtLSessionReadingExamples>>#aFileThatCannotBeOpenedIsOneProblem}})
 - a file that was replaced or got shorter is read again from its start ({{gtMethod:GtLSessionReadingExamples>>#replacedFileIsReadFromItsStart}})
 - bad lines: a line that is not UTF-8, not JSON, not an object, or has a field of an unexpected type is a problem of its line only, and the records around it are read ({{gtMethod:GtLSessionReadingExamples>>#aRecordThatFailsToDecodeChangesNothingForTheRecordsAfterIt}})
 - Claude Code entries: its records give entries with user texts of several kinds, as a prompt, a system reminder, a slash command, a local command's output and an interrupt ({{gtMethod:GtLSessionReadingExamples>>#claudeRecordsAsEntries}})
+- a command run in bash mode and its output are prompts of their own kinds ({{gtMethod:GtLSessionReadingExamples>>#bashModeIsACommandAndItsOutput}}), and a tool result that says the user interrupted the tool is an interrupted result ({{gtMethod:GtLSessionReadingExamples>>#anInterruptedToolResultSaysSo}})
 - Codex entries: a rollout gives entries, and an answer given again is marked as a repeat ({{gtMethod:GtLSessionReadingExamples>>#codexRolloutEntries}})
+- a Codex shell call's summary is the command line it ran, its command's words joined by spaces ({{gtMethod:GtLSessionReadingExamples>>#codexShellCallSummaryIsItsCommandLine}})
 - what the objects of a read print: their counts, in the singular for one ({{gtMethod:GtLSessionReadingExamples>>#printStringsCountInTheSingularAndThePlural}})
-- branches: the latest branch is the chain of parents back from the last main record, so an answer off it (a rewind or a retry) is left, and a compaction joins the branch over its logical parent ({{gtMethod:GtLSessionReadingExamples>>#rewoundBranchIsLeft}})
+- branches: the latest branch is the chain of parents back from the last main record, so an answer off it (a rewind or a retry) is left, and a compaction joins the branch over its logical parent ({{gtMethod:GtLSessionReadingExamples>>#rewoundBranchIsLeft}}); the branches of a file read in batches of any size are those of one read, also when a record brings back a branch a rewind left, found again only when a batch makes them ({{gtMethod:GtLSessionReadingExamples>>#branchesOfAGrowingFileEqualThoseOfOneRead}})
 - sub-agents: a side chain (the records of a sub-agent inline in the file) is linked to its call again when the file is read anew, and a sub-agent's own file (a sidecar) is matched to its call by its .meta.json and read as a conversation of its own
 
 {{gtExample:GtLSessionReadingExamples>>#claudeRecordsAsEntries|codeExpanded=false|previewExpanded=true|previewShow=#gtConversationFor:|previewHeight=250}}
@@ -20,6 +23,24 @@ Class {
 	#superclass : #GtLSessionFixtures,
 	#category : #'Gt4Llm-AgentSessions-Examples-Reading'
 }
+
+{ #category : #examples }
+GtLSessionReadingExamples >> aFileThatCannotBeOpenedIsOneProblem [
+	"A file that cannot be opened for reading gives no entries and one #unreadable problem of the file, not an error of the read."
+
+	<gtExample>
+	<return: #GtLSessionEntries>
+	| anEntries |
+	anEntries := (GtLSessionEntryReader
+			claudeCodeOn: (self unopenableFileWithRecords: self claudeRecords)) readAll.
+	self assert: anEntries entries isEmpty.
+	self assert: anEntries problems size equals: 1.
+	self assert: anEntries problems first isUnreadableFile.
+	self
+		assert: anEntries problems first printString
+		equals: 'file: The file cannot be opened or read'.
+	^ anEntries
+]
 
 { #category : #examples }
 GtLSessionReadingExamples >> aRecordThatCannotBeDecodedKeepsTheRestOfItsBatch [
@@ -157,6 +178,25 @@ GtLSessionReadingExamples >> aRewrittenFileLinksItsInlineSideChainAgain [
 ]
 
 { #category : #examples }
+GtLSessionReadingExamples >> anInterruptedToolResultSaysSo [
+	"A tool result that says the user interrupted the tool while it ran is an interrupted result, still an error result as Claude Code writes it; the interruption is an entry of its own too."
+
+	<gtExample>
+	<return: #GtLSessionEntries>
+	| anEntries aResult |
+	anEntries := (GtLSessionEntryReader
+			claudeCodeOn: (self fileWithRecords: self interruptedToolRecords)) readAll.
+	aResult := (anEntries entriesOfKind: GtLSessionToolResult) first.
+	self assert: aResult isInterrupted.
+	self assert: aResult isError.
+	self assert: aResult summary equals: '''t1'' interrupted'.
+	self
+		assert: ((anEntries entriesOfKind: GtLSessionPrompt)
+				count: [ :each | each kind = #interrupt ]) >= 1.
+	^ anEntries
+]
+
+{ #category : #examples }
 GtLSessionReadingExamples >> badLinesAreProblemsOfTheirLine [
 	<gtExample>
 	<return: #GtLSessionEntries>
@@ -172,6 +212,92 @@ GtLSessionReadingExamples >> badLinesAreProblemsOfTheirLine [
 	self assert: (aContent problems collect: [ :each | each kind ]) asArray equals: #(#utf8 #json #notObject).
 	self assert: (aContent problems collect: [ :each | each line ]) asArray equals: #(2 3 4).
 	^ aContent
+]
+
+{ #category : #examples }
+GtLSessionReadingExamples >> bashModeIsACommandAndItsOutput [
+	"A command the user ran in bash mode is a prompt of its own kind (#bashCommand), and its output too (#bashOutput); both are conversation, not texts the agent program injected."
+
+	<gtExample>
+	<return: #GtLSessionEntries>
+	| anEntries theBash |
+	anEntries := (GtLSessionEntryReader
+			claudeCodeOn: (self fileWithRecords: self bashModeRecords)) readAll.
+	theBash := (anEntries entriesOfKind: GtLSessionPrompt)
+			select: [ :each | each tag notNil ].
+	self
+		assert: (theBash collect: [ :each | each kind ]) asArray
+		equals: #(#bashCommand #bashOutput).
+	self assert: (theBash allSatisfy: [ :each | each isConversationEntry ]).
+	self
+		assert: (theBash collect: [ :each | each untaggedText ]) asArray
+		equals: #('git status' 'On branch main, 3 files changed').
+	self assert: (theBash noneSatisfy: [ :each | each isUserPrompt ]).
+	^ anEntries
+]
+
+{ #category : #examples }
+GtLSessionReadingExamples >> branchesOfAGrowingFileEqualThoseOfOneRead [
+	"The branches of a file read batch by batch, asked after each batch, grow with each batch that goes on from the latest branch and are found again over all records after a rewind or a retry: at the end they are those of one read of the whole file, for the Claude Code record sets (parallel calls, a retry, a compaction), a rewind, and a record that goes on from the branch a rewind left, which brings that branch back, read in batches of 150 bytes to the whole file. The entries keep one branches object, and a file whose batches all go on from the branch has it found once."
+
+	<gtExample>
+	<return: #GtLCountingSessionEntries>
+	| theRecordSets aLast |
+	theRecordSets := {self claudeRecords.
+			self realShapeRecords.
+			self bashModeRecords.
+			self interruptedToolRecords.
+			{self
+					record: 'user'
+					uuid: 'u1'
+					parent: nil
+					message: 'Write a poem.'.
+				(self
+					record: 'assistant'
+					uuid: 'a1'
+					parent: 'u1'
+					message: nil)
+					at: 'message'
+						put: (self assistantMessage: 'm1' blocks: {self text: 'Roses.'});
+					yourself.
+				(self
+					record: 'assistant'
+					uuid: 'a2'
+					parent: 'u1'
+					message: nil)
+					at: 'message'
+						put: (self assistantMessage: 'm2' blocks: {self text: 'Violets.'});
+					yourself}.
+			self backOntoALeftBranchRecords}.
+	theRecordSets
+		do: [ :theRecords | 
+			| aFile aWhole |
+			aFile := self fileWithRecords: theRecords.
+			aWhole := (GtLSessionEntryReader claudeCodeOn: aFile) readAll branches.
+			#(150 400 1000000)
+				do: [ :aSize | 
+					| aReader anEntries aBatch aBranches |
+					aReader := GtLSessionEntryReader claudeCodeOn: aFile.
+					anEntries := GtLCountingSessionEntries on: aReader.
+					[ aBatch := aReader nextBatchMaxBytes: aSize.
+					aBatch isUnchanged ]
+						whileFalse: [ anEntries addBatch: aBatch.
+							aBranches ifNil: [ aBranches := anEntries branches ].
+							self assert: anEntries branches == aBranches.
+							anEntries branches leftRecords ].
+					self
+						assert: (anEntries branches leftRecords collect: [ :each | each uuid ]) asArray
+						equals: (aWhole leftRecords collect: [ :each | each uuid ]) asArray.
+					self
+						assert: (anEntries entries
+								allSatisfy: [ :each | (anEntries isOnLatestBranch: each) = (aWhole isOnLatestBranch: each) ]).
+					self
+						assert: anEntries branches leftBranchCount
+						equals: aWhole leftBranchCount.
+					theRecords == theRecordSets first
+						ifTrue: [ self assert: anEntries branches computeCount equals: 1 ].
+					aLast := anEntries ] ].
+	^ aLast
 ]
 
 { #category : #examples }
@@ -205,6 +331,20 @@ GtLSessionReadingExamples >> codexRolloutEntries [
 	self assert: (theUsage collect: [ :each | each counts at: 'output' ]) asArray equals: #(10 5).
 	self assert: (aContent entriesOfKind: GtLSessionTurnEnd) first reason equals: #completed.
 	^ aContent
+]
+
+{ #category : #examples }
+GtLSessionReadingExamples >> codexShellCallSummaryIsItsCommandLine [
+	"Codex gives the command of a shell call as a list of words: the call's summary is the command line they make."
+
+	<gtExample>
+	<return: #GtLSessionToolUse>
+	| aCall |
+	aCall := ((GtLSessionEntryReader
+			codexOn: (self fileWithRecords: self codexRecords)) readAll
+			entriesOfKind: GtLSessionToolUse) first.
+	self assert: aCall summary equals: 'shell ls'.
+	^ aCall
 ]
 
 { #category : #examples }

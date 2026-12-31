@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'stream',
 		'pageJson',
-		'codeSnippetLabels'
+		'codeSnippetLabels',
+		'separatorIsDue'
 	],
 	#category : #'Gt4LlmCore-Exporter'
 }
@@ -25,6 +26,7 @@ GtLLepiterJsonStoredContentExporter >> export [
 { #category : #exporting }
 GtLLepiterJsonStoredContentExporter >> exportOn: aStream [
 	stream := aStream.
+	separatorIsDue := false.
 	self writeChildrenOf: (NeoJSONReader fromString: pageJson)
 ]
 
@@ -51,16 +53,19 @@ GtLLepiterJsonStoredContentExporter >> pageJson: aString [
 
 { #category : #private }
 GtLLepiterJsonStoredContentExporter >> writeChildrenAfterParent: aDictionary [
-	((aDictionary at: 'children') at: 'items') ifNotEmpty: [self linebreaks].
+	separatorIsDue := true.
 	self writeChildrenOf: aDictionary
 ]
 
 { #category : #private }
 GtLLepiterJsonStoredContentExporter >> writeChildrenOf: aDictionary [
-	((aDictionary at: 'children') at: 'items') do: 
-			[:each |
+	"One separator between two snippets, whatever their depth, as GtLAbstractLepiterContentExporter>>#visitInReadingOrder: writes them."
+
+	((aDictionary at: 'children') at: 'items')
+		do: [ :each | 
+			separatorIsDue ifTrue: [ self linebreaks ].
 			self writeSnippet: each.
-			self linebreaks]
+			separatorIsDue := true ]
 ]
 
 { #category : #private }

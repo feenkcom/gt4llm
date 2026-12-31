@@ -1,12 +1,13 @@
 "
-I am one line of a session file that could not be read, or one record that could not be decoded.
+I am one line of a session file that could not be read, one record that could not be decoded, or the file itself when it could not be opened or read.
 
 I say where (the line number, the byte offset where the line starts, its size) and why ({{gtMethod:GtLReadProblem>>#kind}}):
 - #utf8: the line is not UTF-8;
 - #json: it is not JSON;
 - #notObject: it is a JSON value that is not an object;
 - #torn: the last line of a one-shot read has no newline and is no JSON object;
-- #decode: the record has a field of an unexpected type, so it gave no entries.
+- #decode: the record has a field of an unexpected type, so it gave no entries;
+- #unreadable: the file could not be opened or read, as a file the user may not read; I have no line then ({{gtMethod:GtLReadProblem>>#isUnreadableFile}}).
 
 A bad line or record is one problem of its own, and the rest of the file is read. Only #utf8 and #json count as malformed lines ({{gtMethod:GtLSessionEntryBatch>>#malformedLineCount}}). What a store or a stored session meets while finding and listing sessions, or parsing a session's lines for its detail views, is an issue, a {{gtClass:GtLStoredSessionProblem}}, instead.
 
@@ -57,6 +58,11 @@ GtLReadProblem >> isMalformed [
 	^ kind = #utf8 or: [ kind = #json ]
 ]
 
+{ #category : #testing }
+GtLReadProblem >> isUnreadableFile [
+	^ kind = #unreadable
+]
+
 { #category : #accessing }
 GtLReadProblem >> kind [
 	^ kind
@@ -74,9 +80,11 @@ GtLReadProblem >> offset [
 
 { #category : #printing }
 GtLReadProblem >> printOn: aStream [
-	aStream
-		nextPutAll: 'line ';
-		print: line.
+	line
+		ifNil: [ aStream nextPutAll: 'file' ]
+		ifNotNil: [ aStream
+				nextPutAll: 'line ';
+				print: line ].
 	size ifNotNil: [ aStream nextPutAll: ' ('; print: size; nextPutAll: ' bytes)' ].
 	aStream
 		nextPutAll: ': ';

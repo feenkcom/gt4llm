@@ -118,6 +118,15 @@ GtLFileStoredSession >> newEntryReader [
 	^ GtLSessionEntryReader on: self file decoder: self newDecoder
 ]
 
+{ #category : #'reading entries' }
+GtLFileStoredSession >> newGrowingEntries [
+	"Entries of my file that grow with the batches their reader reads (GtLSessionEntries>>#addBatch:): none yet, with a reader of mine from my file's start (newEntryReader) and myself as their session, so that, as the entries I read at once (readEntries), they find my sub-agents' files and take my title by its rule. A consumer that follows my file reads the batches with their reader."
+
+	^ (GtLSessionEntries on: self newEntryReader)
+		storedSession: self;
+		yourself
+]
+
 { #category : #private }
 GtLFileStoredSession >> newIssueAt: aLine description: aString [
 	^ self problemClass new
@@ -257,7 +266,28 @@ GtLFileStoredSession >> recordsWithoutKeeping: theIssues [
 ]
 
 { #category : #accessing }
+GtLFileStoredSession >> refreshSubagentSessions [
+	"Reads again the sub-agents' files that subagentSessionsOfCall:withLinks: finds a call's sub-agents among, when they changed; none here. Answers whether they changed."
+
+	^ false
+]
+
+{ #category : #accessing }
 GtLFileStoredSession >> subagentSessions [
 	"The stored sessions of the sub-agents that have a file of their own; an inline sub-agent is in my entries (GtLSessionEntries>>#subagentEntriesOf:)."
+	^ #()
+]
+
+{ #category : #accessing }
+GtLFileStoredSession >> subagentSessionsOfCall: aToolUseId withLinks: aBlock [
+	"The stored sessions of the sub-agents a call of mine started that have a file of their own. aBlock answers the sub-agent links of my entries (GtLSessionSubagentLink), for a consumer that read them already; it is evaluated only when they are needed. None here: a Codex sub-agent is a thread of its own, not linked by a call (GtLCodexStoredSession>>#subagentSessions)."
+
+	^ #()
+]
+
+{ #category : #accessing }
+GtLFileStoredSession >> subagentSessionsOfUnnamedRunsWithLinks: theLinks from: aStart to: anEnd [
+	"The sub-agents' files of a Workflow call that has no result yet; none here."
+
 	^ #()
 ]

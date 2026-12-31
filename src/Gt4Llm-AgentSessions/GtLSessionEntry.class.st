@@ -24,6 +24,15 @@ Class {
 	#category : #'Gt4Llm-AgentSessions-Entries'
 }
 
+{ #category : #accessing }
+GtLSessionEntry class >> cut: aString to: aNumber [
+	"aString, at most aNumber characters: a longer one is cut and ends with an ellipsis, so that a reader sees that it goes on."
+
+	^ aString size > aNumber
+		ifTrue: [ (aString first: aNumber - 1) , '…' ]
+		ifFalse: [ aString ]
+]
+
 { #category : #views }
 GtLSessionEntry class >> entriesView: aView items: aBlock [
 	"The list of entries that the batches of a read and the entries of a file share; each caller gives it its title, priority and question."
@@ -52,6 +61,13 @@ GtLSessionEntry >> dispatchTo: aVisitor selector: aSelector [
 	^ (aVisitor respondsTo: aSelector)
 		ifTrue: [ aVisitor perform: aSelector with: self ]
 		ifFalse: [ aVisitor visitEntry: self ]
+]
+
+{ #category : #accessing }
+GtLSessionEntry >> forgetAttachmentData [
+	"Keeps of my content what a view shows and not the data of a pasted image or document (GtLSessionPrompt>>#forgetAttachmentData). Only a prompt has attachments."
+
+	
 ]
 
 { #category : #views }
@@ -189,9 +205,13 @@ GtLSessionEntry >> viewRows [
 				'time' -> self time}
 ]
 
-{ #category : #views }
+{ #category : #accessing }
 GtLSessionEntry >> viewSummary [
-	^ (self summary copyReplaceAll: String lf with: ' ') truncateTo: 160
+	"My summary on one line for a view's row, at most 160 characters, with an ellipsis when it is cut."
+
+	^ GtLSessionEntry
+		cut: (self summary copyReplaceAll: String lf with: ' ')
+		to: 160
 ]
 
 { #category : #views }

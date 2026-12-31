@@ -135,14 +135,25 @@ GtLSessionEntryReader >> printOn: aStream [
 
 { #category : #reading }
 GtLSessionEntryReader >> readAll [
-	"The one-shot read: everything appended since the last call, as a GtLSessionEntries; a last line without its newline is read too (or is a #torn problem)."
+	"The one-shot read: everything appended since the last call, as a GtLSessionEntries; a last line without its newline is read too (or is a #torn problem). A file that cannot be opened or read is one #unreadable problem."
+
 	| aContent |
 	aContent := GtLSessionEntries on: self.
-	[ | aBatch |
+	[ [ | aBatch |
 	aBatch := self nextBatchMaxBytes: lines chunkSize.
 	aContent addBatch: aBatch.
 	aBatch bytes > 0 and: [ self isAtEnd not ] ] whileTrue.
-	lines pendingBytes > 0 ifTrue: [ aContent addBatch: (self batchOfLines: lines flushPending) ].
+	lines pendingBytes > 0
+		ifTrue: [ aContent addBatch: (self batchOfLines: lines flushPending) ] ]
+		on: FileException , FileSystemError
+		do: [ :anError | 
+			aContent
+				addProblem: (GtLReadProblem
+						kind: #unreadable
+						description: 'The file cannot be opened or read'
+						line: nil
+						offset: nil
+						size: nil) ].
 	^ aContent
 ]
 

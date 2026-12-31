@@ -4,8 +4,10 @@ I test the reading of Claude Code files in the shapes seen in real ones, which s
 My files come from {{gtMethod:GtLSessionFixtures>>#realShapeRecords}} and {{gtMethod:GtLSessionFixtures>>#nestedSubagentStore}} of my superclass {{gtClass:GtLSessionFixtures}}, or are built in the example. They cover:
 - the entries of a real-shaped conversation: parallel tool calls each get their own result, a background Agent call's result arrives later as a task notification, and a prompt typed while the agent worked is a queued command ({{gtMethod:GtLSessionRealShapeExamples>>#realShapeEntries}})
 - odd records: a background command, a compaction, record types without uuid and a type the decoder does not know are read too
+- an error of the API, written as an assistant record, is an answer marked as an error ({{gtMethod:GtLSessionRealShapeExamples>>#anApiErrorIsAnAnswerMarkedAsAnError}})
 - branches: parallel blocks and a compaction whose logical parent is not in the file stay on the latest branch, and a retried answer is left off it, also in a file being followed ({{gtMethod:GtLSessionRealShapeExamples>>#realShapeBranches}})
 - sub-agents in sidecar files (`<session id>/subagents/agent-<agent id>.jsonl`, a workflow's in `<session id>/subagents/workflows/<run>/`, each with its `.meta.json`): their ids, a sub-agent nested in another, and a workflow's agent with its title are read ({{gtMethod:GtLSessionRealShapeExamples>>#nestedAndWorkflowSubagents}})
+- the sub-agents a call started are found with the links of entries already read, the file not read again ({{gtMethod:GtLSessionRealShapeExamples>>#subagentsOfACallFoundWithLinksAlreadyRead}})
 - each sub-agent below a session is listed once
 - what a client that follows one conversation asks of a store without reading it: the conversation's file and stored session by id ({{gtMethod:GtLSessionRealShapeExamples>>#storeLookupsWithoutAStoreRead}})
 - one bad byte loses its line only, when a stored session parses all its lines for its detail views ({{gtMethod:GtLSessionRealShapeExamples>>#oneBadByteLosesItsLineOnly}})
@@ -19,6 +21,22 @@ Class {
 	#superclass : #GtLSessionFixtures,
 	#category : #'Gt4Llm-AgentSessions-Examples-Reading'
 }
+
+{ #category : #examples }
+GtLSessionRealShapeExamples >> anApiErrorIsAnAnswerMarkedAsAnError [
+	"Claude Code writes an error of its API, such as a request that failed, as an assistant record with isApiErrorMessage set: its text is an answer marked as an error, and the other answers are not."
+
+	<gtExample>
+	<return: #GtLSessionEntries>
+	| aContent |
+	aContent := (GtLSessionEntryReader
+			claudeCodeOn: (self fileWithRecords: self apiErrorRecords)) readAll.
+	self
+		assert: ((aContent entriesOfKind: GtLSessionAnswer) collect: [ :each | each isError ])
+				asArray
+		equals: #(true false).
+	^ aContent
+]
 
 { #category : #accessing }
 GtLSessionRealShapeExamples >> branchesFollowAGrowingFile [
@@ -174,5 +192,29 @@ GtLSessionRealShapeExamples >> storeLookupsWithoutAStoreRead [
 		assert: (aStore sessionFileOf: 's' inProjectOf: '/tmp/p' asFileReference)
 		equals: aSession file.
 	self assert: (aStore storedSessionOn: aSession file) title equals: 'Delegate.'.
+	^ aSession
+]
+
+{ #category : #examples }
+GtLSessionRealShapeExamples >> subagentsOfACallFoundWithLinksAlreadyRead [
+	"A consumer that has read a session's entries finds the sub-agents of a call with the links it holds: an Agent call's sidecar names its call, so the links are not even asked for; a Workflow call's agents are found by the run its link names. The session's file is not read again."
+
+	<gtExample>
+	<return: #GtLClaudeCodeStoredSession>
+	| aSession theLinks |
+	aSession := self nestedSubagentStore sessionWithId: 's'.
+	theLinks := aSession readEntries entriesOfKind: GtLSessionSubagentLink.
+	self
+		assert: ((aSession
+				subagentSessionsOfCall: 'call-a'
+				withLinks: [ self error: 'an Agent call with a sidecar needs no links' ])
+				collect: [ :each | each agentId ]) asArray
+		equals: #('a1').
+	self
+		assert: ((aSession subagentSessionsOfCall: 'call-w' withLinks: [ theLinks ])
+				collect: [ :each | each agentId ]) asArray
+		equals: #('w1').
+	self
+		assert: (aSession subagentSessionsOfCall: 'no-call' withLinks: [ theLinks ]) isEmpty.
 	^ aSession
 ]

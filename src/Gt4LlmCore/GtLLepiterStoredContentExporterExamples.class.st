@@ -17,14 +17,13 @@ GtLLepiterStoredContentExporterExamples >> childSnippetsAreExportedAfterTheirPar
 	aPage addSnippet: aParent.
 	aParent
 		addFirstSnippet: (LeTextSnippet string: 'Child with {{gtClass:Object}}').
-	result := (GtLLepiterStoredContentExporter new)
-				page: aPage;
-				export.
-	self assert: result
-		equals: 'Parent' , String lf , String lf , 'Child with {{gtClass:Object}}'
-				, String lf , String lf
-				, String lf , String lf.
-	^result
+	result := GtLLepiterStoredContentExporter new
+			page: aPage;
+			export.
+	self
+		assert: result
+		equals: 'Parent' , String lf , String lf , 'Child with {{gtClass:Object}}'.
+	^ result
 ]
 
 { #category : #examples }
@@ -96,11 +95,10 @@ GtLLepiterStoredContentExporterExamples >> textSnippetIsExportedAsStored [
 	<return: #ByteString>
 	| aPage result |
 	aPage := self pageWithAnnotationsAndHeader.
-	result := (GtLLepiterStoredContentExporter new)
-				startHeaderLevel: 2;
-				page: aPage;
-				export.
-	self assert: result
-		equals: aPage children first string , String lf , String lf.
-	^result
+	result := GtLLepiterStoredContentExporter new
+			startHeaderLevel: 2;
+			page: aPage;
+			export.
+	self assert: result equals: aPage children first string.
+	^ result
 ]

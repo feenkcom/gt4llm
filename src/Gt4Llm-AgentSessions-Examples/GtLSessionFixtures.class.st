@@ -7,8 +7,13 @@ A record is a dictionary in the shape the agent writes as one JSON line; the sha
 - {{gtMethod:GtLSessionFixtures>>#codexRecords}}: a short Codex rollout (a thread's file): a prompt, a shell call and its output, token counts, the answer, the end of the turn.
 - {{gtMethod:GtLSessionFixtures>>#codexRealShapeRecords}}: a Codex rollout in the shapes seen in real files: item_completed events, custom tool calls, token_usage_record and world_state.
 - {{gtMethod:GtLSessionFixtures>>#nestedSubagentStore}}: a Claude Code store in memory whose session has sub-agents in sidecar files (a sub-agent's own file in the folder named after the session), one nested in another and one of a workflow.
+- {{gtMethod:GtLSessionFixtures>>#workflowSubagentStore}}: a Claude Code store in memory whose session has a Workflow call whose two agents wrote their own files in the run's folder.
+- {{gtMethod:GtLSessionFixtures>>#reportedSubagentStore}}: a Claude Code store in memory whose Agent call's result reports its sub-agent's tool uses, tokens and duration, next to the sub-agent's own file.
+- {{gtMethod:GtLSessionFixtures>>#apiErrorRecords}}: a Claude Code conversation whose first answer is an error of the API.
 
-To build other records and files: record:uuid:parent:message:, assistantMessage:blocks:, toolUse:name:, toolResult:, and {{gtMethod:GtLSessionFixtures>>#fileWithRecords:}}, which writes records to a new file in a memory file system.
+Smaller records of one shape each: {{gtMethod:GtLSessionFixtures>>#bashModeRecords}} (a command run in bash mode and its output), {{gtMethod:GtLSessionFixtures>>#interruptedToolRecords}} (a tool the user interrupted while it ran) and {{gtMethod:GtLSessionFixtures>>#backOntoALeftBranchRecords}} (a record that goes on from the branch a rewind left).
+
+To build other records and files: record:uuid:parent:message:, assistantMessage:blocks:, toolUse:name:, toolResult:, and {{gtMethod:GtLSessionFixtures>>#fileWithRecords:}}, which writes records to a new file in a memory file system, and {{gtMethod:GtLSessionFixtures>>#unopenableFileWithRecords:}}, a file that cannot be opened for reading.
 
 I have no examples of my own; my subclasses here are {{gtClass:GtLSessionReadingExamples}}, {{gtClass:GtLSessionRealShapeExamples}} and {{gtClass:GtLSessionRuleExamples}}. In Gt4Llm-ACP, GtLACPStoredSessionBuilderExamples subclasses me and GtLACPStoredSessionExamples uses my sub-agent store; examples of consumers outside gt4llm read my records too. A change to a record can change what all of them find.
 
@@ -113,6 +118,41 @@ GtLSessionFixtures class >> recordSets [
 ]
 
 { #category : #fixtures }
+GtLSessionFixtures >> apiErrorRecords [
+	"A Claude Code conversation whose first answer is an error of the API, which Claude Code writes as an assistant record with isApiErrorMessage set, and whose second prompt gets an answer."
+
+	^ {self
+			record: 'user'
+			uuid: 'u1'
+			parent: nil
+			message: 'Look around.'.
+		(self
+			record: 'assistant'
+			uuid: 'a2'
+			parent: 'u1'
+			message: nil)
+			at: 'message'
+				put: (self
+						assistantMessage: 'm2'
+						blocks: {self text: 'API Error: Request timed out.'});
+			at: 'isApiErrorMessage' put: true;
+			yourself.
+		self
+			record: 'user'
+			uuid: 'u3'
+			parent: 'a2'
+			message: 'Try again.'.
+		(self
+			record: 'assistant'
+			uuid: 'a4'
+			parent: 'u3'
+			message: nil)
+			at: 'message'
+				put: (self assistantMessage: 'm4' blocks: {self text: 'Done.'});
+			yourself}
+]
+
+{ #category : #fixtures }
 GtLSessionFixtures >> assistantMessage: anId blocks: theBlocks [
 	^ Dictionary new
 		at: 'id' put: anId;
@@ -120,6 +160,93 @@ GtLSessionFixtures >> assistantMessage: anId blocks: theBlocks [
 		at: 'content' put: theBlocks;
 		at: 'usage' put: (Dictionary new at: 'input_tokens' put: 3; at: 'output_tokens' put: 7; yourself);
 		yourself
+]
+
+{ #category : #fixtures }
+GtLSessionFixtures >> backOntoALeftBranchRecords [
+	"A rewind to the first answer leaves the second prompt and its answer, and then the agent goes on from that answer: its branch is the latest again, and the prompt of the rewind is left."
+
+	^ {self
+			record: 'user'
+			uuid: 'u1'
+			parent: nil
+			message: 'Write a poem.'.
+		(self
+			record: 'assistant'
+			uuid: 'a1'
+			parent: 'u1'
+			message: nil)
+			at: 'message'
+				put: (self assistantMessage: 'm1' blocks: {self text: 'Roses.'});
+			yourself.
+		self
+			record: 'user'
+			uuid: 'u2'
+			parent: 'a1'
+			message: 'Go on.'.
+		(self
+			record: 'assistant'
+			uuid: 'a2'
+			parent: 'u2'
+			message: nil)
+			at: 'message'
+				put: (self assistantMessage: 'm2' blocks: {self text: 'Violets.'});
+			yourself.
+		self
+			record: 'user'
+			uuid: 'u3'
+			parent: 'a1'
+			message: 'Write another.'.
+		(self
+			record: 'assistant'
+			uuid: 'a3'
+			parent: 'a2'
+			message: nil)
+			at: 'message'
+				put: (self assistantMessage: 'm3' blocks: {self text: 'Are blue.'});
+			yourself}
+]
+
+{ #category : #records }
+GtLSessionFixtures >> bashModeRecords [
+	"A command the user ran in bash mode (! git status) and its output, between a turn and the prompt that refers to that output."
+
+	^ {self
+			record: 'user'
+			uuid: 'u1'
+			parent: nil
+			message: 'Look around.'.
+		(self
+			record: 'assistant'
+			uuid: 'a1'
+			parent: 'u1'
+			message: nil)
+			at: 'message'
+				put: (self assistantMessage: 'm1' blocks: {self text: 'Done.'});
+			yourself.
+		self
+			record: 'user'
+			uuid: 'b1'
+			parent: 'a1'
+			message: '<bash-input>git status</bash-input>'.
+		self
+			record: 'user'
+			uuid: 'b2'
+			parent: 'b1'
+			message: '<bash-stdout>On branch main, 3 files changed</bash-stdout><bash-stderr></bash-stderr>'.
+		self
+			record: 'user'
+			uuid: 'u2'
+			parent: 'b2'
+			message: 'Fix what git status shows.'.
+		(self
+			record: 'assistant'
+			uuid: 'a2'
+			parent: 'u2'
+			message: nil)
+			at: 'message'
+				put: (self assistantMessage: 'm2' blocks: {self text: 'Fixed.'});
+			yourself}
 ]
 
 { #category : #fixtures }
@@ -196,6 +323,42 @@ GtLSessionFixtures >> fileWithRecords: theRecords [
 	aFile := self memoryFile.
 	aFile writeStreamDo: [ :aStream | theRecords do: [ :each | aStream nextPutAll: (self lineOf: each); lf ] ].
 	^ aFile
+]
+
+{ #category : #records }
+GtLSessionFixtures >> interruptedToolRecords [
+	"A Bash call that the user interrupted while it ran: Claude Code writes an error result and a user text that say so."
+
+	^ {self
+			record: 'user'
+			uuid: 'u1'
+			parent: nil
+			message: 'Run the build.'.
+		(self
+			record: 'assistant'
+			uuid: 'a1'
+			parent: 'u1'
+			message: nil)
+			at: 'message'
+				put: (self
+						assistantMessage: 'm1'
+						blocks: {(self toolUse: 't1' name: 'Bash')
+									at: 'input' put: {'command' -> 'make all'} asDictionary;
+									yourself});
+			yourself.
+		self
+			record: 'user'
+			uuid: 'r1'
+			parent: 'a1'
+			message: {(self toolResult: 't1')
+						at: 'content' put: '[Request interrupted by user for tool use]';
+						at: 'is_error' put: true;
+						yourself}.
+		self
+			record: 'user'
+			uuid: 'i1'
+			parent: 'r1'
+			message: {self text: '[Request interrupted by user for tool use]'}}
 ]
 
 { #category : #support }
@@ -294,6 +457,89 @@ GtLSessionFixtures >> record: aType uuid: aUuid parent: aParent message: aConten
 ]
 
 { #category : #fixtures }
+GtLSessionFixtures >> reportedSubagentStore [
+	"A Claude Code store in memory whose session has an Agent call in the foreground: its result reports the sub-agent's tool uses, tokens and duration (toolUseResult agentId, totalToolUseCount, totalTokens, totalDurationMs), and the sub-agent wrote its own file, whose meta names the call."
+
+	| aRoot aFolder aSubagents |
+	aRoot := FileSystem memory root.
+	aFolder := aRoot / 'projects' / '-tmp-r'.
+	aFolder ensureCreateDirectory.
+	aFolder / 's.jsonl'
+		writeStreamDo: [ :aStream | 
+			{(self
+					record: 'user'
+					uuid: 'u1'
+					parent: nil
+					message: 'Find the files.')
+					at: 'cwd' put: '/tmp/r';
+					yourself.
+				(self
+					record: 'assistant'
+					uuid: 'a1'
+					parent: 'u1'
+					message: nil)
+					at: 'message'
+						put: (self
+								assistantMessage: 'm1'
+								blocks: {(self toolUse: 'call-a' name: 'Agent')
+											at: 'input'
+												put: (Dictionary new
+														at: 'description' put: 'Find';
+														at: 'prompt' put: 'Find the files.';
+														yourself);
+											yourself});
+					yourself.
+				(self
+					record: 'user'
+					uuid: 'r1'
+					parent: 'a1'
+					message: {self toolResult: 'call-a'})
+					at: 'toolUseResult'
+						put: (Dictionary new
+								at: 'agentId' put: 'ag1';
+								at: 'status' put: 'completed';
+								at: 'totalTokens' put: 260;
+								at: 'totalToolUseCount' put: 2;
+								at: 'totalDurationMs' put: 3000;
+								yourself);
+					yourself}
+				do: [ :each | 
+					aStream
+						nextPutAll: (self lineOf: each);
+						lf ] ].
+	aSubagents := aFolder / 's' / 'subagents'.
+	aSubagents ensureCreateDirectory.
+	aSubagents / 'agent-ag1.jsonl'
+		writeStreamDo: [ :aStream | 
+			{self
+					record: 'user'
+					uuid: 'g1'
+					parent: nil
+					message: 'Find the files.'.
+				(self
+					record: 'assistant'
+					uuid: 'g2'
+					parent: 'g1'
+					message: nil)
+					at: 'message'
+						put: (self assistantMessage: 'n1' blocks: {self text: 'Found 3 files.'});
+					yourself}
+				do: [ :each | 
+					each
+						at: 'isSidechain' put: true;
+						at: 'agentId' put: 'ag1';
+						at: 'sessionId' put: 's'.
+					aStream
+						nextPutAll: (self lineOf: each);
+						lf ] ].
+	aSubagents / 'agent-ag1.meta.json'
+		writeStreamDo: [ :aStream | 
+			aStream
+				nextPutAll: '{"toolUseId":"call-a","agentType":"general-purpose","description":"Find"}' ].
+	^ (GtLClaudeCodeSessionStore on: aRoot) read
+]
+
+{ #category : #fixtures }
 GtLSessionFixtures >> text: aString [
 	^ Dictionary new at: 'type' put: 'text'; at: 'text' put: aString; yourself
 ]
@@ -306,4 +552,106 @@ GtLSessionFixtures >> toolResult: anId [
 { #category : #fixtures }
 GtLSessionFixtures >> toolUse: anId name: aName [
 	^ Dictionary new at: 'type' put: 'tool_use'; at: 'id' put: anId; at: 'name' put: aName; at: 'input' put: (Dictionary new at: 'path' put: 'a'; yourself); yourself
+]
+
+{ #category : #support }
+GtLSessionFixtures >> unopenableFileWithRecords: theRecords [
+	"A file that holds theRecords but cannot be opened for reading ({{gtClass:GtLUnopenableMemoryStore}}), as a file the user may not read."
+
+	| aFile |
+	aFile := (FileSystem store: GtLUnopenableMemoryStore new) root / 'projects'
+			/ '-tmp-p' / 's.jsonl'.
+	aFile parent ensureCreateDirectory.
+	aFile
+		writeStreamDo: [ :aStream | 
+			theRecords
+				do: [ :each | 
+					aStream
+						nextPutAll: (self lineOf: each);
+						lf ] ].
+	^ aFile
+]
+
+{ #category : #fixtures }
+GtLSessionFixtures >> workflowSubagentStore [
+	"A Claude Code store in memory whose session has a Workflow call: its result names the workflow's run (toolUseResult taskId), and the run's two agents wrote their own files in the run's folder (subagents/workflows/run1/), each with a meta that names no call; each agent asked once and answered."
+
+	| aRoot aFolder aRun |
+	aRoot := FileSystem memory root.
+	aFolder := aRoot / 'projects' / '-tmp-w'.
+	aFolder ensureCreateDirectory.
+	aFolder / 's.jsonl'
+		writeStreamDo: [ :aStream | 
+			{(self
+					record: 'user'
+					uuid: 'u1'
+					parent: nil
+					message: 'Run the checks.')
+					at: 'cwd' put: '/tmp/w';
+					yourself.
+				(self
+					record: 'assistant'
+					uuid: 'a1'
+					parent: 'u1'
+					message: nil)
+					at: 'message'
+						put: (self
+								assistantMessage: 'm1'
+								blocks: {(self toolUse: 'w1' name: 'Workflow')
+											at: 'input'
+												put: (Dictionary new
+														at: 'description' put: 'Checks';
+														yourself);
+											yourself});
+					yourself.
+				(self
+					record: 'user'
+					uuid: 'r1'
+					parent: 'a1'
+					message: {self toolResult: 'w1'})
+					at: 'toolUseResult'
+						put: (Dictionary new
+								at: 'taskId' put: 'run1';
+								at: 'status' put: 'completed';
+								yourself);
+					yourself}
+				do: [ :each | 
+					aStream
+						nextPutAll: (self lineOf: each);
+						lf ] ].
+	aRun := aFolder / 's' / 'subagents' / 'workflows' / 'run1'.
+	aRun ensureCreateDirectory.
+	{'wa' -> #('Check the docs.' 'Checked.').
+		'wb' -> #('Check the tests.' 'Green.')}
+		do: [ :anAgent | 
+			aRun / ('agent-' , anAgent key , '.jsonl')
+				writeStreamDo: [ :aStream | 
+					{self
+							record: 'user'
+							uuid: anAgent key , '1'
+							parent: nil
+							message: anAgent value first.
+						(self
+							record: 'assistant'
+							uuid: anAgent key , '2'
+							parent: anAgent key , '1'
+							message: nil)
+							at: 'message'
+								put: (self
+										assistantMessage: anAgent key , 'm'
+										blocks: {self text: anAgent value second});
+							yourself}
+						do: [ :each | 
+							each
+								at: 'isSidechain' put: true;
+								at: 'agentId' put: anAgent key;
+								at: 'sessionId' put: 's'.
+							aStream
+								nextPutAll: (self lineOf: each);
+								lf ] ].
+			aRun / ('agent-' , anAgent key , '.meta.json')
+				writeStreamDo: [ :aStream | 
+					aStream
+						nextPutAll: '{"agentType":"workflow-step","inWorkflowRun":true,"workflowPhase":"checks"}' ] ].
+	^ (GtLClaudeCodeSessionStore on: aRoot) read
 ]

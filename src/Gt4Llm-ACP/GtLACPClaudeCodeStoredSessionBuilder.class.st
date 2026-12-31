@@ -247,7 +247,7 @@ GtLACPClaudeCodeStoredSessionBuilder >> visitPrompt: anEntry [
 													at: 'mimeType' put: ((each at: 'source' ifAbsent: [ Dictionary new ]) at: 'media_type' ifAbsent: [ nil ]);
 													yourself);
 										yourself) ] ] ].
-	(aKind = #injected and: [ #('bash-input' 'bash-stdout' 'bash-stderr') includes: anEntry tag ])
+	(#(#bashCommand #bashOutput) includes: aKind)
 		ifTrue: [ ^ self addUserText: anEntry text ].
 	aKind = #compactSummary
 		ifTrue: [ compactionCapability

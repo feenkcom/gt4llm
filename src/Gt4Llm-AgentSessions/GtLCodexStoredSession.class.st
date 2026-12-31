@@ -91,7 +91,7 @@ GtLCodexStoredSession >> file [
 		ifNotEmpty: [ :records | records first file ]
 ]
 
-{ #category : #private }
+{ #category : #searching }
 GtLCodexStoredSession >> firstPromptLine [
 	"The first line of the first prompt near the start of my rollout, else empty. The first 64 KB are read (titleHeadSize); while they hold no prompt and the rollout goes on, a window twice as large is read, up to titleHeadLimit, so a first line longer than the window (a session_meta with long instructions, a long first prompt) does not hide the prompt. Each window is one bounded read (GtLByteLines>>#firstBytes:), its lines found on bytes, a line cut by its end left out, and only the lines that can hold a prompt decoded, in order, by one decoder."
 

@@ -1,5 +1,5 @@
 "
-I am the result of a tool call: the call's id, the content and whether it failed.
+I am the result of a tool call: the call's id, the content, whether it failed, and whether the user interrupted the tool while it ran ({{gtMethod:GtLSessionToolResult>>#isInterrupted}}): Claude Code then writes an error result that says so, which is no failure of the tool.
 
 The content is, for Claude Code, as the file has it (a text or content blocks), and for Codex its text.
 
@@ -12,7 +12,8 @@ Class {
 		'toolUseId',
 		'content',
 		'isError',
-		'toolUse'
+		'toolUse',
+		'isInterrupted'
 	],
 	#category : #'Gt4Llm-AgentSessions-Entries'
 }
@@ -63,13 +64,28 @@ GtLSessionToolResult >> isError: anObject [
 ]
 
 { #category : #testing }
+GtLSessionToolResult >> isInterrupted [
+	"Whether the user interrupted the tool while it ran (Claude Code's [Request interrupted by user for tool use])."
+
+	^ isInterrupted == true
+]
+
+{ #category : #accessing }
+GtLSessionToolResult >> isInterrupted: aBoolean [
+	isInterrupted := aBoolean
+]
+
+{ #category : #testing }
 GtLSessionToolResult >> isToolResult [
 	^ true
 ]
 
 { #category : #accessing }
 GtLSessionToolResult >> summary [
-	^ toolUseId printString , (isError == true ifTrue: [ ' failed' ] ifFalse: [ '' ])
+	^ toolUseId printString
+		, (self isInterrupted
+				ifTrue: [ ' interrupted' ]
+				ifFalse: [ isError == true ifTrue: [ ' failed' ] ifFalse: [ '' ] ])
 ]
 
 { #category : #accessing }

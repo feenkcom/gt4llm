@@ -122,8 +122,7 @@ GtLToolForLepiterPageContentsExamples >> markdownWritesAPictureAsAnImage [
 		assert: markdown lines asArray
 		equals: {'![A \[small\] picture \\ here](<https://example.com/a picture (1).png>)'.
 				''.
-				'![](<https://example.com/%3Cb%3E.png>)'.
-				''}.
+				'![](<https://example.com/%3Cb%3E.png>)'}.
 	^ markdown
 ]
 
