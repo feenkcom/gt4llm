@@ -144,10 +144,10 @@ GtLACPStoredSessionExamples >> codexSessionWithAChildThreadContinuesByResume [
 
 { #category : #examples }
 GtLACPStoredSessionExamples >> continueActionOpensTheChatOfTheOneLiveSession [
-	"Continue when the adapter cannot resume: clicking the stored session's Continue opens, from a process of its own, the chat of the session its registry keeps for it, with no rendering errors; a second Continue answers the same session."
+	"Continue when the adapter cannot resume: clicking the stored session's Continue opens at once the next page, the execution that continues the session through its registry; the page shows the chat of the session the registry keeps for it once it is loaded, with no rendering errors. A second Continue answers the same session."
 
 	<gtExample>
-	| stored pager scripter tool deadline aFirst |
+	| stored pager scripter tool aFirst |
 	stored := self loadableStoredSession.
 	pager := GtPager createWrappedOn: (GtInspector forObject: stored).
 	scripter := BlScripter new
@@ -159,10 +159,11 @@ GtLACPStoredSessionExamples >> continueActionOpensTheChatOfTheOneLiveSession [
 	scripter click
 		// #'acp-continue-stored-session';
 		play.
-	deadline := Time millisecondClockValue + 5000.
-	[ pager pages size < 2 and: [ Time millisecondClockValue < deadline ] ]
-		whileTrue: [ (Delay forMilliseconds: 10) wait.
-			scripter pulseUntilReady ].
+	self assert: pager pages size equals: 2.
+	scripter wait
+		forCondition: [ (pager query // GtLACPSessionToolElement) all notEmpty ]
+			pulseDuring: 5 seconds;
+		play.
 	self assert: pager pages size equals: 2.
 	tool := (pager query // GtLACPSessionToolElement) anyOne.
 	self assert: tool chat remoteSessionId equals: stored sessionId.
@@ -172,6 +173,7 @@ GtLACPStoredSessionExamples >> continueActionOpensTheChatOfTheOneLiveSession [
 		assert: (tool query // GtLACPChatElement) anyOne viewModel session == tool chat.
 	self assert: (stored acpRegistry sessions includes: tool chat).
 	aFirst := tool chat.
+	self assert: stored acpSessionOrContinueExecution == aFirst.
 	self assert: (stored acpSessionIn: stored acpRegistry) == aFirst.
 	self assert: stored acpRegistry sessions size equals: 1.
 	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter ]
@@ -181,10 +183,10 @@ GtLACPStoredSessionExamples >> continueActionOpensTheChatOfTheOneLiveSession [
 
 { #category : #examples }
 GtLACPStoredSessionExamples >> continueActionResumesTheSessionBuiltFromTheFile [
-	"Continue when the adapter resumes, as both real adapters do: the chat that opens is the session built from the file (its turns, built once), made the client's own (in its sessions, with its system prompt, which session/resume sends); nothing is loaded by replay."
+	"Continue when the adapter resumes, as both real adapters do: the chat that opens, once the execution that continues the session finished, is the session built from the file (its turns, built once), made the client's own (in its sessions, with its system prompt, which session/resume sends); nothing is loaded by replay."
 
 	<gtExample>
-	| stored pager scripter tool deadline aChat aPrompt theParameters |
+	| stored pager scripter tool aChat aPrompt theParameters |
 	stored := self resumableStoredSession.
 	aPrompt := GtLACPSystemPrompt append: 'Run the tests.'.
 	stored newClient configuration systemPrompt: aPrompt.
@@ -198,10 +200,10 @@ GtLACPStoredSessionExamples >> continueActionResumesTheSessionBuiltFromTheFile [
 	scripter click
 		// #'acp-continue-stored-session';
 		play.
-	deadline := Time millisecondClockValue + 5000.
-	[ pager pages size < 2 and: [ Time millisecondClockValue < deadline ] ]
-		whileTrue: [ (Delay forMilliseconds: 10) wait.
-			scripter pulseUntilReady ].
+	scripter wait
+		forCondition: [ (pager query // GtLACPSessionToolElement) all notEmpty ]
+			pulseDuring: 5 seconds;
+		play.
 	self assert: pager pages size equals: 2.
 	tool := (pager query // GtLACPSessionToolElement) anyOne.
 	aChat := tool chat.
@@ -295,14 +297,15 @@ GtLACPStoredSessionExamples >> continueByResumeIsTheClientsSession [
 
 { #category : #examples }
 GtLACPStoredSessionExamples >> continueFromTheSessionsListOpensTheChat [
-	"Continue from the context menu of a row of the list of sessions opens the chat of that session in the next page, as the Continue button of a session does: the menu closes on the click, and the chat opens later from a process of its own, from the row."
+	"Continue from the context menu of a row of the list of sessions opens, from the row, the next page, as the Continue button of a session does: the execution that continues the session, then its chat."
 
 	<gtExample>
 	<return: #BlScripter>
-	| stored list pager scripter deadline tool |
+	| stored list pager scripter tool |
 	stored := self loadableStoredSession.
 	list := GtLStoredSession sessionsView: GtPhlowView empty items: [ {stored} ].
-	pager := GtPager createWrappedOn: (list asElementDo: [ :anElement | anElement ]).
+	pager := GtPager
+			createWrappedOn: (list asElementDo: [ :anElement | anElement ]).
 	scripter := BlScripter new
 			extent: 1600 @ 1000;
 			model: stored;
@@ -318,16 +321,15 @@ GtLACPStoredSessionExamples >> continueFromTheSessionsListOpensTheChat [
 		clickMenuItemWithLabel: 'Continue';
 		onMenuContainer;
 		play.
-	deadline := Time millisecondClockValue + 5000.
-	[ pager pages size < 2 and: [ Time millisecondClockValue < deadline ] ]
-		whileTrue: [ (Delay forMilliseconds: 10) wait.
-			scripter pulseUntilReady ].
+	scripter wait
+		forCondition: [ (pager query // GtLACPSessionToolElement) all notEmpty ]
+			pulseDuring: 5 seconds;
+		play.
 	self assert: pager pages size equals: 2.
 	tool := (pager query // GtLACPSessionToolElement) anyOne.
 	self assert: tool chat remoteSessionId equals: stored sessionId.
 	self assert: tool chat isReady.
 	self assert: (stored acpRegistry sessions includes: tool chat).
-	self assert: stored continueFailures isEmpty.
 	GtLACPSessionExamples new assertNoRenderingErrorsIn: scripter ]
 		ensure: [ stored newClient stop ].
 	^ scripter

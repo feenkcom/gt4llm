@@ -1,5 +1,5 @@
 "
-I am a Claude Code stored session for examples: my client is given (one that talks to an in-memory adapter), and so is my folder. I count how often my ACP session is built from my file, and keep the notifications of a failed Continue.
+I am a Claude Code stored session for examples: my client is given (one that talks to an in-memory adapter), and so is my folder. I count how often my ACP session is built from my file.
 "
 Class {
 	#name : #GtLACPFixtureStoredSession,
@@ -7,8 +7,7 @@ Class {
 	#instVars : [
 		'client',
 		'fixedDirectory',
-		'builtSessionCount',
-		'continueFailures'
+		'builtSessionCount'
 	],
 	#category : #'Gt4Llm-ACP-Examples'
 }
@@ -23,13 +22,6 @@ GtLACPFixtureStoredSession >> builtSessionCount [
 { #category : #accessing }
 GtLACPFixtureStoredSession >> client: aClient [
 	client := aClient
-]
-
-{ #category : #accessing }
-GtLACPFixtureStoredSession >> continueFailures [
-	"The notifications a failed Continue gave."
-
-	^ continueFailures ifNil: [ continueFailures := OrderedCollection new ]
 ]
 
 { #category : #accessing }
@@ -56,10 +48,4 @@ GtLACPFixtureStoredSession >> newClient [
 { #category : #loading }
 GtLACPFixtureStoredSession >> newClientWithoutFixture [
 	^ super newClient
-]
-
-{ #category : #accessing }
-GtLACPFixtureStoredSession >> notifyContinueFailure: aString in: anElement [
-	self continueFailures add: aString.
-	super notifyContinueFailure: aString in: anElement
 ]

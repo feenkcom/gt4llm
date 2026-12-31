@@ -72,10 +72,11 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> openStoredSession: aStoredSession from: aNavigationHost [
-	"A selected stored session opens its plain view, from disk, with my registry handed to it: its Continue action goes through that registry. No ACP session is made to view it."
-
 	aStoredSession acpRegistry: self acpRegistry.
-	^ aNavigationHost phlow spawnOrShowObject: aStoredSession
+	^ aNavigationHost phlow
+		spawnOrShowObject: (aStoredSession canContinue
+				ifTrue: [ aStoredSession acpSessionOrContinueExecution ]
+				ifFalse: [ aStoredSession ])
 ]
 
 { #category : #'*Gt4Llm-ACP' }
