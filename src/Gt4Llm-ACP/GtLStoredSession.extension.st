@@ -24,6 +24,11 @@ GtLStoredSession >> acpSessionIn: aRegistry configureClient: aBlock [
 ]
 
 { #category : #'*Gt4Llm-ACP' }
+GtLStoredSession >> canContinue [
+	^ self directory notNil and: [ self sessionId notNil ]
+]
+
+{ #category : #'*Gt4Llm-ACP' }
 GtLStoredSession >> checkedDirectory [
 	"My folder, absolute; an error before any adapter starts when it is unknown or gone."
 	self directory ifNil: [ ^ self error: 'Session found, but its project directory is unknown: ' , self sessionId asString ].
@@ -80,15 +85,20 @@ GtLStoredSession >> continueAcpSessionConfiguringClient: aBlock [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLStoredSession >> continueFrom: anElement [
-	"Continue from a view: in a process of its own (starting the adapter and resuming never block the UI), through my acpRegistry; the chat opens in the UI process, a failure is a notification. Answers the process."
+	^ self
+		continueFrom: anElement
+		thenDo: [ :aSession | anElement phlow spawnObject: aSession ]
+]
+
+{ #category : #'*Gt4Llm-ACP' }
+GtLStoredSession >> continueFrom: anElement thenDo: aBlock [
+	"Continue from a view: in a process of its own (starting the adapter and resuming never block the UI), through my acpRegistry; aBlock gets the session in the UI process of anElement, a failure is a notification there. Answers the process."
 
 	| aRegistry |
 	aRegistry := self acpRegistry.
 	^ [ [ | aSession |
 	aSession := self acpSessionIn: aRegistry.
-	BlTaskAction
-		enqueueElement: anElement
-		action: [ anElement phlow spawnObject: aSession ] ]
+	BlTaskAction enqueueElement: anElement action: [ aBlock value: aSession ] ]
 		on: Error
 		do: [ :anError | 
 			self
@@ -109,7 +119,7 @@ GtLStoredSession >> gtContinueFor: anAction [
 	"Also in the context menu of a list of sessions (GtLStoredSessionsListTarget). There I continue from the row's element, the host, since the menu item leaves the scene before the chat opens; a button without a host continues from itself."
 
 	<gtAction>
-	(self directory isNil or: [ self sessionId isNil ]) ifTrue: [ ^ anAction noAction ].
+	self canContinue ifFalse: [ ^ anAction noAction ].
 	^ anAction button
 		id: #'acp-continue-stored-session';
 		label: 'Continue';

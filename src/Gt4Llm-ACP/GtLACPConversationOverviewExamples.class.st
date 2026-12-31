@@ -336,6 +336,35 @@ GtLACPConversationOverviewExamples >> homeCreationOpensNormalPaneAfterCardDetach
 ]
 
 { #category : #examples }
+GtLACPConversationOverviewExamples >> homeFailedStoredSessionContinueNotifiesTheWorld [
+	"The Home tab's navigation host is not in the scene: a stored session selected there whose load fails shows its notification in the world, and opens nothing."
+
+	<gtExample>
+	| scripter world card stored transport badge deadline |
+	scripter := self
+			worldWithHomeOverviewOn: GtLACPAttentionExamples new nestedContext.
+	world := scripter element.
+	card := (world query // #'home-conversation-overview') anyOne.
+	stored := GtLACPStoredSessionExamples new loadableStoredSession.
+	transport := GtLACPStoredSessionSearchExamples new transportWithFailingLoad.
+	stored newClient transportFactory: [ :configuration :directory | transport ].
+	badge := world currentNotificationsBadge.
+	self assert: badge notifications size equals: 0.
+	[ card overview openStoredSession: stored from: card navigationHost.
+	deadline := Time millisecondClockValue + 5000.
+	[ badge notifications size = 0 and: [ Time millisecondClockValue < deadline ] ]
+		whileTrue: [ (Delay forMilliseconds: 10) wait.
+			scripter pulseUntilReady ].
+	self assert: stored continueFailures size equals: 1.
+	self assert: badge notifications size equals: 1.
+	self
+		assert: (badge notifications asArray first message asString
+				beginsWith: 'Could not continue the session: ').
+	self assert: world tabs tabs size equals: 1 ] ensure: [ stored newClient stop ].
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPConversationOverviewExamples >> homeReusesExistingSessionPane [
 	<gtExample>
 	| scripter world card host session tab pager tool |
