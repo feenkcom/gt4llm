@@ -378,6 +378,48 @@ GtLACPConversationOverviewExamples >> homeReusesExistingSessionPane [
 ]
 
 { #category : #examples }
+GtLACPConversationOverviewExamples >> homeStoredSessionContinuesInATabOfItsOwn [
+	"The Home tab's navigation host is not in the scene: a stored session selected there opens a world tab of its own at once, which shows the execution that continues it, then its chat, and is named after the chat."
+
+	<gtExample>
+	| scripter world card stored gate transport tab pager tool |
+	scripter := self
+			worldWithHomeOverviewOn: GtLACPAttentionExamples new nestedContext.
+	world := scripter element.
+	card := (world query // #'home-conversation-overview') anyOne.
+	stored := GtLACPStoredSessionExamples new loadableStoredSession.
+	gate := Semaphore new.
+	transport := GtLACPStoredSessionSearchExamples new
+			transportWithLoadWaitingOn: gate.
+	stored newClient transportFactory: [ :configuration :directory | transport ].
+	[ scripter
+		doStep: [ :aStep | 
+			aStep
+				block: [ card overview openStoredSession: stored from: card navigationHost ] ].
+	scripter wait
+		forCondition: [ world tabs tabs size = 2 ] pulseDuring: 5 seconds;
+		play.
+	tab := world tabs tabs second.
+	pager := tab model root children first.
+	self
+		assert: (GtLACPStoredSessionSearchExamples new executionIn: pager) state isFinished not.
+	gate signal.
+	scripter wait
+		forCondition: [ (pager query // GtLACPSessionToolElement) all notEmpty ]
+			pulseDuring: 5 seconds;
+		play.
+	scripter pulseUntilReady.
+	tool := (pager query // GtLACPSessionToolElement) anyOne.
+	self assert: tool chat remoteSessionId equals: stored sessionId.
+	self assert: (card overview acpRegistry sessions includes: tool chat).
+	self assert: world tabs tabs size equals: 2.
+	self assert: tab widget label asString equals: tool chat conversationTitle ]
+		ensure: [ gate signal.
+			stored newClient stop ].
+	^ scripter
+]
+
+{ #category : #examples }
 GtLACPConversationOverviewExamples >> lastChangeIncludesNestedActivity [
 	<gtExample>
 	| context registry session child old lastChanges |

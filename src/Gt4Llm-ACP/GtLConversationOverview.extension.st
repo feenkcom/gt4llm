@@ -37,7 +37,8 @@ GtLConversationOverview >> gtNewExternalAgentFor: anAction [
 	^ anAction dropdown
 		id: #'conversation-overview-new-acp-session';
 		icon: BrGlamorousVectorIcons add;
-		label: 'External';
+		label: 'External agent';
+		withDropdownIndicator;
 		tooltip: 'Create a conversation with an external agent';
 		priority: 1;
 		menu: [ :anActionElement :aHostElement | 
@@ -71,14 +72,17 @@ GtLConversationOverview >> gtSearchStoredAcpSessionsFor: anAction [
 
 { #category : #'*Gt4Llm-ACP' }
 GtLConversationOverview >> openStoredSession: aStoredSession from: aNavigationHost [
-	"A selected stored session opens from disk in the inspector (on its viewer when Gt4Llm-AgentSessions-UI is loaded), with my registry handed to it and to each session that viewer shows in its place: their Continue action goes through that registry. No ACP session is made to view it."
+	"A selected stored session that can continue opens at once on what continues it (GtLStoredSession>>#acpSessionOrContinueExecution); one that cannot opens from disk in the inspector (on its viewer when Gt4Llm-AgentSessions-UI is loaded). My registry is handed to it and to each session that viewer shows in its place: their Continue action goes through that registry."
 
 	| aRegistry |
 	aRegistry := self acpRegistry.
 	aStoredSession
 		acpRegistry: aRegistry;
 		sessionPreparation: [ :aSession | aSession acpRegistry: aRegistry ].
-	^ aNavigationHost phlow spawnOrShowObject: aStoredSession
+	^ aNavigationHost phlow
+		spawnOrShowObject: (aStoredSession canContinue
+				ifTrue: [ aStoredSession acpSessionOrContinueExecution ]
+				ifFalse: [ aStoredSession ])
 ]
 
 { #category : #'*Gt4Llm-ACP' }

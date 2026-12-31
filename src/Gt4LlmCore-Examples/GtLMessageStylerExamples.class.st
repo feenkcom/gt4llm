@@ -875,6 +875,16 @@ GtLMessageStylerExamples >> gtObjectStylingWithSingleObject [
 ]
 
 { #category : #examples }
+GtLMessageStylerExamples >> gtPackageStylingMissingPackageWithTag [
+	<gtExample>
+	| button |
+	button := self
+			pageButtonFor: '{{gtPackage:GToolkit-NoSuchPackage|tag=Examples}}'.
+	self assert: button label asString equals: 'GToolkit-NoSuchPackage'.
+	^ button
+]
+
+{ #category : #examples }
 GtLMessageStylerExamples >> gtPageMessagePreview [
 	<gtExample>
 	| page |

@@ -50,6 +50,11 @@ GtLHomeConversationNavigationElement >> selectExistingConversationForTool: aTool
 	^ false
 ]
 
+{ #category : #notifications }
+GtLHomeConversationNavigationElement >> showNotification: aNotification [
+	worldElement showNotification: aNotification
+]
+
 { #category : #accessing }
 GtLHomeConversationNavigationElement >> worldElement [
 	^ worldElement

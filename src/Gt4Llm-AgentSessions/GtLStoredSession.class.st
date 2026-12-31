@@ -120,7 +120,7 @@ GtLStoredSession >> gtDetailsFor: aView [
 	valueText := [ :aValue | aValue ifNil: [ '(unknown)' ] ifNotNil: [ aValue asString ] ].
 	^ aView details
 		title: 'Details';
-		priority: 5;
+		priority: -50;
 		question: 'Which agent recorded this session, under which id and project folder, with which title, and when was it created and last updated?';
 		row: 'Agent' value: [ self agentName ] text: valueText;
 		row: 'Session ID' value: [ self sessionId ] text: valueText;
