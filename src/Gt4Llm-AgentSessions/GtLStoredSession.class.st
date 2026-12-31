@@ -199,7 +199,7 @@ GtLStoredSession >> recordedDirectoryPath [
 
 { #category : #searching }
 GtLStoredSession >> searchPreviewElement [
-	"What a search shows of me when it finds me: my details, which listing read. The default preview of an object shows its views, whose first one reads my conversation."
+	"What a search shows of me when it finds me: my details, which listing read, so that a preview never reads my conversation, whichever of my views comes first."
 
 	^ (self gtDetailsFor: GtPhlowView empty)
 		asElementDo: [ :anElement | anElement ]
