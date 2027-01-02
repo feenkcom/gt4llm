@@ -227,7 +227,7 @@ GtLStoredSessionNavigationExamples >> searchesReadNoConversation [
 		play.
 	self search: 'looking around' in: aScripter.
 	self assertCandidates: #('look') in: aScripter.
-	self search: '/tmp/q' in: aScripter.
+	self search: (aStore sessionWithId: 'other') directory fullName in: aScripter.
 	self assertCandidates: #('other') in: aScripter.
 	aLineCounts := aStore sessions collect: [ :each | each linesRead ].
 	aScripter wait
